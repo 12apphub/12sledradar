@@ -394,7 +394,7 @@ bg:{
  chart_h:'Сняг и температура (3 дни назад, 7 напред)',chart_aria:'Графика на снега и температурата',lg_depth:'Покривка см',lg_fall:'Снеговалеж',lg_temp:'Температура',lg_now:'| линия = сега',
  fc_h:'Прогноза',th:['Ден','Оценка','Време','Мин/макс','Нов сняг','Покривка','Пориви','Слънце','Сняг по обед'],hrs:'ч',
  about:'За мястото',terr:'Терен:',acc:'Достъп:',src:'Източници:',
- r_meta:'{0} км · {1} точки · {2}',r_hide:'Скрий',r_show:'На картата',r_del:'Изтрий',no_routes:'Още нямаш маршрути.',del_q:'Да изтрия ли „{0}“? Това не може да се върне.',rec_name:'Запис {0}',rec_short:'Записът е твърде кратък – няма GPS точки.',
+ r_meta:'{0} км · {1} точки · {2}',r_hide:'Скрий',r_show:'На картата',r_del:'Изтрий',no_routes:'Още нямаш маршрути.',del_q:'Да изтрия ли „{0}“? Това не може да се върне.',rec_name:'Запис {0}',rec_at:'{0} · {1}',r_ren:'Преименувай',name_q:'Ново име на маршрута:',name_q_new:'Маршрутът е запазен. Дай му име (напр. „Боровец – Ситняково“):',rec_short:'Записът е твърде кратък – няма GPS точки.',
  p_unsup:'Този браузър не поддържа известия.',p_ok:'Известията са разрешени.',p_denied:'Известията са блокирани в настройките на браузъра.',
  al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
  wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
@@ -440,7 +440,7 @@ en:{
  chart_h:'Snow and temperature (3 days back, 7 ahead)',chart_aria:'Snow and temperature chart',lg_depth:'Snow depth, cm',lg_fall:'Snowfall',lg_temp:'Temperature',lg_now:'| line = now',
  fc_h:'Forecast',th:['Day','Score','Weather','Min/max','New snow','Depth','Gusts','Sun','Snow at noon'],hrs:'h',
  about:'About this spot',terr:'Terrain:',acc:'Access:',src:'Sources:',
- r_meta:'{0} km · {1} points · {2}',r_hide:'Hide',r_show:'On map',r_del:'Delete',no_routes:'You have no routes yet.',del_q:'Delete “{0}”? This can’t be undone.',rec_name:'Recording {0}',rec_short:'The recording is too short – no GPS points.',
+ r_meta:'{0} km · {1} points · {2}',r_hide:'Hide',r_show:'On map',r_del:'Delete',no_routes:'You have no routes yet.',del_q:'Delete “{0}”? This can’t be undone.',rec_name:'Recording {0}',rec_at:'{0} · {1}',r_ren:'Rename',name_q:'New name for this route:',name_q_new:'Route saved. Give it a name (e.g. “Borovets – Sitnyakovo”):',rec_short:'The recording is too short – no GPS points.',
  p_unsup:'This browser doesn’t support notifications.',p_ok:'Notifications are allowed.',p_denied:'Notifications are blocked in the browser settings.',
  al_score:'score {0} on {1}',al_snow:'{0} cm of new snow within 3 days',al_star:'Mark spots with ★ to get alerts for them.',al_none:'No spots match your conditions.',
  wc:{0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing rain',57:'Freezing rain',61:'Rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Showers',81:'Showers',82:'Downpours',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'}
@@ -733,10 +733,20 @@ function drawChart(h,now){
 /* ---------- маршрути ---------- */
 let routes=store.get('routes',[]);const rec={on:false,pts:[],line:null};
 function saveRoutes(){store.set('routes',routes);listRoutes()}
+// Име на маршрут: собствено (зададено от потребителя) или автоматично – най-близкото място + дата и час, на текущия език.
+function nearSpot(pts){if(!pts||!pts.length)return null;const[a,b]=pts[0];let best=null,bd=15;
+  for(const s of SPOTS){const d=routeLen([[a,b],[s.lat,s.lon]]);if(d<bd){bd=d;best=s}}return best?loc(best,'n').split(' – ')[0]:null}
+function rName(r){
+  if(r.auto&&r.ts){const dt=fmtDT(r.ts),nr=nearSpot(r.pts);return nr?t('rec_at',nr,dt):t('rec_name',dt)}
+  const m=/^(Запис|Recording) (.+)$/.exec(r.name||'');return m?t('rec_name',m[2]):(r.name||t('rec_name',r.date||''))}
+function renameRoute(k,isNew){const r=routes[k];const cur=rName(r);
+  const v=window.prompt(isNew?t('name_q_new'):t('name_q'),cur);if(v===null)return;const n=v.trim().slice(0,80);
+  if(!n||n===cur){if(!n&&r.ts){r.auto=true;delete r.name}}else{r.name=n;r.auto=false}
+  saveRoutes()}
 function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;d+=2*R*Math.asin(Math.sqrt(x))}return d}
 function listRoutes(){
-  $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(r.name)}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">${t('r_share')}</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
+  $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(rName(r))}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">${t('r_share')}</button><button class="btn" data-ren="${k}" title="${t('r_ren')}">✎ ${t('r_ren')}</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
 }
 // GPX: на телефона отваря менюто за споделяне (Viber, WhatsApp, AirDrop, „Запази във Файлове“); иначе сваля файла.
 async function shareGpx(g,fname,title){
@@ -748,10 +758,11 @@ async function shareGpx(g,fname,title){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=fname;a.click();alertMsg(t('gpx_saved'))
 }
 $('#routelist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.show!=null){const k=+b.dataset.show,r=routes[k];if(routeLayers[k]){routeLayers[k].remove();delete routeLayers[k]}else if(map){routeLayers[k]=window.L.polyline(r.pts,{color:'#ff6a13',weight:4}).bindTooltip(esc(r.name)).addTo(map);map.fitBounds(routeLayers[k].getBounds());location.hash='#map'}listRoutes()}
-  if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.name)}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
-    shareGpx(g,(r.name.replace(/[^\p{L}\p{N} _-]/gu,'')||'route')+'.gpx',r.name)}
-  if(b.dataset.del!=null){const k=+b.dataset.del;if(!window.confirm(t('del_q',routes[k].name)))return;Object.values(routeLayers).forEach(l=>l.remove());routeLayers={};routes.splice(k,1);saveRoutes()}
+  if(b.dataset.show!=null){const k=+b.dataset.show,r=routes[k];if(routeLayers[k]){routeLayers[k].remove();delete routeLayers[k]}else if(map){routeLayers[k]=window.L.polyline(r.pts,{color:'#ff6a13',weight:4}).bindTooltip(esc(rName(r))).addTo(map);map.fitBounds(routeLayers[k].getBounds());location.hash='#map'}listRoutes()}
+  if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(rName(r))}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
+    shareGpx(g,(rName(r).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'route')+'.gpx',rName(r))}
+  if(b.dataset.ren!=null)renameRoute(+b.dataset.ren,false);
+  if(b.dataset.del!=null){const k=+b.dataset.del;if(!window.confirm(t('del_q',rName(routes[k]))))return;Object.values(routeLayers).forEach(l=>l.remove());routeLayers={};routes.splice(k,1);saveRoutes()}
 });
 $('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.text();const doc=new DOMParser().parseFromString(txt,'application/xml');
   const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null]).filter(p=>!isNaN(p[0]));
@@ -761,7 +772,7 @@ function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longi
 $('#recbtn').onclick=()=>{
   if(!rec.on){rec.on=true;rec.pts=[];$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';if(meWatch===null)$('#locate').click()}
   else{rec.on=false;$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
-    if(rec.pts.length>1){routes.push({name:t('rec_name',fmtDT(Date.now())),pts:rec.pts,date:today()});saveRoutes()}else alertMsg(t('rec_short'))}
+    if(rec.pts.length>1){routes.push({auto:true,ts:Date.now(),pts:rec.pts,date:today()});saveRoutes();setTimeout(()=>renameRoute(routes.length-1,true),300)}else alertMsg(t('rec_short'))}
 };
 
 /* ---------- известия ---------- */

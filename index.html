@@ -387,7 +387,7 @@ bg:{
  loading_data:'Зареждам данни…',updated:'Обновено {0} · Open-Meteo',offline:'Без връзка – данни от {0}',noconn:'Няма връзка с Open-Meteo ({0}).',
  map_fail:'Картата не се зареди (няма интернет).',l_topo:'Топографска',l_street:'Улици',l_sat:'Сателит',
  no_gps:'Устройството няма GPS достъп.',gps_err:'Няма достъп до местоположението: {0}',you:'Ти',m:'м',
- hide_n:'Скрий ({0})',r_track:'горски път',r_path:'пътека',r_unc:'черен път',osm_err:'OpenStreetMap не отговори. Опитай пак след малко.',
+ hide_n:'Скрий ({0})',r_share:'↗ Изпрати GPX',gpx_saved:'GPX файлът е свален (на iPhone: „Файлове“ → „Изтегляния“).',r_track:'горски път',r_path:'пътека',r_unc:'черен път',osm_err:'OpenStreetMap не отговори. Опитай пак след малко.',
  cm:'см',no_spots:'Няма места за този филтър.',fav_aria:'Любимо',no_wx:'Няма данни за времето.',pick_lbl:'Избери място (32):',
  k_score:'Оценка сега',best:'Най-добре: {0}',k_snow:'Сняг',new48:'нов 48 ч: {0} см',k_temp:'Температура',fzl:'0° на {0} м',k_wind:'Вятър / пориви',kmh:'км/ч',k_wx:'Време',cloud:'облачност {0}%',
  nav_g:'Навигирай (Google Maps)',zoomto:'Покажи на картата',cams_h:'Уеб камери',open:'отвори ↗',no_cam:'Няма проверена камера наблизо.',cam_note:'Показваме само проверени камери: безплатни, без регистрация. Никога не въвеждай телефон или SMS код, за да гледаш камера.',
@@ -433,7 +433,7 @@ en:{
  loading_data:'Loading data…',updated:'Updated {0} · Open-Meteo',offline:'Offline – data from {0}',noconn:'Can’t reach Open-Meteo ({0}).',
  map_fail:'The map didn’t load (no internet).',l_topo:'Topographic',l_street:'Streets',l_sat:'Satellite',
  no_gps:'This device has no GPS access.',gps_err:'No access to your location: {0}',you:'You',m:'m',
- hide_n:'Hide ({0})',r_track:'forest track',r_path:'path',r_unc:'dirt road',osm_err:'OpenStreetMap didn’t respond. Try again in a moment.',
+ hide_n:'Hide ({0})',r_share:'↗ Share GPX',gpx_saved:'GPX file downloaded (on iPhone: Files → Downloads).',r_track:'forest track',r_path:'path',r_unc:'dirt road',osm_err:'OpenStreetMap didn’t respond. Try again in a moment.',
  cm:'cm',no_spots:'No spots match this filter.',fav_aria:'Favourite',no_wx:'No weather data.',pick_lbl:'Choose a spot (32):',
  k_score:'Score now',best:'Best: {0}',k_snow:'Snow',new48:'new in 48 h: {0} cm',k_temp:'Temperature',fzl:'0° at {0} m',k_wind:'Wind / gusts',kmh:'km/h',k_wx:'Weather',cloud:'cloud cover {0}%',
  nav_g:'Navigate (Google Maps)',zoomto:'Show on map',cams_h:'Webcams',open:'open ↗',no_cam:'No verified webcam nearby.',cam_note:'We only list verified webcams: free, no sign-up. Never enter a phone number or SMS code to watch a webcam.',
@@ -736,12 +736,21 @@ function saveRoutes(){store.set('routes',routes);listRoutes()}
 function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;d+=2*R*Math.asin(Math.sqrt(x))}return d}
 function listRoutes(){
   $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(r.name)}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">GPX</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">${t('r_share')}</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
+}
+// GPX: на телефона отваря менюто за споделяне (Viber, WhatsApp, AirDrop, „Запази във Файлове“); иначе сваля файла.
+async function shareGpx(g,fname,title){
+  for(const type of['application/gpx+xml','application/xml','text/xml']){
+    const f=new File([g],fname,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title});return}catch(e){if(e&&e.name==='AbortError')return;break}}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=fname;a.click();alertMsg(t('gpx_saved'))
 }
 $('#routelist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.show!=null){const k=+b.dataset.show,r=routes[k];if(routeLayers[k]){routeLayers[k].remove();delete routeLayers[k]}else if(map){routeLayers[k]=window.L.polyline(r.pts,{color:'#ff6a13',weight:4}).bindTooltip(esc(r.name)).addTo(map);map.fitBounds(routeLayers[k].getBounds());location.hash='#map'}listRoutes()}
   if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.name)}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=(r.name.replace(/[^\p{L}\p{N} _-]/gu,'')||'route')+'.gpx';a.click()}
+    shareGpx(g,(r.name.replace(/[^\p{L}\p{N} _-]/gu,'')||'route')+'.gpx',r.name)}
   if(b.dataset.del!=null){const k=+b.dataset.del;if(!window.confirm(t('del_q',routes[k].name)))return;Object.values(routeLayers).forEach(l=>l.remove());routeLayers={};routes.splice(k,1);saveRoutes()}
 });
 $('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.text();const doc=new DOMParser().parseFromString(txt,'application/xml');

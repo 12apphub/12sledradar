@@ -358,14 +358,14 @@ bg:{
  app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
  reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
  st_aria:'Статус',st_all:'Всички статуси',st_nono:'Без забранените',st_fav:'Само любими',
- refresh:'Обнови',loading:'Зареждам…',rec_ind:'● Записвам маршрут',
+ refresh:'Обнови',loading:'Зареждам…',loading_long:'Зареждам… (до 1 мин)',rec_ind:'● Записвам маршрут',
  leg_aria:'Легенда',leg_good:'7–10 добре',leg_mid:'4,5–7 средно',leg_bad:'под 4,5 слабо',leg_no:'забранено',
  map_aria:'Карта',me:'◎ Аз',me_on:'◉ Следя',me_title:'Моето местоположение',roads:'Пътища',roads_title:'Горски пътища от OpenStreetMap',
  skel:'Зареждам прогнозата за {0} места…',pick:'Избери място от картата или от класацията.',
  list_h:'Класация за днес и следващите дни',list_p:'Подредено по оценката сега. Малките цветни квадратчета са оценките по обед за следващите 5 дни.',
  routes_h:'Маршрути',routes_p:'Твоите собствени трасета. Запиши маршрут с GPS на телефона докато караш, или зареди GPX файл (от Garmin, Strava, Wikiloc, OsmAnd). Маршрутите се пазят само на това устройство.',
  rec_start:'● Започни запис',rec_stop:'■ Спри и запази',load_gpx:'Зареди GPX',
- tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
+ tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Показват се веднага, а след първото отваряне работят и без интернет. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
  alerts_h:'Известия',alerts_when:'Кога да те известя',a_score:'Оценка поне',a_snow:'Нов сняг за 3 дни поне (см)',a_fav:'Само за любимите (★)',a_nono:'Без забранените места',a_enable:'Разреши известия на телефона',
  a_info:'Известията се проверяват при всяко отваряне. На Android с инсталирано приложение (Chrome) телефонът проверява и във фонов режим около 2 пъти дневно. На iPhone известията работят, след като добавиш приложението към началния екран (iOS 16.4+), но фоновата проверка зависи от системата.',
  now:'Сега',nodata:'Няма данни още.',
@@ -404,14 +404,14 @@ en:{
  app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
  reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
  st_aria:'Status',st_all:'All statuses',st_nono:'Hide prohibited',st_fav:'Favourites only',
- refresh:'Refresh',loading:'Loading…',rec_ind:'● Recording route',
+ refresh:'Refresh',loading:'Loading…',loading_long:'Loading… (up to 1 min)',rec_ind:'● Recording route',
  leg_aria:'Legend',leg_good:'7–10 good',leg_mid:'4.5–7 fair',leg_bad:'below 4.5 poor',leg_no:'prohibited',
  map_aria:'Map',me:'◎ Me',me_on:'◉ Following',me_title:'My location',roads:'Tracks',roads_title:'Forest tracks from OpenStreetMap',
  skel:'Loading the forecast for {0} spots…',pick:'Pick a spot on the map or in the ranking.',
  list_h:'Ranking for today and the coming days',list_p:'Sorted by the current score. The small coloured boxes are the midday scores for the next 5 days.',
  routes_h:'Routes',routes_p:'Your own tracks. Record a route with your phone’s GPS while you ride, or load a GPX file (from Garmin, Strava, Wikiloc, OsmAnd). Routes are stored only on this device.',
  rec_start:'● Start recording',rec_stop:'■ Stop and save',load_gpx:'Load GPX',
- tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
+ tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They appear instantly, and once opened they work offline too. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
  alerts_h:'Alerts',alerts_when:'When to alert you',a_score:'Score at least',a_snow:'New snow within 3 days, at least (cm)',a_fav:'Favourites only (★)',a_nono:'Skip prohibited spots',a_enable:'Allow notifications on this phone',
  a_info:'Alerts are checked every time you open the app. On Android with the app installed (Chrome), the phone also checks in the background about twice a day. On iPhone, notifications work after you add the app to your home screen (iOS 16.4+), but background checks depend on the system.',
  now:'Now',nodata:'No data yet.',
@@ -634,16 +634,28 @@ $('#locate').onclick=()=>{
   },e=>{alertMsg(t('gps_err',e.message));$('#locate').textContent=t('me');meWatch=null},{enableHighAccuracy:true,maximumAge:5000});
 };
 let trackCount=0;
+const TK={t:'track',p:'path',u:'unclassified'};
+// Горските пътища: първо готовия файл tracks/<id>.json (бърз, работи и офлайн), а ако го няма – на живо от OpenStreetMap.
+async function loadTracks(id,s){
+  try{const r=await fetch('tracks/'+id+'.json');if(r.ok){const d=await r.json();
+    return d.w.map(w=>{const f=w[1];let la=f[0],lo=f[1];const pts=[[la/1e5,lo/1e5]];for(let i=2;i<f.length;i+=2){la+=f[i];lo+=f[i+1];pts.push([la/1e5,lo/1e5])}
+      return {h:TK[w[0]],pts,name:w[2]||'',tt:w[3]||''}})}}catch(_){}
+  $('#tracks').textContent=t('loading_long');
+  const q=`[out:json][timeout:25];(way["highway"~"track|path|unclassified"](around:6000,${s.lat},${s.lon}););out geom;`;
+  for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+    try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
+      if(r.ok){const js=await r.json();return js.elements.filter(w=>w.geometry).map(w=>{const g=w.tags||{};return {h:g.highway,pts:w.geometry.map(p=>[p.lat,p.lon]),name:g.name||'',tt:g.tracktype||''}})}}catch(_){}}
+  throw new Error('overpass');
+}
 $('#tracks').onclick=async()=>{
   if(!map||!sel)return;const s=SPOTS.find(x=>x.id===sel);
   if(trackLayer){trackLayer.remove();trackLayer=null;$('#tracks').textContent=t('roads');return}
   $('#tracks').textContent=t('loading');
-  const q=`[out:json][timeout:25];(way["highway"~"track|path|unclassified"](around:6000,${s.lat},${s.lon}););out geom;`;
-  try{let js=null;for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(r.ok){js=await r.json();break}}catch(_){}}if(!js)throw new Error('overpass');
-    trackLayer=window.L.layerGroup();let n=0;
-    js.elements.forEach(w=>{if(!w.geometry)return;n++;const g=w.tags||{};const c=g.highway==='track'?'#8b4513':g.highway==='path'?'#7a7a7a':'#ff6a13';
-      window.L.polyline(w.geometry.map(p=>[p.lat,p.lon]),{color:c,weight:g.highway==='path'?2:3,opacity:.85,dashArray:g.highway==='path'?'4 4':null}).bindTooltip(esc((g.name||'')+' '+(g.highway==='track'?t('r_track'):g.highway==='path'?t('r_path'):t('r_unc'))+(g.tracktype?' ('+g.tracktype+')':''))).addTo(trackLayer)});
-    trackLayer.addTo(map);map.setView([s.lat,s.lon],13);trackCount=n;$('#tracks').textContent=t('hide_n',n);
+  try{const ways=await loadTracks(sel,s);if(sel!==s.id)return;
+    trackLayer=window.L.layerGroup();
+    ways.forEach(w=>{const c=w.h==='track'?'#8b4513':w.h==='path'?'#7a7a7a':'#ff6a13';
+      window.L.polyline(w.pts,{color:c,weight:w.h==='path'?2:3,opacity:.85,dashArray:w.h==='path'?'4 4':null}).bindTooltip(esc((w.name||'')+' '+(w.h==='track'?t('r_track'):w.h==='path'?t('r_path'):t('r_unc'))+(w.tt?' ('+w.tt+')':''))).addTo(trackLayer)});
+    trackLayer.addTo(map);map.setView([s.lat,s.lon],13);trackCount=ways.length;$('#tracks').textContent=t('hide_n',ways.length);
   }catch(e){$('#tracks').textContent=t('roads');alertMsg(t('osm_err'))}
 };
 

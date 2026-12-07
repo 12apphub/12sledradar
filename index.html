@@ -1115,7 +1115,7 @@ function spotSelect(idAttr,cur){
 }
 let kogaId=null;
 function renderKoga(){
-  const el=$('#koga');if(!el)return;kogaId=kogaId||sel;const s=SPOTS.find(x=>x.id===kogaId),d=DATA[kogaId];
+  const el=$('#koga');if(!el)return;if(!kogaId){const L=scored();kogaId=radarSel||(L.find(x=>x.s.st!=='no')||L[0])?.s.id}const s=SPOTS.find(x=>x.id===kogaId),d=DATA[kogaId];
   if(!s||!d){el.innerHTML=spotSelect('kogapick',kogaId)+`<p class="mut">${esc(t('no_wx'))}</p>`;return}
   const h=d.hourly,dl=d.daily,ns=noonScores(h),WC=t('wc');const best=[...ns].sort((a,b)=>b.v-a.v)[0];
   const rows=ns.map(n=>{const k=dl.time.indexOf(n.d);const isT=n.d===today(),isB=best&&n.d===best.d;
@@ -1134,7 +1134,7 @@ const AVA={Рила:'https://report.avalanche.bg/',Пирин:'https://report.av
 function avaHTML(s){const u=AVA[s.m];return u?`<a href="${u}" target="_blank" rel="noopener">${esc(t('ava_open'))}</a>`:`<span class="mut">${esc(t('ava_none'))}</span>`}
 function renderSravni(){
   const el=$('#sravni');if(!el)return;const list=scored();
-  cmpA=cmpA||sel||list[0]?.s.id;cmpB=cmpB||(list.find(x=>x.s.id!==cmpA&&x.s.st!=='no')||list.find(x=>x.s.id!==cmpA))?.s.id;
+  const legal=list.filter(x=>x.s.st!=='no');cmpA=cmpA||(legal[0]||list[0])?.s.id;cmpB=cmpB||(legal.find(x=>x.s.id!==cmpA)||list.find(x=>x.s.id!==cmpA))?.s.id;
   const one=id=>{const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s||!d)return null;const h=d.hourly,i=idxNow(h),sc=score(h,i),ns=noonScores(h),b=[...ns].sort((x,y)=>y.v-x.v)[0];return{s,h,i,sc,ns,b,dl:d.daily}};
   const A=one(cmpA),B=one(cmpB);
   if(!A||!B){el.innerHTML=`<p class="mut">${esc(t('no_wx'))}</p>`;return}

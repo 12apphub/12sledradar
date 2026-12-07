@@ -2,7 +2,7 @@
   "name": "12 SledRadar",
   "short_name": "12 SledRadar",
   "description": "Snow, wind, riding score, webcams and maps for snowmobile spots in Bulgaria and the Balkans. / Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни.",
-  "start_url": "./#map",
+  "start_url": "./#radar",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

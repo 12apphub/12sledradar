@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b5fa8">
+<meta name="theme-color" content="#8ccdf5">
 <title>12 SledRadar</title>
 <meta name="description" content="Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.">
 <link rel="manifest" href="manifest.json">
@@ -13,7 +13,7 @@
 
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* VOICE: полеви инструмент за собственици на шейни – бърз, ясен, честен за риска
@@ -52,6 +52,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .skel{padding:20px 0;color:var(--mut)}
 </style>
+
 </head>
 <body>
 
@@ -69,14 +70,19 @@ header #langbtn{min-width:48px;font-weight:700;letter-spacing:.03em}
 @media(max-width:600px){header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px;gap:6px}header h1{font-size:22px}header select,header .hb{min-height:36px;font-size:14px;padding:0 6px}#status{font-size:11px}}
 </style>
 <header>
-  <div class="ttl"><h1 data-i18n="app">12 SledRadar</h1><button class="hb" id="langbtn" data-i18n="lang_btn" data-i18n-aria="lang_aria"></button></div>
-  <div class="ctl">
-    <select id="region" data-i18n-aria="reg_aria"><option value="all" data-i18n="reg_all"></option><option value="BG" data-i18n="reg_bg"></option><option value="BALK" data-i18n="reg_balk"></option></select>
-    <select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select>
-    <button class="hb" id="refresh" data-i18n="refresh"></button>
-  </div>
+  <div class="ttl"><h1><span class="b12">12</span> <span class="bsr">SledRadar</span></h1><button class="hb" id="langbtn" data-i18n="lang_btn" data-i18n-aria="lang_aria"></button></div>
+  <div class="hide-ctl"><select id="region" data-i18n-aria="reg_aria"><option value="all" data-i18n="reg_all"></option><option value="BG" data-i18n="reg_bg"></option><option value="BALK" data-i18n="reg_balk"></option></select></div>
   <div id="status" data-i18n="loading"></div>
 </header>
+
+<!-- ========== РАДАР ========== -->
+<section class="view" id="v-radar"><div class="wrap">
+  <div class="mchips" role="group" data-i18n-aria="m_aria"></div>
+  <div class="seg"><span class="on" data-i18n="toggle_radar"></span><a href="#map" data-i18n="toggle_map"></a></div>
+  <div id="radar" class="radar"></div>
+  <p class="rfrom" id="radar-from"></p>
+  <div id="radar-card"></div>
+</div></section>
 
 <!-- ========== КАРТА + КАРТОН ========== -->
 <style>
@@ -122,7 +128,8 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 .cams a{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg)}
 .cams a b{font-weight:600}
 </style>
-<section class="view on" id="v-map">
+<section class="view" id="v-map">
+  <div class="wrap mapchips"><div class="mchips" role="group" data-i18n-aria="m_aria"></div><div class="seg"><a href="#radar" data-i18n="toggle_radar"></a><span class="on" data-i18n="toggle_map"></span></div></div>
   <div class="split">
     <div id="mapwrap">
       <div id="map" role="region" data-i18n-aria="map_aria"></div>
@@ -185,6 +192,39 @@ th{font-size:12px;color:var(--mut);font-weight:600}
   <div class="box"><h3 data-i18n="now"></h3><div id="alertlist" class="mut" data-i18n="nodata"></div></div>
 </div></section>
 
+<!-- ========== КОГА ========== -->
+<section class="view" id="v-koga"><div class="wrap">
+  <h2 class="bigh" data-i18n="koga_h"></h2>
+  <div id="koga"></div>
+</div></section>
+
+<!-- ========== СРАВНИ ========== -->
+<section class="view" id="v-sravni"><div class="wrap">
+  <h2 class="bigh" data-i18n="sravni_h"></h2>
+  <div id="sravni"></div>
+</div></section>
+
+<!-- ========== ОЩЕ ========== -->
+<section class="view" id="v-more"><div class="wrap">
+  <h2 class="bigh" data-i18n="more_h"></h2>
+  <div class="tiles">
+    <a class="tile" href="#routes"><b data-i18n="t_routes"></b><span data-i18n="t_routes_d"></span></a>
+    <a class="tile" href="#alerts"><b data-i18n="t_alerts"></b><span data-i18n="t_alerts_d"></span></a>
+    <a class="tile" href="#list"><b data-i18n="t_list"></b><span data-i18n="t_list_d"></span></a>
+    <a class="tile" href="#cams"><b data-i18n="t_cams"></b><span data-i18n="t_cams_d"></span></a>
+  </div>
+  <div class="safety"><h3 data-i18n="t_safety"></h3><p data-i18n="t_safety_p"></p>
+    <div class="sbtns"><a href="tel:112" class="sb1" data-i18n="call112"></a><a href="tel:1470" class="sb2" data-i18n="callpss"></a></div>
+    <p class="savl"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
+  </div>
+  <div class="setlist">
+    <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
+    <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
+    <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
+  </div>
+  <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
+</div></section>
+
 <!-- ========== ДОЛНА НАВИГАЦИЯ ========== -->
 <style>
 nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -197,12 +237,127 @@ html.nfbadge body{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
 html.nfbadge #toast{bottom:calc(128px + env(safe-area-inset-bottom))}
 footer{padding:4px max(3vw,14px) 20px;color:var(--mut);font-size:13px;max-width:1100px;margin:0 auto}
 </style>
-<nav class="bot">
-  <a href="#map" data-v="map" class="on"><b aria-hidden="true">🗺</b><span data-i18n="nav_map"></span></a>
-  <a href="#list" data-v="list"><b aria-hidden="true">≡</b><span data-i18n="nav_list"></span></a>
-  <a href="#routes" data-v="routes"><b aria-hidden="true">↝</b><span data-i18n="nav_routes"></span></a>
-  <a href="#alerts" data-v="alerts"><b aria-hidden="true">🔔</b><span data-i18n="nav_alerts"></span></a>
+<nav class="bot" data-i18n-aria="nav_aria">
+  <a href="#radar" data-v="radar" class="on"><span data-i18n="nav_radar"></span></a>
+  <a href="#map" data-v="map"><span data-i18n="nav_map"></span></a>
+  <a href="#koga" data-v="koga"><span data-i18n="nav_koga"></span></a>
+  <a href="#sravni" data-v="sravni"><span data-i18n="nav_sravni"></span></a>
+  <a href="#more" data-v="more"><span data-i18n="nav_more"></span></a>
 </nav>
+<style>
+/* ===== НОВ ДИЗАЙН (окончателен): бебешко синьо, тъмносиньо, жълто; Unbounded + Onest ===== */
+:root{color-scheme:light;--bg:#8ccdf5;--card:#ffffff;--ink:#081a2e;--mut:#3d5a78;--line:#dbe8f3;--ice:#1b5fa8;--acc:#081a2e;--good:#14995a;--mid:#9a6b00;--bad:#c62828;--hl:#eef6fc;--y:#ffd23f}
+:root[data-theme=dark]{color-scheme:light}
+body{font-family:Onest,system-ui,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+.btn{border:0;border-radius:23px;min-height:46px;padding:0 18px;font-weight:800;background:#e8f4fd;color:var(--ink)}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.wide{width:100%;justify-content:center;margin-top:14px}
+.mut{color:var(--mut)}
+header{background:transparent;color:var(--ink);position:sticky;top:0;z-index:1000;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(140,205,245,.82)}
+header h1{font-family:Unbounded,sans-serif;font-size:22px;line-height:1}
+header h1 .b12{font-weight:800}header h1 .bsr{font-weight:500}
+header .hb{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:22px;min-height:44px;min-width:44px;font-weight:800}
+header .ttl{width:100%;justify-content:space-between}
+.hide-ctl{display:none}
+#status{color:var(--mut);opacity:1;font-size:11px}
+.wrap{padding:12px 14px 16px;max-width:760px}
+.mchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}
+.mchip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:0;background:rgba(255,255,255,.78);font-weight:700;font-size:13px;color:var(--ink);cursor:pointer}
+.mchip.on{background:var(--ink);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:42px;border-radius:21px;background:rgba(8,26,46,.12);padding:4px;margin:2px 0 12px}
+.seg>*{display:flex;align-items:center;justify-content:center;border-radius:17px;font-weight:700;font-size:14px;color:#244a6d;text-decoration:none}
+.seg .on{background:#fff;color:var(--ink);font-weight:800;box-shadow:0 2px 6px rgba(8,26,46,.12)}
+.mapchips{padding-bottom:0}
+#mapwrap{margin:0 14px;border-radius:24px;overflow:hidden;box-shadow:0 12px 30px rgba(8,26,46,.18)}
+#map{height:52vh;height:52dvh}
+@media(min-width:900px){#mapwrap{margin:0 0 0 14px}#map{height:calc(100dvh - 210px)}}
+#detail{padding:14px}
+.box{border:0;border-radius:22px;background:#fff;box-shadow:0 8px 22px rgba(8,26,46,.08)}
+.kpi{border:0;border-radius:16px;background:#f2f7fb}
+.kpi strong{font:800 24px/1.1 Unbounded,sans-serif;letter-spacing:-.02em}
+.surface{border-left:0;border-radius:16px;background:#fff7d6}
+.pickrow select,.bigsel{min-height:46px;border-radius:23px;border:0;background:#fff;padding:0 14px;font-weight:700;width:100%;margin-bottom:12px}
+.dhead h2{font-size:24px}
+.row{border:0;border-radius:18px;box-shadow:0 4px 12px rgba(8,26,46,.06)}
+.score{font:800 18px/1 Unbounded,sans-serif;border-radius:24px}
+/* радар */
+.radar{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:6px auto 4px}
+.rdisc{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#123c5c 0%,#0b2a45 60%,#081a2e 100%);box-shadow:0 18px 40px rgba(8,26,46,.35),0 0 0 6px rgba(255,255,255,.35)}
+.rring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #2a5a7e;border-radius:50%}
+.rkm{position:absolute;left:51%;font-size:10px;color:#6f9cc0;transform:translateY(2px)}
+.rx,.ry{position:absolute;background:#1f4a6b}.rx{left:0;right:0;top:50%;height:1px}.ry{top:0;bottom:0;left:50%;width:1px}
+.rsweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(140,205,245,0) 0deg,rgba(140,205,245,0) 300deg,rgba(140,205,245,.45) 358deg,rgba(140,205,245,0) 360deg);animation:rsw 4s linear infinite}
+@keyframes rsw{to{transform:rotate(360deg)}}
+.rme{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
+.rdot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;box-shadow:0 0 10px var(--c)}
+.rdot::after{content:"";position:absolute;inset:-12px}
+.rdot.no{box-shadow:0 0 0 2px #ff6b6b}
+.rdot.on{width:20px;height:20px;margin:-10px 0 0 -10px;outline:3px solid #fff}
+.rping{position:absolute;inset:0;border-radius:50%;background:var(--c);animation:rpg 2s ease-out infinite}
+@keyframes rpg{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.8);opacity:0}}
+.rlab{position:absolute;left:14px;top:-4px;white-space:nowrap;font-size:11px;font-weight:800;padding:2px 7px;border-radius:7px;pointer-events:none}
+.rN{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#244a6d}
+.rfrom{text-align:center;font-size:12px;color:#244a6d;margin:6px 0 12px}
+.linkbtn{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--ink);text-decoration:underline;cursor:pointer}
+.scard{background:#fff;border-radius:26px;padding:14px 16px;box-shadow:0 14px 34px rgba(8,26,46,.18)}
+.scard-top{display:flex;gap:12px;align-items:center}
+.scard h2{font-size:17px;line-height:1.2}
+.scard p{margin:3px 0 0;font-size:13px}
+.sring{flex:none;width:60px;height:60px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sring b{font:800 20px/1 Unbounded,sans-serif}.sring small{font-size:10px;font-weight:800}
+.sstats{display:flex;justify-content:space-between;gap:6px;margin-top:12px;font-size:12px;color:var(--mut);font-weight:600}
+.sstats b{display:block;font-size:16px;color:var(--ink)}
+.sacts{display:flex;gap:8px;margin-top:12px}.sacts>*{flex:1;justify-content:center}
+/* кога */
+.bigh{font-size:28px;margin:4px 0 12px}
+.kintro{margin:0 0 12px;font-weight:600;color:#163a63}
+.kbands{display:flex;flex-direction:column;gap:6px}
+.kband{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:16px}
+.kd{width:58px;font-weight:800;font-size:14px}.kt{flex:1;font-size:13px;font-weight:600}.ks{font:800 17px/1 Unbounded,sans-serif}
+.kband.best{display:block;background:var(--ink);color:#fff;padding:14px 16px;border-radius:22px;box-shadow:0 14px 30px rgba(8,26,46,.3)}
+.kband.best .kb-row{display:flex;align-items:center;gap:12px}.kband.best .kt{color:#8ccdf5}.kband.best .ks.big{font-size:30px;color:#3ddc97}
+.kb-sub{margin-top:6px;font-size:13px;color:#cfe4f5;font-weight:600}
+/* сравни */
+.ccards{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ccard{border-radius:24px;background:#fff;padding:14px}
+.ccard.win{background:var(--y)}
+.cwin{display:inline-block;height:24px;line-height:24px;padding:0 10px;border-radius:12px;background:var(--ink);color:var(--y);font-size:11px;font-weight:800}.cwin.ghost{visibility:hidden}
+.cnum{display:block;font:800 52px/1 Unbounded,sans-serif;letter-spacing:-.04em;margin-top:10px}
+.cname{font-weight:800;font-size:15px;line-height:1.15;margin-top:6px}.cmeta{font-size:12px;color:var(--mut);font-weight:600;margin:3px 0 10px}
+.ccard .bigsel{margin:0;background:rgba(8,26,46,.08);font-size:13px;min-height:40px}
+.cvs{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:42px;height:42px;border-radius:21px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:800 14px Unbounded,sans-serif;box-shadow:0 0 0 5px var(--bg)}
+.cbox{margin-top:12px;border-radius:24px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cvals{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font-weight:800;font-size:14px}
+.cvals .cb{text-align:right;color:#4f6f8c}.clab{font-size:12px;font-weight:700;color:var(--mut);text-align:center}
+.cbars{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.cbars div{height:10px;border-radius:5px;background:#eef4f9;overflow:hidden;display:flex}.cbars .ca{justify-content:flex-end}
+.cbars i{display:block;height:100%;border-radius:5px}.cbars .ca i{background:var(--y)}.cbars .cbb i{background:#9fc4e2}
+.cava,.cbest{padding-top:10px;border-top:1px solid #e6eff7}.cava small{font-weight:600}
+/* още */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{min-height:104px;border-radius:24px;background:#fff;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none;color:var(--ink)}
+.tile b{font-size:17px;font-weight:800}.tile span{font-size:12px;color:var(--mut);font-weight:600}
+.safety{margin-top:12px;border-radius:24px;background:var(--ink);color:#fff;padding:16px}
+.safety h3{font-size:17px;color:#fff}.safety p{font-size:13px;color:#cfe4f5;margin:8px 0 0;line-height:1.45}
+.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.sbtns a{height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none}
+.sb1{background:var(--y);color:var(--ink)}.sb2{background:#fff;color:var(--ink)}
+.savl a{color:#8ccdf5;font-weight:700}
+.setlist{margin-top:12px;border-radius:24px;background:#fff;overflow:hidden}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid #e6eff7;background:#fff;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
+.setrow:last-child{border-bottom:0}.setrow b{color:var(--mut);font-weight:600}
+.setrow select{border:0;background:#eef6fc;border-radius:12px;min-height:38px;padding:0 10px;font-weight:700;max-width:60%}
+.allcams{display:grid;gap:6px}.allcams a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#f2f7fb;text-decoration:none;color:var(--ink);font-size:14px}.allcams a span{color:var(--mut);font-size:12px;white-space:nowrap}
+/* долно меню: плаващо хапче */
+nav.bot{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);background:var(--ink);border:0;border-radius:29px;padding:5px;height:58px;box-shadow:0 10px 26px rgba(8,26,46,.35)}
+nav.bot a{min-height:0;border-radius:24px;color:#b9d3ea;font-size:12px;font-weight:600}
+nav.bot a.on{background:#8ccdf5;color:var(--ink);font-weight:800}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+footer{padding-bottom:30px;color:#244a6d}
+footer a{color:var(--ink)}
+
+</style>
 <div id="toast" role="status" aria-live="polite"></div>
 <footer>
   <p data-i18n-html="foot1"></p>
@@ -361,7 +516,7 @@ window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */
 window.I18N={
-bg:{
+bg:{m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'всички места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
  locale:'bg-BG',lang_btn:'EN',lang_aria:'Switch to English',
  app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
  reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
@@ -407,7 +562,7 @@ bg:{
  al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
  wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
 },
-en:{
+en:{m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
  locale:'en-GB',lang_btn:'БГ',lang_aria:'Превключи на български',
  app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
  reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
@@ -609,7 +764,7 @@ async function load(){
   }
   render();checkAlerts(false);saveSettingsForSW();
 }
-function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
+function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>inMtn(s)&&(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
 function scored(){return visible().filter(s=>DATA[s.id]).map(s=>{const h=DATA[s.id].hourly,i=idxNow(h);return{s,i,sc:score(h,i),ns:noonScores(h)}}).sort((a,b)=>b.sc.v-a.sc.v)}
 
 /* ---------- карта ---------- */
@@ -635,7 +790,7 @@ $('#locate').onclick=()=>{
   if(!navigator.geolocation){alertMsg(t('no_gps'));return}
   if(meWatch!==null){navigator.geolocation.clearWatch(meWatch);meWatch=null;$('#locate').textContent=t('me');return}
   $('#locate').textContent=t('me_on');
-  meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+  meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];myPos=[+ll[0].toFixed(4),+ll[1].toFixed(4)];store.set('mypos',myPos);
     if(!meMarker){meMarker=window.L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1b5fa8',fillOpacity:1}).addTo(map);map.setView(ll,14)}else{meMarker.setLatLng(ll)}
     meMarker.bindTooltip(`${t('you')} · ${r0(p.coords.altitude)} ${t('m')} · ±${r0(p.coords.accuracy)} ${t('m')}`);
     if(rec.on)recPoint(p);
@@ -676,6 +831,7 @@ function render(){
     <span><b>${favs.has(s.id)?'★ ':''}${esc(loc(s,'n'))}</b><small>${esc(loc(s,'m'))} · ${esc(sc.s.t)}</small><span class="days">${ns.slice(0,5).map(x=>`<span style="background:${hex(x.v)};color:${fg(x.v)}" title="${x.d}">${day(x.d)} ${r1(x.v)}</span>`).join('')}</span></span>
     <span class="r">${r0(sc.s.depth)} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st)}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
   if(sel)show(sel,false);else $('#detail').innerHTML=`<p class="mut">${esc(t('pick'))}</p>`;
+  drawChips();renderRadar(list);renderKoga();renderSravni();renderMoreCams();
 }
 function show(id,go=true){
   sel=id;store.set('sel',id);const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s)return;
@@ -893,19 +1049,121 @@ function setLang(l){
   if(Object.keys(DATA).length){render();checkAlerts(false)}
   saveSettingsForSW();
 }
-$('#langbtn').onclick=()=>setLang(LANG==='bg'?'en':'bg');
+$('#langbtn').onclick=$('#langbtn2').onclick=()=>setLang(LANG==='bg'?'en':'bg');
 
 /* ---------- навигация между изгледи ---------- */
-function route(){const v=(location.hash||'#map').slice(1);const ok=['map','list','routes','alerts'].includes(v)?v:'map';
-  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.v===ok;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(ok==='map'&&map)setTimeout(()=>map.invalidateSize(),50);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
+function route(){let v=(location.hash||'#radar').slice(1);if(v==='cams'){v='more';setTimeout(()=>{const c=$('#cams-box');c&&c.scrollIntoView({behavior:'smooth'})},60)}const ok=['radar','map','koga','sravni','more','list','routes','alerts'].includes(v)?v:'radar';const navv=['list','routes','alerts'].includes(ok)?'more':ok;
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.v===navv;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(ok==='map'&&map)setTimeout(()=>{map.invalidateSize();if(!route.mapSeen&&Object.keys(DATA).length){route.mapSeen=true;drawMarkers.fit=false;drawMarkers(scored());if(sel){const z=SPOTS.find(x=>x.id===sel);}}},60);window.scrollTo(0,0);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
 window.addEventListener('hashchange',route);
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)show(b.dataset.id)});
 $('#region').onchange=$('#legal').onchange=()=>{drawMarkers.fit=false;render()};
 $('#refresh').onclick=load;
+
+/* ===================== НОВ ДИЗАЙН: радар, кога, сравни, още ===================== */
+let MTN=store.get('mtn','all');
+const MTNS=[['all','m_all'],['Родопи','m_rho'],['Рила','m_rila'],['Пирин','m_pirin'],['Стара планина','m_balkan'],['other','m_other'],['BALK','m_abroad']];
+const inMtn=s=>MTN==='all'||(MTN==='BALK'?s.c==='BALK':MTN==='other'?(s.c==='BG'&&['Витоша','Осогово'].includes(s.m)):s.m===MTN);
+function chipsHTML(){return MTNS.map(([v,k])=>`<button class="mchip${MTN===v?' on':''}" data-m="${v}" aria-pressed="${MTN===v}">${esc(t(k))}</button>`).join('')}
+function drawChips(){document.querySelectorAll('.mchips').forEach(el=>el.innerHTML=chipsHTML())}
+document.addEventListener('click',e=>{const b=e.target.closest('.mchip');if(!b)return;MTN=b.dataset.m;store.set('mtn',MTN);drawMarkers.fit=false;drawChips();render()});
+
+/* --- разстояние и посока --- */
+const RAD=Math.PI/180;
+function distKm(a,b,c,d){const x=Math.sin((c-a)*RAD/2)**2+Math.cos(a*RAD)*Math.cos(c*RAD)*Math.sin((d-b)*RAD/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+function bearing(a,b,c,d){const y=Math.sin((d-b)*RAD)*Math.cos(c*RAD),x=Math.cos(a*RAD)*Math.sin(c*RAD)-Math.sin(a*RAD)*Math.cos(c*RAD)*Math.cos((d-b)*RAD);return Math.atan2(y,x)}
+let myPos=store.get('mypos',null);
+function radarCenter(){return myPos?{lat:myPos[0],lon:myPos[1],me:true}:{lat:42.6977,lon:23.3219,me:false}}
+
+/* --- карта на място (за радара) --- */
+function spotCard(id,more=true){
+  const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s)return'';
+  if(!d)return `<div class="scard"><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(t('no_wx'))}</p></div>`;
+  const h=d.hourly,i=idxNow(h),sc=score(h,i),WC=t('wc');
+  const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+  return `<div class="scard"><div class="scard-top"><span class="sring" style="background:${hex(sc.v)};color:${fg(sc.v)}"><b>${r1(sc.v)}</b><small>${t('of10')}</small></span>
+    <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${s.el} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st))}</span></p></div></div>
+    <div class="sstats"><span><b>${r0(sc.s.depth)} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#5b3fd6">${r0(h.temperature_2m[i])}°</b>${t('now_s')}</span><span><b>${r0(h.wind_gusts_10m[i])}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
+    <div class="sacts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_short')}</a>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b){show(b.dataset.detail,false);location.hash='#map';setTimeout(()=>{const el=$('#detail');el&&el.scrollIntoView({behavior:'smooth'})},120)}});
+
+/* --- РАДАР --- */
+let radarSel=null;
+function renderRadar(list){
+  const box=$('#radar');if(!box)return;const c=radarCenter();
+  const pts=list.map(o=>({...o,dk:distKm(c.lat,c.lon,o.s.lat,o.s.lon),br:bearing(c.lat,c.lon,o.s.lat,o.s.lon)}));
+  const far=Math.max(50,...pts.map(p=>p.dk));const R=Math.ceil(far/50)*50;
+  if(!radarSel||!list.find(x=>x.s.id===radarSel))radarSel=(list.find(x=>x.s.st!=='no')||list[0])?.s.id;
+  const best=list.find(x=>x.s.st!=='no');
+  const ring=[1/3,2/3,1].map(f=>`<span class="rring" style="width:${f*100}%;height:${f*100}%"></span><span class="rkm" style="top:${50-f*50}%">${Math.round(R*f*f/10)*10} ${t('km')}</span>`).join('');
+  const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x=50+r*Math.sin(p.br),y=50-r*Math.cos(p.br);const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
+    const lab=(on||isBest)?`<span class="rlab" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`:'';
+    return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(p.dk)} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
+  box.innerHTML=`<div class="rdisc">${ring}<span class="rx"></span><span class="ry"></span><div class="rsweep"></div><span class="rme" title="${esc(c.me?t('you'):t('sofia'))}"></span>${dots}</div><div class="rN">${t('north')}</div>`;
+  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_sofia'))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button>`;
+  $('#radar-card').innerHTML=radarSel?spotCard(radarSel):`<p class="mut">${esc(t('no_spots'))}</p>`;
+}
+document.addEventListener('click',e=>{const d=e.target.closest('.rdot');if(d){radarSel=d.dataset.rid;renderRadar(scored())}
+  if(e.target.closest('#radar-me')){if(!navigator.geolocation){alertMsg(t('no_gps'));return}
+    navigator.geolocation.getCurrentPosition(p=>{myPos=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];store.set('mypos',myPos);renderRadar(scored())},er=>alertMsg(t('gps_err',er.message)),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}});
+
+/* --- КОГА --- */
+function spotSelect(idAttr,cur){
+  const groups={};SPOTS.forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
+  return `<select id="${idAttr}" class="bigsel">${Object.entries(groups).map(([g,xs])=>`<optgroup label="${esc(g)}">${xs.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${esc(loc(x,'n'))}${x.st==='no'?' ⛔':''}</option>`).join('')}</optgroup>`).join('')}</select>`;
+}
+let kogaId=null;
+function renderKoga(){
+  const el=$('#koga');if(!el)return;kogaId=kogaId||sel;const s=SPOTS.find(x=>x.id===kogaId),d=DATA[kogaId];
+  if(!s||!d){el.innerHTML=spotSelect('kogapick',kogaId)+`<p class="mut">${esc(t('no_wx'))}</p>`;return}
+  const h=d.hourly,dl=d.daily,ns=noonScores(h),WC=t('wc');const best=[...ns].sort((a,b)=>b.v-a.v)[0];
+  const rows=ns.map(n=>{const k=dl.time.indexOf(n.d);const isT=n.d===today(),isB=best&&n.d===best.d;
+    const txt=k>=0?`${WC[dl.weather_code[k]]||''}, ${r0(dl.temperature_2m_min[k])}°/${r0(dl.temperature_2m_max[k])}°${dl.snowfall_sum[k]>=1?' · +'+r0(dl.snowfall_sum[k])+' '+t('cm'):''}`:'';
+    const lbl=isT?t('today_s'):`${day(n.d)} ${new Date(n.d+'T12:00').getDate()}`;
+    if(isB)return `<div class="kband best"><div class="kb-row"><span class="kd">${esc(lbl)}</span><span class="kt">${esc(t('best_day'))}</span><span class="ks big">${r1(n.v)}</span></div><div class="kb-sub">${r0(n.s.depth)} ${t('cm')} ${t('k_snow').toLowerCase()} · ${esc(txt)}</div></div>`;
+    return `<div class="kband" style="background:${n.v>=6.5?'#ffd23f':n.v>=4.5?'rgba(255,255,255,.75)':'rgba(255,255,255,.5)'}"><span class="kd">${esc(lbl)}</span><span class="kt">${esc(txt)}</span><span class="ks">${r1(n.v)}</span></div>`}).join('');
+  el.innerHTML=`${spotSelect('kogapick',kogaId)}<p class="kintro">${best?esc(t('koga_best',day(best.d),r1(best.v),r0(best.s.depth))):''}</p><div class="kbands">${rows}</div>`;
+}
+document.addEventListener('change',e=>{if(e.target.id==='kogapick'){kogaId=e.target.value;renderKoga()}
+  if(e.target.id==='cmpA'){cmpA=e.target.value;renderSravni()}if(e.target.id==='cmpB'){cmpB=e.target.value;renderSravni()}});
+
+/* --- СРАВНИ --- */
+let cmpA=null,cmpB=null,cmpFull=false;
+const AVA={Рила:'https://report.avalanche.bg/',Пирин:'https://report.avalanche.bg/',Витоша:'https://report.avalanche.bg/','Стара планина':'https://www.pss-bg.bg/mountain/'};
+function avaHTML(s){const u=AVA[s.m];return u?`<a href="${u}" target="_blank" rel="noopener">${esc(t('ava_open'))}</a>`:`<span class="mut">${esc(t('ava_none'))}</span>`}
+function renderSravni(){
+  const el=$('#sravni');if(!el)return;const list=scored();
+  cmpA=cmpA||sel||list[0]?.s.id;cmpB=cmpB||(list.find(x=>x.s.id!==cmpA&&x.s.st!=='no')||list.find(x=>x.s.id!==cmpA))?.s.id;
+  const one=id=>{const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s||!d)return null;const h=d.hourly,i=idxNow(h),sc=score(h,i),ns=noonScores(h),b=[...ns].sort((x,y)=>y.v-x.v)[0];return{s,h,i,sc,ns,b,dl:d.daily}};
+  const A=one(cmpA),B=one(cmpB);
+  if(!A||!B){el.innerHTML=`<p class="mut">${esc(t('no_wx'))}</p>`;return}
+  const win=A.sc.v>=B.sc.v?'A':'B';
+  const card=(X,k)=>`<div class="ccard${win===k?' win':''}">${win===k?`<span class="cwin">${esc(t('better_today'))}</span>`:'<span class="cwin ghost"></span>'}<b class="cnum">${r1(X.sc.v)}</b><div class="cname">${esc(loc(X.s,'n'))}</div><div class="cmeta">${esc(loc(X.s,'m'))} · ${X.s.el} ${t('m')}</div>${spotSelect('cmp'+k,X.s.id)}</div>`;
+  const bar=(lab,a,b,ta,tb,lowBetter)=>{const m=Math.max(a,b)||1;const wa=Math.round(a/m*100),wb=Math.round(b/m*100);
+    return `<div class="crow"><div class="cvals"><span>${ta}</span><span class="clab">${esc(lab)}</span><span class="cb">${tb}</span></div><div class="cbars"><div class="ca"><i style="width:${wa}%"></i></div><div class="cbb"><i style="width:${wb}%"></i></div></div></div>`};
+  const gA=A.h.wind_gusts_10m[A.i]||0,gB=B.h.wind_gusts_10m[B.i]||0;
+  let full='';
+  if(cmpFull){const dsA=A.ns,dsB=B.ns;full=`<div class="box"><h3>${esc(t('full_fc'))}</h3><div class="scroll"><table><thead><tr><th>${esc(t('day_h'))}</th><th>${esc(loc(A.s,'n').split(' – ')[0])}</th><th>${esc(loc(B.s,'n').split(' – ')[0])}</th></tr></thead><tbody>${dsA.map((n,k)=>{const m=dsB.find(x=>x.d===n.d);
+      return `<tr><td>${n.d===today()?esc(t('today_s')):day(n.d)+' '+new Date(n.d+'T12:00').getDate()}</td><td><span class="pill" style="background:${hex(n.v)};color:${fg(n.v)}">${r1(n.v)}</span> ${r0(n.s.depth)} ${t('cm')}</td><td>${m?`<span class="pill" style="background:${hex(m.v)};color:${fg(m.v)}">${r1(m.v)}</span> ${r0(m.s.depth)} ${t('cm')}`:'–'}</td></tr>`}).join('')}</tbody></table></div></div>`}
+  el.innerHTML=`<div class="ccards">${card(A,'A')}<span class="cvs">VS</span>${card(B,'B')}</div>
+    <div class="cbox">${bar(t('k_snow'),A.sc.s.depth,B.sc.s.depth,r0(A.sc.s.depth)+' '+t('cm'),r0(B.sc.s.depth)+' '+t('cm'))}
+    ${bar(t('why_surf'),A.sc.parts.surf,B.sc.parts.surf,esc(A.sc.s.t),esc(B.sc.s.t))}
+    ${bar(t('gusts'),gA,gB,r0(gA)+' '+t('kmh'),r0(gB)+' '+t('kmh'))}
+    <div class="cvals cbest"><span>${A.b?day(A.b.d)+' · '+r1(A.b.v):'–'}</span><span class="clab">${esc(t('best_day'))}</span><span class="cb">${B.b?day(B.b.d)+' · '+r1(B.b.v):'–'}</span></div>
+    <div class="cvals cava"><span>${avaHTML(A.s)}</span><span class="clab">${esc(t('ava_h'))}<br><small>${esc(t('ava_not'))}</small></span><span class="cb">${avaHTML(B.s)}</span></div></div>
+    <button class="btn pri wide" id="cmpfull">${esc(cmpFull?t('full_hide'):t('full_show'))}</button>${full}`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('#cmpfull')){cmpFull=!cmpFull;renderSravni()}});
+
+/* --- ОЩЕ: камери --- */
+function renderMoreCams(){const el=$('#allcams');if(!el)return;
+  const seen=new Map();SPOTS.forEach(s=>(CAMS[s.id]||[]).forEach(c=>{if(!seen.has(c[2]))seen.set(c[2],{c,m:loc(s,'m')})}));
+  el.innerHTML=[...seen.values()].map(({c,m})=>`<a href="${esc(c[2])}" target="_blank" rel="noopener"><b>${esc(LANG==='en'?c[1]:c[0])}</b><span>${esc(m)} ↗</span></a>`).join('')}
+
 if(/\.netlify\.app$/.test(location.hostname))document.documentElement.classList.add('nfbadge');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-applyStatic();permText();initMap();route();listRoutes();load();
+applyStatic();drawChips();permText();initMap();route();listRoutes();load();
 }
 </script>
 

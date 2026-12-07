@@ -699,7 +699,11 @@ function show(id,go=true){
     <div class="box"><h3>${t('about')}</h3><p style="margin-top:0">${esc(loc(s,'note'))}</p>${terr?`<p><b>${t('terr')}</b> ${esc(terr)}</p>`:''}${acc?`<p><b>${t('acc')}</b> ${esc(acc)}</p>`:''}
       <p style="margin-bottom:0"><b>${t('src')}</b> ${s.src.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcT(x))}</a>`).join(' · ')}</p></div>`;
   $('#favbtn').onclick=()=>{favs.has(id)?favs.delete(id):favs.add(id);store.set('favs',[...favs]);saveSettingsForSW();checkAlerts(false);render()};
-  $('#zoomto').onclick=()=>{location.hash='#map';map&&map.setView([s.lat,s.lon],13)};
+  // „Покажи на картата“: връща се горе до картата, приближава мястото и показва името му.
+  $('#zoomto').onclick=()=>{if(location.hash!=='#map')location.hash='#map';
+    window.scrollTo({top:0,behavior:'smooth'});$('#mapwrap').scrollIntoView({behavior:'smooth',block:'start'});
+    if(!map)return;map.invalidateSize();map.flyTo([s.lat,s.lon],13,{duration:.8});
+    const m=markers[s.id];if(m)setTimeout(()=>m.openTooltip(),900)};
   drawChart(h,i);
   if(go){if(location.hash!=='#map'&&location.hash!=='')location.hash='#map';if(window.innerWidth<900)$('#detail').scrollIntoView({behavior:'smooth'});map&&map.panTo([s.lat,s.lon])}
 }

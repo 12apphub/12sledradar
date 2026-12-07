@@ -221,7 +221,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">24</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">25</b></div>
   </div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
 </div></section>
@@ -362,6 +362,7 @@ nav.bot a.on{background:#8ccdf5;color:var(--ink);font-weight:800}
 footer{padding-bottom:30px;color:#244a6d}
 footer a{color:var(--ink)}
 
+.navpick{display:flex;gap:8px;margin-top:10px}.navpick[hidden]{display:none}.navpick .btn{flex:1;text-align:center;justify-content:center;font-weight:700}.navpick .navg{background:#fff;color:#081a2e;box-shadow:inset 0 0 0 2px #081a2e}.navpick .navw{background:#33ccff;color:#081a2e}
 </style>
 <div id="toast" role="status" aria-live="polite"></div>
 <footer>
@@ -1085,12 +1086,14 @@ function spotCard(id,more=true){
   const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s)return'';
   if(!d)return `<div class="scard"><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(t('no_wx'))}</p></div>`;
   const h=d.hourly,i=idxNow(h),sc=score(h,i),WC=t('wc');
-  const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+  const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`,waze=`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
   return `<div class="scard"><div class="scard-top"><span class="sring" style="background:${hex(sc.v)};color:${fg(sc.v)}"><b>${r1(sc.v)}</b><small>${t('of10')}</small></span>
     <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${s.el} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st))}</span></p></div></div>
     <div class="sstats"><span><b>${r0(sc.s.depth)} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#5b3fd6">${r0(h.temperature_2m[i])}°</b>${t('now_s')}</span><span><b>${r0(h.wind_gusts_10m[i])}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
-    <div class="sacts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_short')}</a>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div></div>`;
+    <div class="sacts"><button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div>
+    <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>`;
 }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-navpick]');if(!b)return;const p=b.closest('.scard').querySelector('.navpick');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b){show(b.dataset.detail,false);location.hash='#map';setTimeout(()=>{const el=$('#detail');el&&el.scrollIntoView({behavior:'smooth'})},120)}});
 
 /* --- РАДАР --- */

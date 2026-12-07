@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b5fa8">
+<title>12 SledRadar</title>
+<meta name="description" content="Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="12 SledRadar">
+
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: полеви инструмент за собственици на шейни – бърз, ясен, честен за риска
+   IDEA: табло на планинска спасителна база: карта, картон за мястото, дневник на маршрутите
+   PICTURE: цялата горна част е живата топографска карта с цветни точки по оценка
+   COLOUR and TYPE: снежно бяло, ледниково синьо, сигнално оранжево; Barlow Condensed + Inter
+   LAYOUT: карта горе, картон отдолу (телефон) или вдясно (компютър), долна навигация */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0c141b);--card:light-dark(#fff,#142029);--ink:light-dark(#0f1c26,#e6eef4);--mut:light-dark(#5a6b78,#8fa3b1);--line:light-dark(#dbe3ea,#22323e);--ice:light-dark(#1b5fa8,#6fb2ff);--acc:#ff6a13;--good:light-dark(#1a8a4a,#4fd28a);--mid:light-dark(#b07800,#ffc53d);--bad:light-dark(#c62828,#ff6b6b);--hl:light-dark(#eaf2fb,#1a2b38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:var(--ice)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;color:#fff}
+.mut{color:var(--mut)}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* съобщения (вместо да се презаписва реда със статуса) */
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2000;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none}
+#toast.on{display:block}
+/* легенда на картата */
+.mapleg{position:absolute;left:10px;bottom:40px;z-index:500;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mapleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mapleg i.ring{background:transparent;border:2.5px solid #c62828}
+/* разбивка на оценката */
+.why{margin:-4px 0 14px;font-size:14px}
+.why summary{cursor:pointer;color:var(--ice);font-weight:600;min-height:32px;display:flex;align-items:center}
+.bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;margin:6px 0}
+.bar div{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar div b{display:block;height:100%;background:var(--ice)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.skel{padding:20px 0;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ice);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1000}
+header h1{font-size:26px}
+header .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header select,header .hb{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.15);color:#fff;padding:0 10px}
+header select option{color:#000}
+header .hb{cursor:pointer;font-weight:600}
+header .ttl{display:flex;align-items:center;gap:12px}
+header #langbtn{min-width:48px;font-weight:700;letter-spacing:.03em}
+@media(max-width:600px){header .ttl{width:100%;justify-content:space-between}}
+#status{font-size:12px;opacity:.9;width:100%}
+@media(max-width:600px){header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px;gap:6px}header h1{font-size:22px}header select,header .hb{min-height:36px;font-size:14px;padding:0 6px}#status{font-size:11px}}
+</style>
+<header>
+  <div class="ttl"><h1 data-i18n="app">12 SledRadar</h1><button class="hb" id="langbtn" data-i18n="lang_btn" data-i18n-aria="lang_aria"></button></div>
+  <div class="ctl">
+    <select id="region" data-i18n-aria="reg_aria"><option value="all" data-i18n="reg_all"></option><option value="BG" data-i18n="reg_bg"></option><option value="BALK" data-i18n="reg_balk"></option></select>
+    <select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select>
+    <button class="hb" id="refresh" data-i18n="refresh"></button>
+  </div>
+  <div id="status" data-i18n="loading"></div>
+</header>
+
+<!-- ========== КАРТА + КАРТОН ========== -->
+<style>
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;min-height:calc(100vh - 140px);min-height:calc(100dvh - 140px)}
+#mapwrap{position:relative}
+#map{height:calc(100vh - 140px);height:calc(100dvh - 140px);min-height:420px;background:var(--card)}
+.mapbtns{position:absolute;right:10px;bottom:24px;z-index:500;display:flex;flex-direction:column;gap:8px}
+.mapbtns .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#rec-ind{position:absolute;left:10px;top:10px;z-index:500;display:none}
+#detail{scroll-margin-top:130px;padding:16px max(3vw,14px);overflow:auto;max-height:calc(100vh - 140px)}
+@media(max-width:900px){.split{grid-template-columns:1fr}#map{height:56vh;height:56dvh}#detail{max-height:none}}
+.pickrow{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}.pickrow label{font-size:13px;color:var(--mut);font-weight:600}.pickrow select{flex:1;min-width:220px;min-height:46px;border-radius:10px;border:2px solid var(--ice);background:var(--card);padding:0 10px;font-weight:600}
+.dhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between}
+.dhead h2{font-size:clamp(26px,3vw,36px)}
+.star{background:none;border:0;font-size:26px;cursor:pointer;line-height:1;min-width:44px;min-height:44px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}
+.kpi span{display:block;font-size:13px;color:var(--mut)}
+.kpi strong{font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.kpi em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+.surface{border-left:5px solid var(--acc);padding:10px 14px;background:light-dark(#fff4ec,#2a1d14);border-radius:0 10px 10px 0;margin:4px 0 14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.fig{position:relative;height:220px;margin:6px 0 10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;background:var(--card)}
+.box h3{font-size:20px;margin-bottom:6px}
+.cams{display:grid;gap:8px}
+.cams a{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.cams a b{font-weight:600}
+</style>
+<section class="view on" id="v-map">
+  <div class="split">
+    <div id="mapwrap">
+      <div id="map" role="region" data-i18n-aria="map_aria"></div>
+      <span class="pill" id="rec-ind" style="background:var(--bad)" data-i18n="rec_ind"></span>
+      <div class="mapleg" data-i18n-aria="leg_aria"><span><i style="background:#1a8a4a"></i><span data-i18n="leg_good"></span></span><br><span><i style="background:#d49a00"></i><span data-i18n="leg_mid"></span></span><br><span><i style="background:#c62828"></i><span data-i18n="leg_bad"></span></span><br><span><i class="ring"></i><span data-i18n="leg_no"></span></span></div>
+      <div class="mapbtns">
+        <button class="btn" id="locate" data-i18n="me" data-i18n-title="me_title"></button>
+        <button class="btn" id="tracks" data-i18n="roads" data-i18n-title="roads_title"></button>
+      </div>
+    </div>
+    <div id="detail" aria-live="polite"><p class="skel" id="skel"></p></div>
+  </div>
+</section>
+
+<!-- ========== КЛАСАЦИЯ ========== -->
+<style>
+.wrap{padding:16px max(3vw,14px);max-width:1100px;margin:0 auto}
+.wrap h2{font-size:28px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;cursor:pointer;width:100%;text-align:left;color:inherit}
+.row:hover{background:var(--hl)}
+.score{font:700 24px/1 "Barlow Condensed",sans-serif;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.row b{display:block;font-weight:600}
+.row small{color:var(--mut);font-size:13px}
+.row .r{text-align:right;font-size:13px;white-space:nowrap}
+.days{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.days span{font-size:11px;padding:1px 5px;border-radius:5px;color:#fff}
+</style>
+<section class="view" id="v-list"><div class="wrap">
+  <h2 data-i18n="list_h"></h2>
+  <p class="mut" style="margin-top:0" data-i18n="list_p"></p>
+  <div id="rows"></div>
+</div></section>
+
+<!-- ========== МАРШРУТИ ========== -->
+<section class="view" id="v-routes"><div class="wrap">
+  <h2 data-i18n="routes_h"></h2>
+  <p class="mut" style="margin-top:0" data-i18n="routes_p"></p>
+  <div class="acts">
+    <button class="btn pri" id="recbtn" data-i18n="rec_start"></button>
+    <label class="btn" for="gpxin" data-i18n="load_gpx"></label><input type="file" id="gpxin" accept=".gpx,application/gpx+xml,text/xml" multiple hidden>
+  </div>
+  <div id="routelist"></div>
+  <div class="box"><h3 data-i18n="tracks_h"></h3><p style="margin:0" data-i18n="tracks_p"></p></div>
+</div></section>
+
+<!-- ========== ИЗВЕСТИЯ ========== -->
+<section class="view" id="v-alerts"><div class="wrap">
+  <h2 data-i18n="alerts_h"></h2>
+  <div class="box" style="margin-top:0">
+    <h3 data-i18n="alerts_when"></h3>
+    <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <label><span data-i18n="a_score"></span><br><input type="number" id="a-score" min="1" max="10" step="0.5" value="7.5" style="min-height:44px;width:100%;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"></label>
+      <label><span data-i18n="a_snow"></span><br><input type="number" id="a-snow" min="1" max="200" value="20" style="min-height:44px;width:100%;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"></label>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="a-fav" checked style="width:20px;height:20px"> <span data-i18n="a_fav"></span></label>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="a-nono" checked style="width:20px;height:20px"> <span data-i18n="a_nono"></span></label>
+    </div>
+    <div class="acts"><button class="btn pri" id="a-enable" data-i18n="a_enable"></button><span class="mut" id="a-perm" style="align-self:center"></span></div>
+    <p class="mut" style="margin:0;font-size:14px" data-i18n="a_info"></p>
+  </div>
+  <div class="box"><h3 data-i18n="now"></h3><div id="alertlist" class="mut" data-i18n="nodata"></div></div>
+</div></section>
+
+<!-- ========== ДОЛНА НАВИГАЦИЯ ========== -->
+<style>
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:600}
+nav.bot a b{font-size:20px;line-height:1}
+nav.bot a.on{color:var(--ice)}
+/* на netlify.app долу вдясно има значка на Netlify: вдигаме менюто над нея */
+html.nfbadge nav.bot{bottom:52px;border-bottom:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+html.nfbadge body{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+html.nfbadge #toast{bottom:calc(128px + env(safe-area-inset-bottom))}
+footer{padding:4px max(3vw,14px) 20px;color:var(--mut);font-size:13px;max-width:1100px;margin:0 auto}
+</style>
+<nav class="bot">
+  <a href="#map" data-v="map" class="on"><b aria-hidden="true">🗺</b><span data-i18n="nav_map"></span></a>
+  <a href="#list" data-v="list"><b aria-hidden="true">≡</b><span data-i18n="nav_list"></span></a>
+  <a href="#routes" data-v="routes"><b aria-hidden="true">↝</b><span data-i18n="nav_routes"></span></a>
+  <a href="#alerts" data-v="alerts"><b aria-hidden="true">🔔</b><span data-i18n="nav_alerts"></span></a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<footer>
+  <p data-i18n-html="foot1"></p>
+  <p data-i18n-html="foot2"></p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ===== ДАННИ: 32 места ===== */
+window.SPOTS=[
+ /* ---------- РИЛА ---------- */
+ {id:'7lakes',c:'BG',n:'Седемте рилски езера – циркусът (Бъбрека, Окото, Близнака)',m:'Рила',lat:42.205,lon:23.318,el:2400,st:'no',
+  terr:'Висок открит циркус и езера, стръмни склонове. Лавиноопасно.',acc:'Качват се от Паничище (Сапарева баня) по пътя към х. Рилски езера.',
+  note:'По анализа на МОСВ това е най-натовареното с шейни място в НП „Рила“. Шейните са половината от всички нарушения в парка, а само на 3 март 2021 г. на зеления телефон идват 25 сигнала. В района има и смъртен случай. По форумите шейни и бъгита около хижите Ловна, Седемте езера и Рилски езера се описват още от 2007 г. Местните шейнари са от Паничище.',
+  src:[['bg-turist форум (анализ МОСВ)','https://forum.bg-turist.com/viewtopic.php?t=13939&start=120'],['Форум БАССЕС 2007','https://www.befsa.com/forum/showthread.php?t=2070']]},
+ {id:'panichishte',c:'BG',n:'Паничище – горските пътища под парка',m:'Рила',lat:42.257,lon:23.300,el:1450,st:'grey',
+  terr:'Горски пътища и поляни в иглолистна гора, 1300–1600 м.',acc:'Асфалт от Сапарева баня до курорта.',
+  note:'Пътищата са извън НП „Рила“, в общинско горско стопанство Сапарева баня. През 2007 г. общината обещава да маркира трасе за шейни по горските пътища, за да облекчи парка. Там е базата на местните шейнари; общината дори въведе местен данък за моторни шейни и АТВ, което показва колко много са. Над долната станция на лифта започва паркът.',
+  src:[['Форум БАССЕС (писмо на НП Рила)','https://www.befsa.com/forum/showthread.php?t=2070']]},
+ {id:'rilaezera',c:'BG',n:'Х. Рилски езера – х. Ловна – горна станция на лифта',m:'Рила',lat:42.222,lon:23.325,el:2100,st:'no',
+  terr:'Широка заоблена тераса над гората, входът към циркуса.',acc:'От Паничище по пътя или по лифтовата линия.',
+  note:'Това е първата висока зона над Паничище, през която минават всички шейни нагоре към езерата и към х. Иван Вазов. Сигналите и акциите на парковата охрана от 2007 г. насам са тук (хижите Ловна, Седемте езера и Рилски езера). Има и видео „MotoSnow 2022 Rila Seven Lakes Panichishte“. Мястото е в НП „Рила“.',
+  src:[['Форум БАССЕС (писмо на НП Рила)','https://www.befsa.com/forum/showthread.php?t=2070'],['YouTube – MotoSnow 2022','https://www.youtube.com/results?search_query=MotoSnow+2022+Rila+Panichishte']]},
+ {id:'ivanvazov',c:'BG',n:'Хижа Иван Вазов – Отовишки дял',m:'Рила',lat:42.205,lon:23.255,el:2300,st:'no',
+  terr:'Високопланински била и езера над 2300 м.',acc:'По билото от района на 7-те езера / Паничище.',
+  note:'През 2022 г. хижарят Венци Златарев обявява открита „война“ на шейнарите. Пише, че около 20 шейни всяка седмица минават през зони с ограничено въздействие и резервати. Мястото е в НП „Рила“.',
+  src:[['ClubZ 2022','https://clubz.bg/124211-hizhar_obyavi_voyna_na_motornite_sheyni_v_rila'],['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=105']]},
+ {id:'malyovitsa',c:'BG',n:'Мальовица – Меча поляна',m:'Рила',lat:42.205,lon:23.375,el:1750,st:'grey',
+  terr:'Поляни в комплекса; над тях стръмни циркуси.',acc:'Асфалт от Самоков през Говедарци до ЦПШ Мальовица.',
+  note:'Там е първото състезание с моторни шейни (Snowmobile Fest Cup) на 25–26 април 2026 г., с 25 участници от цялата страна. Над комплекса е НП „Рила“. През април 2017 г. туристи на вр. Мальовица подават сигнал на 112, а парковата охрана глобява 5 души с 5 шейни (Мальовица, Мечит и 7-те езера).',
+  src:[['Dir.bg – състезание 2026','https://trip.dir.bg/novini/planinska-mosht-i-kauza-na-parvoto-sastezanie-s-motorni-sheyni-v-malyovitsa'],['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=15']]},
+ {id:'mechit',c:'BG',n:'Белмекен – Мечит',m:'Рила',lat:42.150,lon:23.810,el:2250,st:'no',
+  terr:'Широки заоблени била над язовира, горски пътища по-ниско.',acc:'Към язовир Белмекен; шейнарите идват и от х. Македония, Рибни езера и х. Смирненски.',
+  note:'По оценка на МОСВ това е едно от трите най-уязвими места (парков участък „Белово“). На 11 март 2026 г. има акция срещу шейни, продължила над 10 часа. По форумите групи от х. Смирненски обикалят през Белмекен до Мусала и обратно. В офроуд форума първите карания на сезона са по горските пътища около стената, когато снегът е 30–40 см.',
+  src:[['МОСВ – март 2026','https://www.moew.government.bg/en/snowmobile-and-motorcycle-offenders-caught-in-a-week-in-all-three-national-parks/'],['OFFRoad форум','https://offroad-bulgaria.com/forum/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D1%84%D0%BE%D1%80%D1%83%D0%BC%D0%B8/%D1%82%D0%B5%D0%B6%D0%BA%D0%B8-%D0%BC%D0%B0%D1%88%D0%B8%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8-%D0%B2%D0%BE%D0%B4%D0%BE%D0%BF%D0%BB%D0%B0%D0%B2%D0%B0%D1%89%D0%B8-%D0%BB%D0%B5%D1%82%D1%8F%D1%89%D0%B8-%D0%B8-%D0%B1%D1%8A%D0%B3%D0%B8%D1%82%D0%B0/%D0%BC%D0%BE%D1%82%D0%BE%D1%80%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8/41882'],['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=120']]},
+ {id:'semkovo',c:'BG',n:'Семково – горските пътища',m:'Рила',lat:42.040,lon:23.530,el:1650,st:'grey',
+  terr:'Дълъг преход по горски пътища и била.',acc:'Асфалт от Белица / Якоруда до Семково.',
+  note:'Описан е като „приятен и дълъг преход“ за хора със собствени шейни, удачен когато в Родопите няма сняг. Внимание: Грънчар и билото към Белмекен са в НП „Рила“.',
+  src:[['Ламбиеви колиби – моторни шейни','http://sbss.bg/kolibi/motodu.php']]},
+ {id:'semkovohigh',c:'BG',n:'Семково – билото към Грънчар и Белмекен',m:'Рила',lat:42.070,lon:23.600,el:2200,st:'no',
+  terr:'Открити била и езерни циркуси над 2100 м.',acc:'Нагоре от Семково по горските пътища.',
+  note:'Това е високата част на прехода Семково – Белмекен – Грънчар, отделена тук, защото времето и снегът там са съвсем различни от гората около Семково. Грънчарското езеро и билото към Белмекен са в НП „Рила“ (парковите участъци Белово и Якоруда). Точката е приблизителна.',
+  src:[['Ламбиеви колиби – моторни шейни','http://sbss.bg/kolibi/motodu.php']]},
+ {id:'borovets',c:'BG',n:'Боровец – Ситняково – Мусаленски път',m:'Рила',lat:42.245,lon:23.585,el:1700,st:'grey',
+  terr:'Горски пътища, Мусаленският път към Ястребец.',acc:'Асфалт от Самоков.',
+  note:'По форумите Мусаленският и Ситняковският път са приятни за каране. Курортът има над 60 шейни (по данни на МОСВ). Над Ястребец и към Мусала е НП „Рила“, а пистите са забранени.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=135']]},
+ {id:'ribni',c:'BG',n:'Кирилова поляна – Тиха Рила – х. Рибни езера',m:'Рила',lat:42.160,lon:23.450,el:2200,st:'no',
+  terr:'Дълга долина и високи циркуси.',acc:'От Рилския манастир към Кирилова поляна.',
+  note:'Във форума има разказ за 5–6 шейни, качили се от Кирилова поляна през Тиха Рила до х. Рибни езера. Хижата е извън НП „Рила“, но е в ПП „Рилски манастир“. През април 2023 г. горските спират 8 шейни, докарани с джипове и бусове, на влизане по р. Илийна.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=30'],['РДГ Кюстендил 2023','https://kustendil.iag.bg/news/lang/1/id/17969/display']]},
+ {id:'kartala',c:'BG',n:'Картала – х. Македония – Саръгьолска поляна',m:'Рила',lat:42.080,lon:23.225,el:1750,st:'grey',
+  terr:'Гора и поляни (Картала, Чакъра), по-високо открити терени.',acc:'От Благоевград към пост Бодрост; по форумите шейните се качват на ремаркета.',
+  note:'Доброволци на ПСС Благоевград карат шейни до х. Македония, съгласувано с парка. По форумите и други групи карат по Саръгьолската поляна. От х. Македония се ходи и до Мечит. Картала е извън парка, а х. Македония е в НП „Рила“.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939'],['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=120']]},
+ /* ---------- ПИРИН ---------- */
+ {id:'begovitsa',c:'BG',n:'Пирин юг – Беговица – Спано поле',m:'Пирин',lat:41.736,lon:23.390,el:1800,st:'no',
+  terr:'Беговишкият превал, Спано поле, Бъндерица под Муратов връх.',acc:'От Сандански / Петрич (шейнарите от Петрич).',
+  note:'Във форумите Беговишкият превал е описан като „магистрала“. Групата от Петрич и Сандански кара там вече 15 години. През март 2026 г. край х. Беговица са хванати 4 нарушители. Мястото е в НП „Пирин“.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939'],['БТА – март 2026','https://www.bta.bg/en/news/1084735-large-scale-raids-target-illegal-motorized-vehicles-in-bulgaria-s-national-parks']]},
+ {id:'tevno',c:'BG',n:'Пирин център – Тевно езеро – Момин двор',m:'Пирин',lat:41.705,lon:23.470,el:2500,st:'no',
+  terr:'Високи циркуси и превали, много стръмно. Лавиноопасно.',acc:'Свързва се с Беговишкия превал.',
+  note:'Шейни от Тевно през Валявишкия чукар към Превалските езера; лавина от Превалски чукар към Чаирското езеро. В НП „Пирин“.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939']]},
+ {id:'vihren',c:'BG',n:'Пирин север – Вихрен – Влахински езера',m:'Пирин',lat:41.770,lon:23.400,el:2400,st:'no',
+  terr:'Най-високите и стръмни терени в Пирин.',acc:'От Банско / Демянишкия район.',
+  note:'По форумите шейна се изкачва на Вихрен (има видео от 4.03.2019 г.), след което една се търкулва и закъсва на Влахинското езеро. В НП „Пирин“, най-строго защитената зона.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939'],['YouTube – Вихрен 2019','https://www.youtube.com/results?search_query=%D0%9C%D0%BE%D1%82%D0%BE%D1%80%D0%BD%D0%B0+%D1%88%D0%B5%D0%B9%D0%BD%D0%B0+%D0%BD%D0%B0+%D0%B2%D1%80%D1%8A%D1%85+%D0%92%D0%B8%D1%85%D1%80%D0%B5%D0%BD']]},
+ {id:'kremen',c:'BG',n:'Кремен – горите над селото',m:'Пирин',lat:41.790,lon:23.590,el:1400,st:'grey',
+  terr:'Гъста гора и горски пътища.',acc:'Пътят Банско – Гоце Делчев.',
+  note:'На 23 февруари 2025 г. жена от Филипово загива, след като се удря с шейна в дърво в гората над Кремен. Участъкът се кара от местни собственици. Внимание: дървета и тесни пътища.',
+  src:[['OFFNews 2025','https://offnews.bg/112/zhena-zagina-sled-intcident-s-motorna-shejna-v-planinata-839656.html'],['24plovdiv','https://www.24plovdiv.bg/index.php/novini/article/19980941']]},
+ {id:'dobrinishte',c:'BG',n:'Добринище – ски зоната',m:'Пирин',lat:41.770,lon:23.545,el:1600,st:'no',
+  terr:'Писти и гора; над тях Безбог.',acc:'Асфалт от Добринище.',
+  note:'Шейна, излязла от гората, блъска двама скиори на пистата (зоната е в НП „Пирин“). По пистите имат право да се движат само шейните на ПСС. Карай само по горските пътища под зоната.',
+  src:[['bg-turist форум (новина)','https://forum.bg-turist.com/viewtopic.php?t=13939&start=105']]},
+ /* ---------- ВИТОША / ОСОГОВО ---------- */
+ {id:'vitosha',c:'BG',n:'Витоша – Алеко – Каменното здание – Черни връх',m:'Витоша',lat:42.570,lon:23.290,el:2000,st:'no',
+  terr:'Открити заоблени била, често заледени.',acc:'От Симеоново до Алеко; пътят е ограничен през почивните дни.',
+  note:'Природен парк, карането извън пътищата е забранено. По форумите шейни слизат при паркинга на Алеко и карат от Алеко към Каменното здание. В TikTok също има клипове на частни шейни от Витоша.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=135'],['Форум БАССЕС','https://www.befsa.com/forum/showthread.php?t=2070']]},
+ {id:'osogovo',c:'BG',n:'Осогово – заслон Превала – Руен',m:'Осогово',lat:42.180,lon:22.535,el:1800,st:'grey',
+  terr:'Заоблени била и улеи, лавиноопасни при много сняг.',acc:'Асфалт от Кюстендил до х. Осогово, после черен път.',
+  note:'През януари 2019 г. шейни предизвикват лавина в улея при заслон Превала (около 1800 м). На 26.01.2021 г. мъж кара сам от вр. Човека надолу към Лева река и затъва; местни шейнари с 5 шейни и ПСС го извеждат до заслон Превала. Не е национален парк, но е зона по Натура 2000. Не карай сам.',
+  src:[['Сега 2019','https://www.segabg.com/hot/motorni-sheyni-sa-predizvikali-lavina-kray-zaslon-prevala'],['24 часа','https://www.24chasa.bg/bulgaria/article/7254900']]},
+ /* ---------- СТАРА ПЛАНИНА ---------- */
+ {id:'petrohan',c:'BG',n:'Петрохан – Ком – Тодорини кукли',m:'Стара планина',lat:43.125,lon:23.120,el:1600,st:'ok',
+  terr:'Обработени трасета, широки около 3 м, по билото Ком – Емине.',acc:'Проход Петрохан (София – Берковица).',
+  note:'Трасетата се обработват и са най-подредените за каране близо до София. Билото е открито и ветровито.',
+  src:[['Ежак – трасета','https://www.ejak.bg/prez-zimata/razhodka-s-motorni-shejni']]},
+ {id:'beklemeto',c:'BG',n:'Беклемето (Троянски проход)',m:'Стара планина',lat:42.780,lon:24.606,el:1500,st:'grey',
+  terr:'Открито било и горски пътища.',acc:'Троянският проход.',
+  note:'По офроуд форума собственици снимат шейните си на Беклемето. Граничи с НП „Централен Балкан“, където МОСВ провежда акции срещу моторни превозни средства (Букова могила, март 2026 г.).',
+  src:[['OFFRoad форум','https://offroad-bulgaria.com/forum/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D1%84%D0%BE%D1%80%D1%83%D0%BC%D0%B8/%D1%82%D0%B5%D0%B6%D0%BA%D0%B8-%D0%BC%D0%B0%D1%88%D0%B8%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8-%D0%B2%D0%BE%D0%B4%D0%BE%D0%BF%D0%BB%D0%B0%D0%B2%D0%B0%D1%89%D0%B8-%D0%BB%D0%B5%D1%82%D1%8F%D1%89%D0%B8-%D0%B8-%D0%B1%D1%8A%D0%B3%D0%B8%D1%82%D0%B0/%D0%BC%D0%BE%D1%82%D0%BE%D1%80%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8/41882'],['МОСВ – март 2026','https://www.moew.government.bg/en/snowmobile-and-motorcycle-offenders-caught-in-a-week-in-all-three-national-parks/']]},
+ {id:'uzana',c:'BG',n:'Узана – връх Исполин',m:'Стара планина',lat:42.765,lon:25.240,el:1350,st:'grey',
+  terr:'Поляни и било до вр. Исполин.',acc:'Асфалт от Габрово.',
+  note:'Има видеа на частни шейни на Узана. Със заповед на кмета на Габрово (2010 г.) шейни, мотори и АТВ са забранени в рамките на курорта. Карай извън него.',
+  src:[['Община Габрово – заповед','https://gabrovo.bg/bg/news-article/381'],['Върхове','https://varhove.com/wordpress/zabraniha-motornite-shejni-v-kurorta-uzana/']]},
+ {id:'chumerna',c:'BG',n:'Еленски балкан – Чумерна',m:'Стара планина',lat:42.790,lon:25.970,el:1450,st:'grey',
+  terr:'Горски пътища и поляни, при силна зима около 1 м сняг.',acc:'От Елена / Твърдица.',
+  note:'По офроуд форума собственик кара край Елена при 1,2 м сняг и съобщава за около 1 м сняг на вр. Чумерна. Не е национален парк.',
+  src:[['OFFRoad форум – Елена','https://offroad-bulgaria.com/forum/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D1%84%D0%BE%D1%80%D1%83%D0%BC%D0%B8/%D1%82%D0%B5%D0%B6%D0%BA%D0%B8-%D0%BC%D0%B0%D1%88%D0%B8%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8-%D0%B2%D0%BE%D0%B4%D0%BE%D0%BF%D0%BB%D0%B0%D0%B2%D0%B0%D1%89%D0%B8-%D0%BB%D0%B5%D1%82%D1%8F%D1%89%D0%B8-%D0%B8-%D0%B1%D1%8A%D0%B3%D0%B8%D1%82%D0%B0/%D0%BC%D0%BE%D1%82%D0%BE%D1%80%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8/53887']]},
+ /* ---------- РОДОПИ ---------- */
+ {id:'perelik',c:'BG',n:'Превала – Перелик – Турлата',m:'Родопи',lat:41.615,lon:24.590,el:1900,st:'ok',
+  terr:'Широки открити била до 2191 м, навят от вятъра сняг.',acc:'Проход Превала (Пампорово – Смолян).',
+  note:'Най-популярният терен в Родопите, има много видеа от 2007 г. насам. Сезонът се открива по Коледа. Части около Перелик са военна зона.',
+  src:[['YouTube – Перелик','https://www.youtube.com/watch?v=GyMD7LlTeZ4']]},
+ {id:'chepelare',c:'BG',n:'Пампорово – Чепеларе, задният път',m:'Родопи',lat:41.675,lon:24.695,el:1450,st:'grey',
+  terr:'Горски път около 6–7 км и горски трасета.',acc:'От Пампорово нагоре, после вдясно при хотел „Ежредика“.',
+  note:'Във форума е описан като „перфектен за шейни“ заден път между Пампорово и Чепеларе. В TikTok има клипове от 3-часов преход по маршрута Пампорово – Мечи чал (Чепеларе). Пистите са забранени.',
+  src:[['OFFRoad форум – Чепеларе','https://offroad-bulgaria.com/forum/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D1%84%D0%BE%D1%80%D1%83%D0%BC%D0%B8/%D1%82%D0%B5%D0%B6%D0%BA%D0%B8-%D0%BC%D0%B0%D1%88%D0%B8%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8-%D0%B2%D0%BE%D0%B4%D0%BE%D0%BF%D0%BB%D0%B0%D0%B2%D0%B0%D1%89%D0%B8-%D0%BB%D0%B5%D1%82%D1%8F%D1%89%D0%B8-%D0%B8-%D0%B1%D1%8A%D0%B3%D0%B8%D1%82%D0%B0/%D0%BC%D0%BE%D1%82%D0%BE%D1%80%D0%BD%D0%B8-%D1%88%D0%B5%D0%B9%D0%BD%D0%B8/87585']]},
+ {id:'momchilovtsi',c:'BG',n:'Момчиловци – склоновете над селото',m:'Родопи',lat:41.660,lon:24.775,el:1300,st:'grey',
+  terr:'Ниски заоблени склонове и горски пътища, около 1200–1500 м.',acc:'От Смолян или Пампорово.',
+  note:'В TikTok има клипове от каране на шейни на писта край Момчиловци (януари 2025 г.). Мястото е ниско и снегът се топи бързо. Пистата не е за шейни, карай извън нея.',
+  src:[['TikTok – #момчиловци','https://www.tiktok.com/tag/%D0%BC%D0%BE%D0%BC%D1%87%D0%B8%D0%BB%D0%BE%D0%B2%D1%86%D0%B8']]},
+ {id:'persenk',c:'BG',n:'Орехово – Персенк – Пампорово (през Кабата)',m:'Родопи',lat:41.775,lon:24.550,el:1800,st:'grey',
+  terr:'Дълъг билен преход по горски пътища; има дивеч.',acc:'От Орехово / Лилково / х. Персенк.',
+  note:'Според форума с години се правят преходи с шейни от Лилково, Персенк и Орехово до Пампорово по билото, а местни хора чистят пътя от паднали дървета. Пътят х. Персенк – Орехово се утъпква от верижна машина.',
+  src:[['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=45'],['bg-turist форум','https://forum.bg-turist.com/viewtopic.php?t=13939&start=120']]},
+ {id:'batak',c:'BG',n:'Западни Родопи – Батак, Доспат, Беглика',m:'Родопи',lat:41.830,lon:24.120,el:1500,st:'grey',
+  terr:'Безкрайни горски пътища с умерен наклон, около 1400–1700 м.',acc:'Пътищата Батак – Доспат, Батак – Беглика.',
+  note:'При снежна зима това са сред най-добрите терени за собствени шейни: всички горски пътища са с подходящ наклон и се стига до Батак или Доспат. Надморската височина е по-ниска, затова снегът се топи по-бързо.',
+  src:[['Ламбиеви колиби – моторни шейни','http://sbss.bg/kolibi/motodu.php']]},
+ /* ---------- БАЛКАНИТЕ ---------- */
+ {id:'kopaonik',c:'BALK',n:'Копаоник',m:'Сърбия',lat:43.285,lon:20.810,el:1900,st:'grey',terr:'Голямо плато около 1700–2000 м.',acc:'',note:'Активно място за шейни в Сърбия. Част от планината е национален парк, провери местните правила.',src:[['ESBA – Kopaonik','https://esba-tourism.com/destination/kopaonik-mountain-winter-and-summer-tourism']]},
+ {id:'kolasin',c:'BALK',n:'Колашин – Бјеласица, Синяевина',m:'Черна гора',lat:42.860,lon:19.600,el:1700,st:'ok',terr:'Над 1000 км трасета, сезон декември – началото на май.',acc:'',note:'Най-обширният терен на Балканите: Синяевина, Бјеласица и Комови.',src:[['kolasin.me','https://kolasin.me/en/snowmobile-riding/']]},
+ {id:'zabljak',c:'BALK',n:'Жабляк – Дурмитор',m:'Черна гора',lat:43.155,lon:19.120,el:1500,st:'grey',terr:'Плато около НП „Дурмитор“.',acc:'',note:'Кара се в края на националния парк.',src:[['Manawa – Žabljak','https://manawa.com/en/book/54438']]},
+ {id:'bucegi',c:'BALK',n:'Бучеджи – Синая / Азуга',m:'Румъния',lat:45.390,lon:25.520,el:1400,st:'grey',terr:'Горски пътища от х. Dichiu към Valea Soarelui.',acc:'',note:'Най-близкият румънски терен до България.',src:[['Bucegi','https://theabroadguide.com/?p=3048074']]},
+ {id:'popova',c:'BALK',n:'Попова Шапка – Шар планина',m:'Сев. Македония',lat:41.975,lon:20.900,el:1900,st:'grey',terr:'Открити алпийски склонове.',acc:'',note:'Карат се шейни (има съобщения и за каране по пистите). Част от района е НП „Шар планина“.',src:[['snow-forecast отзиви','https://www.snow-forecast.com/resorts/PopovaShapka/reviews?sort_direction=asc']]}
+];
+</script>
+<script>
+/* ===== ДАННИ: уеб камери =====
+   Само проверени източници (отворени и прегледани на телефон): показват картини от камерите,
+   без регистрация, без телефон и без SMS. Формат: [заглавие БГ, заглавие EN, адрес]. */
+const SR='https://www.skiresort.info/ski-resort/',BH='https://www.bulgaria-hotels.com/en/';
+const C={
+ borovets:['Камери Боровец (11 камери)','Borovets webcams (11 cameras)',SR+'borovets/webcams/'],
+ musala:['Боровец – Маркуджик и Мусала','Borovets – Markudjik and Musala',BH+'borovets/borovets-webcam-markudjik-musala.html'],
+ bansko:['Камери Банско (пистите)','Bansko webcams (ski runs)',SR+'bansko/webcams/'],
+ bansko2:['Банско – Тодорка, Платото, Шилигарника','Bansko – Todorka, Plato, Shiligarnika',BH+'bansko_webcams_live_cameras.html'],
+ vitosha:['Камера Витоша – Алеко','Vitosha – Aleko webcam',SR+'vitosha-aleko-sofia/webcams/'],
+ pamporovo:['Камери Пампорово (Стената, Снежанка)','Pamporovo webcams (The Wall, Snezhanka)',BH+'pamporovo_webcam.html'],
+ chepelare:['Камери Чепеларе – Мечи чал','Chepelare – Mechi Chal webcams',BH+'chepelare_webcam_ski_area_web_cameras.html'],
+ kopaonik:['Камери Копаоник','Kopaonik webcams',SR+'kopaonik/webcams/'],
+ rilaUp:['Хижа Рилски езера – горна станция на лифта','Rila Lakes hut – upper lift station','https://rtsp.me/embed/Twj1W4LSMMLOYd0F/'],
+ rilaLow:['Паничище – долна станция на лифта','Panichishte – lower lift station','https://rtsp.me/embed/J6aDlvwacvPyq9Yj/'],
+ kartala:['Картала – пистата','Kartala – ski run','https://rtsp.me/embed/2RZQDbNS/'],
+ chumerna:['Хижа Чумерна','Chumerna hut','https://rtsp.me/embed/EY3HUqcVz0yDaTKL/'],
+ uzana:['Узана – пистата','Uzana – ski run','https://rtsp.me/embed/C5F6G964oV8g8zuC/']
+};
+window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C.bansko2],kremen:[C.bansko],dobrinishte:[C.bansko,C.bansko2],
+ vitosha:[C.vitosha],perelik:[C.pamporovo],chepelare:[C.chepelare,C.pamporovo],momchilovtsi:[C.pamporovo],persenk:[C.pamporovo],kopaonik:[C.kopaonik],
+ '7lakes':[C.rilaUp,C.rilaLow],rilaezera:[C.rilaUp,C.rilaLow],ivanvazov:[C.rilaUp],panichishte:[C.rilaLow,C.rilaUp],kartala:[C.kartala],chumerna:[C.chumerna],uzana:[C.uzana]};
+</script>
+<script>
+/* ===== ЕЗИЦИ / LANGUAGES ===== */
+window.I18N={
+bg:{
+ locale:'bg-BG',lang_btn:'EN',lang_aria:'Switch to English',
+ app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
+ reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
+ st_aria:'Статус',st_all:'Всички статуси',st_nono:'Без забранените',st_fav:'Само любими',
+ refresh:'Обнови',loading:'Зареждам…',rec_ind:'● Записвам маршрут',
+ leg_aria:'Легенда',leg_good:'7–10 добре',leg_mid:'4,5–7 средно',leg_bad:'под 4,5 слабо',leg_no:'забранено',
+ map_aria:'Карта',me:'◎ Аз',me_on:'◉ Следя',me_title:'Моето местоположение',roads:'Пътища',roads_title:'Горски пътища от OpenStreetMap',
+ skel:'Зареждам прогнозата за {0} места…',pick:'Избери място от картата или от класацията.',
+ list_h:'Класация за днес и следващите дни',list_p:'Подредено по оценката сега. Малките цветни квадратчета са оценките по обед за следващите 5 дни.',
+ routes_h:'Маршрути',routes_p:'Твоите собствени трасета. Запиши маршрут с GPS на телефона докато караш, или зареди GPX файл (от Garmin, Strava, Wikiloc, OsmAnd). Маршрутите се пазят само на това устройство.',
+ rec_start:'● Започни запис',rec_stop:'■ Спри и запази',load_gpx:'Зареди GPX',
+ tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
+ alerts_h:'Известия',alerts_when:'Кога да те известя',a_score:'Оценка поне',a_snow:'Нов сняг за 3 дни поне (см)',a_fav:'Само за любимите (★)',a_nono:'Без забранените места',a_enable:'Разреши известия на телефона',
+ a_info:'Известията се проверяват при всяко отваряне. На Android с инсталирано приложение (Chrome) телефонът проверява и във фонов режим около 2 пъти дневно. На iPhone известията работят, след като добавиш приложението към началния екран (iOS 16.4+), но фоновата проверка зависи от системата.',
+ now:'Сега',nodata:'Няма данни още.',
+ nav_map:'Карта',nav_list:'Класация',nav_routes:'Маршрути',nav_alerts:'Известия',
+ foot1:'<b>Лавинна опасност:</b> при над 30 см пресен сняг или навят сняг не излизай на открити склонове. Носи ABS раница, лавинен уред, сонда и лопата, и не карай сам. Спешно: <b>112</b>, ПСС: <b>1470</b>.',
+ foot2:'В националните паркове „Рила“, „Пирин“, „Централен Балкан“ и в природни паркове карането на шейни е забранено. Данни за времето: Open-Meteo (модел, не измерване). Карти: OpenTopoMap, OpenStreetMap, CARTO, Esri. Камери: skiresort.info, bulgaria-hotels.com, rtsp.me. Точките са приблизителни.',
+ st_ok:'Извън защитени територии',st_grey:'Сива зона – провери режима',st_no:'Национален/природен парк – забранено',
+ sh_ok:'извън парк',sh_grey:'сива зона',sh_no:'забранено',
+ days:['нд','пн','вт','ср','чт','пт','сб'],
+ s_thin:'Недостатъчна покривка',d_thin:'Под 20 см – камъни и растителност излизат, рискът за веригата и ските е голям.',
+ s_crust:'Ледена кора',d_crust:'Дъжд върху снега ({0} мм за 72 ч), после замръзване. Хлъзгаво, трудно управление на наклон.',
+ s_ice:'Заледено / твърд фирн',d_ice:'Размразяване до {0}°C и замръзване до {1}°C. Твърда повърхност, следобед може да омекне на юг.',
+ s_wind:'Навят сняг – ветрови плочи',d_wind:'{0} см пресен сняг и пориви до {1} км/ч. Преспи и твърди плочи, повишен лавинен риск по подветрените склонове.',
+ s_powder:'Дълбок пухкав сняг',d_powder:'{0} см пресен сняг за 48 ч. Отлично за планинска шейна, но лесно се заравя. Внимавай за лавини при над 30 см.',
+ s_soft:'Пресен мек сняг',d_soft:'{0} см пресен сняг за 48 ч върху основа. Добро сцепление.',
+ s_wet:'Мокър, тежък сняг',d_wet:'{0}°C. Тежък, лепкав сняг – вариаторът се натоварва; по-добре сутрин рано.',
+ s_packed:'Уплътнен стар сняг',d_packed:'Без скорошен сняг и без силно размразяване. Добре по пътища и трасета.',
+ why_q:'Защо е {0}/10?',why_depth:'Дебелина на снега',why_surf:'Вид на повърхността',why_wx:'Вятър и видимост',why_cap:'При под 20 см сняг оценката е ограничена до 2.',
+ loading_data:'Зареждам данни…',updated:'Обновено {0} · Open-Meteo',offline:'Без връзка – данни от {0}',noconn:'Няма връзка с Open-Meteo ({0}).',
+ map_fail:'Картата не се зареди (няма интернет).',l_topo:'Топографска',l_street:'Улици',l_sat:'Сателит',
+ no_gps:'Устройството няма GPS достъп.',gps_err:'Няма достъп до местоположението: {0}',you:'Ти',m:'м',
+ hide_n:'Скрий ({0})',r_track:'горски път',r_path:'пътека',r_unc:'черен път',osm_err:'OpenStreetMap не отговори. Опитай пак след малко.',
+ cm:'см',no_spots:'Няма места за този филтър.',fav_aria:'Любимо',no_wx:'Няма данни за времето.',pick_lbl:'Избери място (32):',
+ k_score:'Оценка сега',best:'Най-добре: {0}',k_snow:'Сняг',new48:'нов 48 ч: {0} см',k_temp:'Температура',fzl:'0° на {0} м',k_wind:'Вятър / пориви',kmh:'км/ч',k_wx:'Време',cloud:'облачност {0}%',
+ nav_g:'Навигирай (Google Maps)',zoomto:'Покажи на картата',cams_h:'Уеб камери',open:'отвори ↗',no_cam:'Няма проверена камера наблизо.',cam_note:'Показваме само проверени камери: безплатни, без регистрация. Никога не въвеждай телефон или SMS код, за да гледаш камера.',
+ chart_h:'Сняг и температура (3 дни назад, 7 напред)',chart_aria:'Графика на снега и температурата',lg_depth:'Покривка см',lg_fall:'Снеговалеж',lg_temp:'Температура',lg_now:'| линия = сега',
+ fc_h:'Прогноза',th:['Ден','Оценка','Време','Мин/макс','Нов сняг','Покривка','Пориви','Слънце','Сняг по обед'],hrs:'ч',
+ about:'За мястото',terr:'Терен:',acc:'Достъп:',src:'Източници:',
+ r_meta:'{0} км · {1} точки · {2}',r_hide:'Скрий',r_show:'На картата',r_del:'Изтрий',no_routes:'Още нямаш маршрути.',del_q:'Да изтрия ли „{0}“? Това не може да се върне.',rec_name:'Запис {0}',rec_short:'Записът е твърде кратък – няма GPS точки.',
+ p_unsup:'Този браузър не поддържа известия.',p_ok:'Известията са разрешени.',p_denied:'Известията са блокирани в настройките на браузъра.',
+ al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
+ wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
+},
+en:{
+ locale:'en-GB',lang_btn:'БГ',lang_aria:'Превключи на български',
+ app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
+ reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
+ st_aria:'Status',st_all:'All statuses',st_nono:'Hide prohibited',st_fav:'Favourites only',
+ refresh:'Refresh',loading:'Loading…',rec_ind:'● Recording route',
+ leg_aria:'Legend',leg_good:'7–10 good',leg_mid:'4.5–7 fair',leg_bad:'below 4.5 poor',leg_no:'prohibited',
+ map_aria:'Map',me:'◎ Me',me_on:'◉ Following',me_title:'My location',roads:'Tracks',roads_title:'Forest tracks from OpenStreetMap',
+ skel:'Loading the forecast for {0} spots…',pick:'Pick a spot on the map or in the ranking.',
+ list_h:'Ranking for today and the coming days',list_p:'Sorted by the current score. The small coloured boxes are the midday scores for the next 5 days.',
+ routes_h:'Routes',routes_p:'Your own tracks. Record a route with your phone’s GPS while you ride, or load a GPX file (from Garmin, Strava, Wikiloc, OsmAnd). Routes are stored only on this device.',
+ rec_start:'● Start recording',rec_stop:'■ Stop and save',load_gpx:'Load GPX',
+ tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
+ alerts_h:'Alerts',alerts_when:'When to alert you',a_score:'Score at least',a_snow:'New snow within 3 days, at least (cm)',a_fav:'Favourites only (★)',a_nono:'Skip prohibited spots',a_enable:'Allow notifications on this phone',
+ a_info:'Alerts are checked every time you open the app. On Android with the app installed (Chrome), the phone also checks in the background about twice a day. On iPhone, notifications work after you add the app to your home screen (iOS 16.4+), but background checks depend on the system.',
+ now:'Now',nodata:'No data yet.',
+ nav_map:'Map',nav_list:'Ranking',nav_routes:'Routes',nav_alerts:'Alerts',
+ foot1:'<b>Avalanche danger:</b> with more than 30 cm of fresh or wind-blown snow, stay off open slopes. Carry an ABS backpack, transceiver, probe and shovel, and never ride alone. Emergency: <b>112</b>, Mountain Rescue (PSS): <b>1470</b>.',
+ foot2:'Snowmobiling is prohibited in the Rila, Pirin and Central Balkan national parks and in nature parks. Weather data: Open-Meteo (a model, not a measurement). Maps: OpenTopoMap, OpenStreetMap, CARTO, Esri. Webcams: skiresort.info, bulgaria-hotels.com, rtsp.me. Locations are approximate.',
+ st_ok:'Outside protected areas',st_grey:'Grey zone – check the rules',st_no:'National/nature park – prohibited',
+ sh_ok:'outside parks',sh_grey:'grey zone',sh_no:'prohibited',
+ days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+ s_thin:'Not enough snow',d_thin:'Under 20 cm – rocks and vegetation show through; high risk for the track and skis.',
+ s_crust:'Ice crust',d_crust:'Rain on the snow ({0} mm in 72 h), then refreezing. Slippery and hard to control on slopes.',
+ s_ice:'Icy / hard-packed',d_ice:'Thaw up to {0}°C and refreeze down to {1}°C. Hard surface; may soften on south-facing slopes in the afternoon.',
+ s_wind:'Wind-blown snow – wind slabs',d_wind:'{0} cm of fresh snow and gusts up to {1} km/h. Drifts and hard slabs; higher avalanche risk on lee slopes.',
+ s_powder:'Deep powder',d_powder:'{0} cm of fresh snow in 48 h. Excellent for a mountain sled, but easy to get stuck. Watch for avalanches above 30 cm.',
+ s_soft:'Fresh soft snow',d_soft:'{0} cm of fresh snow in 48 h on a firm base. Good grip.',
+ s_wet:'Wet, heavy snow',d_wet:'{0}°C. Heavy, sticky snow – hard on the clutch; better early in the morning.',
+ s_packed:'Packed old snow',d_packed:'No recent snow and no strong thaw. Good on roads and trails.',
+ why_q:'Why {0}/10?',why_depth:'Snow depth',why_surf:'Surface type',why_wx:'Wind and visibility',why_cap:'With less than 20 cm of snow the score is capped at 2.',
+ loading_data:'Loading data…',updated:'Updated {0} · Open-Meteo',offline:'Offline – data from {0}',noconn:'Can’t reach Open-Meteo ({0}).',
+ map_fail:'The map didn’t load (no internet).',l_topo:'Topographic',l_street:'Streets',l_sat:'Satellite',
+ no_gps:'This device has no GPS access.',gps_err:'No access to your location: {0}',you:'You',m:'m',
+ hide_n:'Hide ({0})',r_track:'forest track',r_path:'path',r_unc:'dirt road',osm_err:'OpenStreetMap didn’t respond. Try again in a moment.',
+ cm:'cm',no_spots:'No spots match this filter.',fav_aria:'Favourite',no_wx:'No weather data.',pick_lbl:'Choose a spot (32):',
+ k_score:'Score now',best:'Best: {0}',k_snow:'Snow',new48:'new in 48 h: {0} cm',k_temp:'Temperature',fzl:'0° at {0} m',k_wind:'Wind / gusts',kmh:'km/h',k_wx:'Weather',cloud:'cloud cover {0}%',
+ nav_g:'Navigate (Google Maps)',zoomto:'Show on map',cams_h:'Webcams',open:'open ↗',no_cam:'No verified webcam nearby.',cam_note:'We only list verified webcams: free, no sign-up. Never enter a phone number or SMS code to watch a webcam.',
+ chart_h:'Snow and temperature (3 days back, 7 ahead)',chart_aria:'Snow and temperature chart',lg_depth:'Snow depth, cm',lg_fall:'Snowfall',lg_temp:'Temperature',lg_now:'| line = now',
+ fc_h:'Forecast',th:['Day','Score','Weather','Min/max','New snow','Depth','Gusts','Sun','Snow at noon'],hrs:'h',
+ about:'About this spot',terr:'Terrain:',acc:'Access:',src:'Sources:',
+ r_meta:'{0} km · {1} points · {2}',r_hide:'Hide',r_show:'On map',r_del:'Delete',no_routes:'You have no routes yet.',del_q:'Delete “{0}”? This can’t be undone.',rec_name:'Recording {0}',rec_short:'The recording is too short – no GPS points.',
+ p_unsup:'This browser doesn’t support notifications.',p_ok:'Notifications are allowed.',p_denied:'Notifications are blocked in the browser settings.',
+ al_score:'score {0} on {1}',al_snow:'{0} cm of new snow within 3 days',al_star:'Mark spots with ★ to get alerts for them.',al_none:'No spots match your conditions.',
+ wc:{0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing rain',57:'Freezing rain',61:'Rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Showers',81:'Showers',82:'Downpours',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with hail'}
+}};
+
+window.M_EN={'Рила':'Rila','Пирин':'Pirin','Витоша':'Vitosha','Осогово':'Osogovo','Стара планина':'Balkan Mts (Stara Planina)','Родопи':'Rhodopes','Сърбия':'Serbia','Черна гора':'Montenegro','Румъния':'Romania','Сев. Македония':'North Macedonia'};
+
+window.SRC_EN={'bg-turist форум (анализ МОСВ)':'bg-turist forum (Environment Ministry analysis)','Форум БАССЕС 2007':'BEFSA forum, 2007','Форум БАССЕС (писмо на НП Рила)':'BEFSA forum (letter from Rila NP)','bg-turist форум':'bg-turist forum','Dir.bg – състезание 2026':'Dir.bg – 2026 race','МОСВ – март 2026':'Environment Ministry – March 2026','OFFRoad форум':'OFFRoad forum','Ламбиеви колиби – моторни шейни':'Lambievi Kolibi – snowmobiles','РДГ Кюстендил 2023':'Kyustendil Forestry Directorate, 2023','БТА – март 2026':'BTA – March 2026','YouTube – Вихрен 2019':'YouTube – Vihren 2019','bg-turist форум (новина)':'bg-turist forum (news)','Форум БАССЕС':'BEFSA forum','Сега 2019':'Sega, 2019','24 часа':'24 Chasa','Ежак – трасета':'Ezhak – trails','OFFRoad форум – Елена':'OFFRoad forum – Elena','YouTube – Перелик':'YouTube – Perelik','OFFRoad форум – Чепеларе':'OFFRoad forum – Chepelare','TikTok – #момчиловци':'TikTok – #momchilovtsi','Община Габрово – заповед':'Gabrovo Municipality – order','Върхове':'Varhove','snow-forecast отзиви':'snow-forecast reviews'};
+
+window.CAM_EN={'Рилски езера – хижата':'Rila Lakes – hut','Рилски езера – долна станция':'Rila Lakes – lower lift station','Рилски езера – долна станция (Паничище)':'Rila Lakes – lower lift station (Panichishte)','Рилски езера – хижата (най-близо)':'Rila Lakes – hut (nearest)','Комплекс Мальовица – Меча поляна':'Malyovitsa resort – Mecha Polyana','Хижа Мальовица':'Malyovitsa hut','Семково (най-близо)':'Semkovo (nearest)','Мусала – управляема камера':'Musala – remote-controlled camera','Семково':'Semkovo','Семково (долу)':'Semkovo (lower)','Боровец – Ситняково експрес':'Borovets – Sitnyakovo Express','Боровец – Ястребец експрес':'Borovets – Yastrebets Express','Мусала':'Musala','Всички камери в Боровец':'All Borovets webcams','Хижа Мальовица (най-близо)':'Malyovitsa hut (nearest)','Картала – пистите':'Kartala – slopes','Хижа Беговица (1750 м)':'Begovitsa hut (1750 m)','Хижа Беговица':'Begovitsa hut','Вихрен – Кончето':'Vihren – Koncheto','Банско – Бъндерица':'Bansko – Banderitsa','Добринище – лифт Безбог (1900 м)':'Dobrinishte – Bezbog lift (1900 m)','Черни връх':'Cherni Vrah','Хижа Алеко':'Aleko hut','Осогово – ски зона':'Osogovo – ski area','Осогово – панорама':'Osogovo – panorama','Петрохан':'Petrohan','Ски зона Ком':'Kom ski area','Беклемето – хотел Сима':'Beklemeto – Hotel Sima','Хижа Добрила':'Dobrila hut','Узана – пистата':'Uzana – slope','Узана – Емар':'Uzana – Emar','Хижа Чумерна':'Chumerna hut','Пампорово – Снежанка':'Pamporovo – Snezhanka','Всички камери в Пампорово':'All Pamporovo webcams','Пампорово – Студенец':'Pamporovo – Studenets','Смолян – Езерово':'Smolyan – Ezerovo','Мостово (под Персенк)':'Mostovo (below Persenk)','Цигов чарк – яз. Батак':'Tsigov Chark – Batak reservoir','Яз. Голям Беглик':'Golyam Beglik reservoir','Доспат – панорама':'Dospat – panorama','Парк хотел Родопи (1550 м)':'Park Hotel Rodopi (1550 m)'};
+
+window.SPOTS_EN={
+ '7lakes':{n:'Seven Rila Lakes – the cirque (Babreka, Okoto, Bliznaka)',terr:'High open cirque with lakes and steep slopes. Avalanche-prone.',acc:'Approached from Panichishte (Sapareva Banya) along the road to the Rila Lakes hut.',
+  note:'According to the Environment Ministry’s analysis, this is the place in Rila National Park most heavily used by snowmobiles. Snowmobiles account for half of all violations in the park, and on 3 March 2021 alone the ministry hotline received 25 reports. There has also been a fatal accident in the area. Forums have described snowmobiles and buggies around the Lovna, Seven Lakes and Rila Lakes huts since 2007. The local riders are from Panichishte.'},
+ panichishte:{n:'Panichishte – forest roads below the park',terr:'Forest roads and meadows in conifer forest, 1300–1600 m.',acc:'Paved road from Sapareva Banya to the resort.',
+  note:'The roads are outside Rila National Park, in the Sapareva Banya municipal forestry area. In 2007 the municipality promised to mark a snowmobile trail along the forest roads to take pressure off the park. It is the base of the local riders; the municipality even introduced a local tax on snowmobiles and ATVs, which shows how many there are. The park begins above the lower lift station.'},
+ rilaezera:{n:'Rila Lakes hut – Lovna hut – upper lift station',terr:'Wide rounded terrace above the forest, the gateway to the cirque.',acc:'From Panichishte along the road or the lift line.',
+  note:'This is the first high zone above Panichishte, which every sled crosses on the way up to the lakes and to Ivan Vazov hut. Reports and park ranger operations since 2007 have centred here (the Lovna, Seven Lakes and Rila Lakes huts). There is also a video, “MotoSnow 2022 Rila Seven Lakes Panichishte”. The spot is inside Rila National Park.'},
+ ivanvazov:{n:'Ivan Vazov hut – Otovishki ridge',terr:'High-mountain ridges and lakes above 2300 m.',acc:'Along the ridge from the Seven Lakes / Panichishte area.',
+  note:'In 2022 the hut keeper, Ventsi Zlatarev, openly declared “war” on snowmobilers. He wrote that about 20 sleds a week pass through restricted zones and reserves. The spot is inside Rila National Park.'},
+ malyovitsa:{n:'Malyovitsa – Mecha Polyana',terr:'Meadows around the resort; steep cirques above.',acc:'Paved road from Samokov via Govedartsi to the Malyovitsa mountaineering centre.',
+  note:'Venue of the first snowmobile race in Bulgaria (Snowmobile Fest Cup) on 25–26 April 2026, with 25 riders from across the country. Rila National Park starts above the resort. In April 2017 hikers on Malyovitsa peak called 112, and park rangers fined 5 people with 5 sleds (Malyovitsa, Mechit and the Seven Lakes).'},
+ mechit:{n:'Belmeken – Mechit',terr:'Wide rounded ridges above the reservoir; forest roads lower down.',acc:'Towards Belmeken reservoir; riders also come from Makedonia hut, Ribni Ezera and Smirnenski hut.',
+  note:'According to the Environment Ministry, one of the three most vulnerable places (Belovo park section). On 11 March 2026 there was an operation against snowmobiles lasting more than 10 hours. Forums describe groups from Smirnenski hut riding via Belmeken to Musala and back. On the off-road forum, the first rides of the season are on the forest roads near the dam wall, once there is 30–40 cm of snow.'},
+ semkovo:{n:'Semkovo – forest roads',terr:'Long ride along forest roads and ridges.',acc:'Paved road from Belitsa / Yakoruda to Semkovo.',
+  note:'Described as a “pleasant, long ride” for people with their own sleds, and a good choice when there is no snow in the Rhodopes. Note: Grancharitsa and the ridge towards Belmeken are inside Rila National Park.'},
+ semkovohigh:{n:'Semkovo – the ridge towards Grancharitsa and Belmeken',terr:'Open ridges and lake cirques above 2100 m.',acc:'Up from Semkovo along the forest roads.',
+  note:'The high part of the Semkovo – Belmeken – Grancharitsa ride, listed separately because the weather and snow there are very different from the forest around Semkovo. Grancharsko lake and the ridge towards Belmeken are in Rila National Park (Belovo and Yakoruda park sections). The location is approximate.'},
+ borovets:{n:'Borovets – Sitnyakovo – Musala road',terr:'Forest roads; the Musala road towards Yastrebets.',acc:'Paved road from Samokov.',
+  note:'Forums describe the Musala and Sitnyakovo roads as nice to ride. The resort has more than 60 sleds (Environment Ministry figures). Above Yastrebets and towards Musala is Rila National Park, and the ski slopes are off-limits.'},
+ ribni:{n:'Kirilova Polyana – Tiha Rila – Ribni Ezera hut',terr:'Long valley and high cirques.',acc:'From Rila Monastery towards Kirilova Polyana.',
+  note:'A forum post describes 5–6 sleds riding from Kirilova Polyana through Tiha Rila to Ribni Ezera hut. The hut is outside Rila National Park but inside Rila Monastery Nature Park. In April 2023 forest rangers stopped 8 sleds, brought in by jeeps and vans, at the entrance along the Iliyna river.'},
+ kartala:{n:'Kartala – Makedonia hut – Sarygyol meadow',terr:'Forest and meadows (Kartala, Chakara); open terrain higher up.',acc:'From Blagoevgrad towards the Bodrost post; forums say the sleds are brought up on trailers.',
+  note:'Volunteers of the Blagoevgrad Mountain Rescue ride sleds to Makedonia hut in agreement with the park. Forums say other groups ride on the Sarygyol meadow too. From Makedonia hut people also go to Mechit. Kartala is outside the park, while Makedonia hut is inside Rila National Park.'},
+ begovitsa:{n:'South Pirin – Begovitsa – Spano Pole',terr:'Begovitsa pass, Spano Pole, Banderitsa below Muratov peak.',acc:'From Sandanski / Petrich (the Petrich riders).',
+  note:'Forums describe the Begovitsa pass as a “highway”. The group from Petrich and Sandanski has been riding there for 15 years. In March 2026, 4 offenders were caught near Begovitsa hut. The spot is inside Pirin National Park.'},
+ tevno:{n:'Central Pirin – Tevno lake – Momin Dvor',terr:'High cirques and passes, very steep. Avalanche-prone.',acc:'Connects with the Begovitsa pass.',
+  note:'Sleds have ridden from Tevno via Valyavishki Chukar to the Prevalski lakes; an avalanche came down from Prevalski Chukar towards Chairsko lake. Inside Pirin National Park.'},
+ vihren:{n:'North Pirin – Vihren – Vlahini lakes',terr:'The highest and steepest terrain in Pirin.',acc:'From Bansko / the Demyanitsa area.',
+  note:'Forums report a sled climbing Vihren (video from 4 March 2019), after which one rolled over and got stuck at Vlahinsko lake. Inside Pirin National Park, in its most strictly protected zone.'},
+ kremen:{n:'Kremen – the forests above the village',terr:'Dense forest and forest roads.',acc:'The Bansko – Gotse Delchev road.',
+  note:'On 23 February 2025 a woman from Filipovo died after her sled hit a tree in the forest above Kremen. The area is ridden by local owners. Caution: trees and narrow roads.'},
+ dobrinishte:{n:'Dobrinishte – ski area',terr:'Ski runs and forest; Bezbog above.',acc:'Paved road from Dobrinishte.',
+  note:'A sled coming out of the forest hit two skiers on a run (the area is inside Pirin National Park). Only Mountain Rescue sleds are allowed on the runs. Ride only on the forest roads below the area.'},
+ vitosha:{n:'Vitosha – Aleko – Kamennoto Zdanie – Cherni Vrah',terr:'Open rounded ridges, often icy.',acc:'From Simeonovo to Aleko; the road is restricted at weekends.',
+  note:'A nature park; riding off the roads is prohibited. Forums describe sleds being unloaded at the Aleko car park and ridden from Aleko to Kamennoto Zdanie. TikTok also has clips of private sleds on Vitosha.'},
+ osogovo:{n:'Osogovo – Prevala shelter – Ruen',terr:'Rounded ridges and gullies, avalanche-prone with heavy snow.',acc:'Paved road from Kyustendil to Osogovo hut, then a dirt road.',
+  note:'In January 2019 snowmobiles triggered an avalanche in the gully by Prevala shelter (about 1800 m). On 26 January 2021 a man riding alone from Choveka peak down towards Leva river got stuck; local riders with 5 sleds and Mountain Rescue brought him back to Prevala shelter. Not a national park, but a Natura 2000 site. Don’t ride alone.'},
+ petrohan:{n:'Petrohan – Kom – Todorini Kukli',terr:'Groomed trails about 3 m wide along the Kom – Emine ridge.',acc:'Petrohan pass (Sofia – Berkovitsa).',
+  note:'The trails are groomed and are the most organised riding near Sofia. The ridge is open and windy.'},
+ beklemeto:{n:'Beklemeto (Troyan pass)',terr:'Open ridge and forest roads.',acc:'The Troyan pass.',
+  note:'On the off-road forum owners post photos of their sleds at Beklemeto. It borders Central Balkan National Park, where the Environment Ministry runs operations against motor vehicles (Bukova Mogila, March 2026).'},
+ uzana:{n:'Uzana – Ispolin peak',terr:'Meadows and ridge up to Ispolin peak.',acc:'Paved road from Gabrovo.',
+  note:'There are videos of private sleds at Uzana. By order of the Mayor of Gabrovo (2010), snowmobiles, motorbikes and ATVs are banned within the resort. Ride outside it.'},
+ chumerna:{n:'Elena Balkan – Chumerna',terr:'Forest roads and meadows; about 1 m of snow in a strong winter.',acc:'From Elena / Tvarditsa.',
+  note:'On the off-road forum, an owner rides near Elena with 1.2 m of snow and reports about 1 m of snow on Chumerna peak. Not a national park.'},
+ perelik:{n:'Prevala – Perelik – Turlata',terr:'Wide open ridges up to 2191 m, wind-blown snow.',acc:'Prevala pass (Pamporovo – Smolyan).',
+  note:'The most popular terrain in the Rhodopes, with many videos since 2007. The season opens around Christmas. Parts around Perelik are a military zone.'},
+ chepelare:{n:'Pamporovo – Chepelare, the back road',terr:'Forest road of about 6–7 km and forest trails.',acc:'From Pamporovo uphill, then right at Hotel Ezhredika.',
+  note:'The forum calls it a “perfect for sleds” back road between Pamporovo and Chepelare. TikTok has clips of a 3-hour ride on the Pamporovo – Mechi Chal (Chepelare) route. The ski runs are off-limits.'},
+ momchilovtsi:{n:'Momchilovtsi – the slopes above the village',terr:'Low rounded slopes and forest roads, about 1200–1500 m.',acc:'From Smolyan or Pamporovo.',
+  note:'TikTok has clips of sleds riding on a ski run near Momchilovtsi (January 2025). The spot is low and the snow melts quickly. The ski run is not for sleds; ride off it.'},
+ persenk:{n:'Orehovo – Persenk – Pamporovo (via Kabata)',terr:'Long ridge ride along forest roads; there is wildlife.',acc:'From Orehovo / Lilkovo / Persenk hut.',
+  note:'According to the forum, people have ridden for years from Lilkovo, Persenk and Orehovo to Pamporovo along the ridge, and locals clear the road of fallen trees. The Persenk hut – Orehovo road is packed by a tracked groomer.'},
+ batak:{n:'Western Rhodopes – Batak, Dospat, Beglika',terr:'Endless forest roads with gentle gradients, about 1400–1700 m.',acc:'The Batak – Dospat and Batak – Beglika roads.',
+  note:'In a snowy winter, among the best terrain for privately owned sleds: all forest roads have a suitable gradient and lead to Batak or Dospat. The altitude is lower, so the snow melts faster.'},
+ kopaonik:{n:'Kopaonik',terr:'Large plateau at about 1700–2000 m.',acc:'',note:'An active snowmobiling area in Serbia. Part of the mountain is a national park; check local rules.'},
+ kolasin:{n:'Kolašin – Bjelasica, Sinjajevina',terr:'Over 1000 km of trails; season from December to early May.',acc:'',note:'The most extensive terrain in the Balkans: Sinjajevina, Bjelasica and Komovi.'},
+ zabljak:{n:'Žabljak – Durmitor',terr:'Plateau around Durmitor National Park.',acc:'',note:'Riding happens at the edge of the national park.'},
+ bucegi:{n:'Bucegi – Sinaia / Azuga',terr:'Forest roads from Dichiu hut towards Valea Soarelui.',acc:'',note:'The closest Romanian terrain to Bulgaria.'},
+ popova:{n:'Popova Šapka – Šar Mountains',terr:'Open alpine slopes.',acc:'',note:'Sleds are ridden here (there are also reports of riding on the ski runs). Part of the area is Šar Mountains National Park.'}
+};
+</script>
+<script>
+{
+const SPOTS=window.SPOTS||[], CAMS=window.CAMS||{}, I18N=window.I18N;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sr_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- език ---------- */
+let LANG=store.get('lang',null)||((navigator.language||'').toLowerCase().startsWith('bg')?'bg':'en');
+const t=(k,...a)=>{let s=(I18N[LANG][k]??I18N.bg[k]??k);if(typeof s==='string')a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
+const loc=(s,f)=>LANG==='en'?(f==='m'?(M_EN[s.m]||s.m):((SPOTS_EN[s.id]||{})[f]??s[f])):s[f];
+const srcT=x=>LANG==='en'?(SRC_EN[x]||x):x;
+const camT=x=>LANG==='en'?(CAM_EN[x]||x):x;
+const day=d=>t('days')[new Date(d+'T12:00').getDay()];
+const fmtDT=ms=>new Date(ms).toLocaleString(t('locale'),{dateStyle:'short',timeStyle:'short'});
+function applyStatic(){
+  document.documentElement.lang=LANG;document.title=t('app');
+  document.querySelector('meta[name=description]')?.setAttribute('content',t('desc'));
+  document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-html]').forEach(e=>{e.innerHTML=t(e.dataset.i18nHtml)});
+  document.querySelectorAll('[data-i18n-aria]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.i18nAria)));
+  document.querySelectorAll('[data-i18n-title]').forEach(e=>e.setAttribute('title',t(e.dataset.i18nTitle)));
+  const sk=$('#skel');if(sk)sk.textContent=t('skel',SPOTS.length);
+}
+
+const r1=v=>v==null||isNaN(v)?'–':(Math.round(v*10)/10).toLocaleString(t('locale'));
+const r0=v=>v==null||isNaN(v)?'–':Math.round(v).toString();
+const sum=a=>a.reduce((s,v)=>s+(v||0),0);
+let DATA={},sel=store.get('sel',null),favs=new Set(store.get('favs',[])),map,markers={},meMarker=null,meWatch=null,trackLayer=null,routeLayers={},layerCtl=null,statusState={k:'loading',a:[]};
+const stText=()=>t(statusState.k,...statusState.a.map(v=>typeof v==='number'?fmtDT(v):v));
+const setStatus=(k,...a)=>{statusState={k,a};$('#status').textContent=stText()};
+
+/* ---------- оценка на снега ---------- */
+const tms=(x,off)=>Date.parse(x+':00Z')-(off||0)*1000;
+function idxNow(h){const now=Date.now();let i=h.time.findIndex(x=>tms(x,h._off)>now);return i<0?h.time.length-1:Math.max(0,i-1)}
+const win=(a,i,b)=>a.slice(Math.max(0,i-b),i+1);
+function surface(h,i){
+  const depth=(h.snow_depth[i]||0)*100,T=h.temperature_2m[i];
+  const fresh48=sum(win(h.snowfall,i,48)),rain72=sum(win(h.rain,i,72));
+  const t72=win(h.temperature_2m,i,72).filter(v=>v!=null),t24=win(h.temperature_2m,i,24).filter(v=>v!=null),g24=win(h.wind_gusts_10m,i,24).filter(v=>v!=null);
+  const max72=Math.max(...t72),min24=Math.min(...t24),gust24=Math.max(...g24);
+  let k,a=[],pts;
+  if(depth<20){k='thin';pts=0}
+  else if(rain72>2&&T<0){k='crust';a=[r1(rain72)];pts=.5}
+  else if(max72>1&&min24<-2&&fresh48<5){k='ice';a=[r1(max72),r1(min24)];pts=1}
+  else if(gust24>50&&fresh48>=5){k='wind';a=[r0(fresh48),r0(gust24)];pts=1.5}
+  else if(fresh48>=15&&T<=0){k='powder';a=[r0(fresh48)];pts=3}
+  else if(fresh48>=5&&T<=1){k='soft';a=[r0(fresh48)];pts=3}
+  else if(T>1){k='wet';a=[r1(T)];pts=1.5}
+  else{k='packed';pts=2.5}
+  return{k,a,pts,depth,fresh48,rain72,gust24,get t(){return t('s_'+k)},get d(){return t('d_'+k,...a)}};
+}
+function score(h,i){
+  const s=surface(h,i);let p=s.depth<20?0:Math.min(4,(s.depth-20)/30*4);p+=s.pts;
+  let w=3;const g=h.wind_gusts_10m[i]||0,wc=h.weather_code[i];
+  if(g>70)w-=2.5;else if(g>50)w-=1.5;else if(g>35)w-=.6;
+  if(wc===45||wc===48)w-=1;if(wc===75||wc===86)w-=.8;if([56,57,66,67,65,82,95,96,99].includes(wc))w-=1.5;
+  const pd=s.depth<20?0:Math.min(4,(s.depth-20)/30*4),pw=Math.max(0,w);
+  p+=pw;if(s.depth<20)p=Math.min(p,2);
+  return{v:Math.round(p*10)/10,s,parts:{depth:pd,surf:s.pts,wx:pw}};
+}
+const col=v=>v>=7?'var(--good)':v>=4.5?'var(--mid)':'var(--bad)';
+const hex=v=>v>=7?'#1a8a4a':v>=4.5?'#d49a00':'#c62828';
+const fg=v=>v>=4.5&&v<7?'#1f1600':'#fff';
+const ST={ok:['st_ok','var(--good)','#1a8a4a','#fff'],grey:['st_grey','var(--mid)','#d49a00','#1f1600'],no:['st_no','var(--bad)','#c62828','#fff']};
+const today=()=>new Date().toLocaleDateString('sv-SE');
+function noonScores(h){const out=[];const t0=today();const ds=[...new Set(h.time.map(x=>x.slice(0,10)))].filter(d=>d>=t0);for(const d of ds){const i=h.time.indexOf(d+'T12:00');if(i>=0)out.push({d,...score(h,i)})}return out}
+
+/* ---------- данни ---------- */
+async function load(){
+  setStatus('loading_data');
+  const q=new URLSearchParams({latitude:SPOTS.map(s=>s.lat).join(','),longitude:SPOTS.map(s=>s.lon).join(','),elevation:SPOTS.map(s=>s.el).join(','),
+    hourly:'temperature_2m,snowfall,rain,snow_depth,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,freezing_level_height',
+    daily:'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration',
+    past_days:'3',forecast_days:'7',timezone:'auto'});
+  try{
+    const res=await fetch('https://api.open-meteo.com/v1/forecast?'+q);if(!res.ok)throw new Error('HTTP '+res.status);
+    let js=await res.json();if(!Array.isArray(js))js=[js];js.forEach((d,k)=>{d.hourly._off=d.utc_offset_seconds||0;DATA[SPOTS[k].id]=d});
+    const now=Date.now();store.set('cache',{t:now,d:DATA});
+    setStatus('updated',now);
+  }catch(e){
+    const c=store.get('cache',null);
+    if(c&&c.d){DATA=c.d;setStatus('offline',c.t)}
+    else setStatus('noconn',e.message);
+  }
+  render();checkAlerts(false);saveSettingsForSW();
+}
+function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
+function scored(){return visible().filter(s=>DATA[s.id]).map(s=>{const h=DATA[s.id].hourly,i=idxNow(h);return{s,i,sc:score(h,i),ns:noonScores(h)}}).sort((a,b)=>b.sc.v-a.sc.v)}
+
+/* ---------- карта ---------- */
+let LAYERS=null;
+function initMap(){
+  if(!window.L){$('#map').innerHTML=`<p style="padding:16px">${esc(t('map_fail'))}</p>`;return}
+  LAYERS={
+    topo:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
+    street:L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap, © CARTO'}),
+    sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri'})};
+  map=L.map('map',{layers:[LAYERS.topo],zoomControl:true}).setView([42.4,24.0],7);
+  mapLayerControl();
+  L.control.scale({imperial:false}).addTo(map);
+}
+function mapLayerControl(){if(!map)return;if(layerCtl)layerCtl.remove();layerCtl=L.control.layers({[t('l_topo')]:LAYERS.topo,[t('l_street')]:LAYERS.street,[t('l_sat')]:LAYERS.sat},{},{position:'topright'}).addTo(map)}
+function drawMarkers(list){
+  if(!map)return;Object.values(markers).forEach(m=>m.remove());markers={};
+  list.forEach(({s,sc})=>{const m=L.circleMarker([s.lat,s.lon],{radius:s.id===sel?13:10,color:s.st==='no'?'#c62828':'#fff',weight:s.st==='no'?3:2,fillColor:hex(sc.v),fillOpacity:.95}).addTo(map);
+    m.bindTooltip(`${esc(loc(s,'n'))} – ${r1(sc.v)}/10`);m.on('click',()=>show(s.id));markers[s.id]=m});
+  if(!drawMarkers.fit&&list.length){map.fitBounds(window.L.latLngBounds(list.map(x=>[x.s.lat,x.s.lon])),{padding:[30,30]});drawMarkers.fit=true}
+}
+$('#locate').onclick=()=>{
+  if(!navigator.geolocation){alertMsg(t('no_gps'));return}
+  if(meWatch!==null){navigator.geolocation.clearWatch(meWatch);meWatch=null;$('#locate').textContent=t('me');return}
+  $('#locate').textContent=t('me_on');
+  meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+    if(!meMarker){meMarker=window.L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1b5fa8',fillOpacity:1}).addTo(map);map.setView(ll,14)}else{meMarker.setLatLng(ll)}
+    meMarker.bindTooltip(`${t('you')} · ${r0(p.coords.altitude)} ${t('m')} · ±${r0(p.coords.accuracy)} ${t('m')}`);
+    if(rec.on)recPoint(p);
+  },e=>{alertMsg(t('gps_err',e.message));$('#locate').textContent=t('me');meWatch=null},{enableHighAccuracy:true,maximumAge:5000});
+};
+let trackCount=0;
+$('#tracks').onclick=async()=>{
+  if(!map||!sel)return;const s=SPOTS.find(x=>x.id===sel);
+  if(trackLayer){trackLayer.remove();trackLayer=null;$('#tracks').textContent=t('roads');return}
+  $('#tracks').textContent=t('loading');
+  const q=`[out:json][timeout:25];(way["highway"~"track|path|unclassified"](around:6000,${s.lat},${s.lon}););out geom;`;
+  try{let js=null;for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(r.ok){js=await r.json();break}}catch(_){}}if(!js)throw new Error('overpass');
+    trackLayer=window.L.layerGroup();let n=0;
+    js.elements.forEach(w=>{if(!w.geometry)return;n++;const g=w.tags||{};const c=g.highway==='track'?'#8b4513':g.highway==='path'?'#7a7a7a':'#ff6a13';
+      window.L.polyline(w.geometry.map(p=>[p.lat,p.lon]),{color:c,weight:g.highway==='path'?2:3,opacity:.85,dashArray:g.highway==='path'?'4 4':null}).bindTooltip(esc((g.name||'')+' '+(g.highway==='track'?t('r_track'):g.highway==='path'?t('r_path'):t('r_unc'))+(g.tracktype?' ('+g.tracktype+')':''))).addTo(trackLayer)});
+    trackLayer.addTo(map);map.setView([s.lat,s.lon],13);trackCount=n;$('#tracks').textContent=t('hide_n',n);
+  }catch(e){$('#tracks').textContent=t('roads');alertMsg(t('osm_err'))}
+};
+
+/* ---------- изгледи ---------- */
+function render(){
+  const list=scored();
+  if(!sel||!list.find(x=>x.s.id===sel))sel=(list.find(x=>x.s.st!=='no')||list[0])?.s.id;
+  drawMarkers(list);
+  $('#rows').innerHTML=list.map(({s,sc,ns})=>`<button class="row" data-id="${s.id}"><span class="score" style="background:${hex(sc.v)};color:${fg(sc.v)}">${r1(sc.v)}</span>
+    <span><b>${favs.has(s.id)?'★ ':''}${esc(loc(s,'n'))}</b><small>${esc(loc(s,'m'))} · ${esc(sc.s.t)}</small><span class="days">${ns.slice(0,5).map(x=>`<span style="background:${hex(x.v)};color:${fg(x.v)}" title="${x.d}">${day(x.d)} ${r1(x.v)}</span>`).join('')}</span></span>
+    <span class="r">${r0(sc.s.depth)} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st)}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
+  if(sel)show(sel,false);else $('#detail').innerHTML=`<p class="mut">${esc(t('pick'))}</p>`;
+}
+function show(id,go=true){
+  sel=id;store.set('sel',id);const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s)return;
+  Object.entries(markers).forEach(([k,m])=>m.setRadius(k===id?13:10));
+  if(trackLayer){trackLayer.remove();trackLayer=null;$('#tracks').textContent=t('roads')}
+  if(!d){$('#detail').innerHTML=`${pickHTML(id)}<h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(t('no_wx'))}</p>`;return}
+  const h=d.hourly,dl=d.daily,i=idxNow(h),sc=score(h,i),sf=sc.s,ns=noonScores(h),best=[...ns].sort((a,b)=>b.v-a.v)[0],WC=t('wc'),TH=t('th');
+  const rows=dl.time.map((x,k)=>({x,k})).filter(o=>o.x>=today()).map(({x,k})=>{const n=ns.find(o=>o.d===x);const dt=new Date(x+'T12:00');
+    return `<tr><td>${day(x)} ${dt.getDate()}.${dt.getMonth()+1}</td><td><span class="pill" style="background:${n?hex(n.v):'#888'};color:${n?fg(n.v):'#fff'}">${n?r1(n.v):'–'}</span></td><td>${esc(WC[dl.weather_code[k]]||'–')}</td><td>${r0(dl.temperature_2m_min[k])}°/${r0(dl.temperature_2m_max[k])}°</td><td>${r1(dl.snowfall_sum[k])} ${t('cm')}</td><td>${n?r0(n.s.depth):'–'} ${t('cm')}</td><td>${r0(dl.wind_gusts_10m_max[k])}</td><td>${r1((dl.sunshine_duration[k]||0)/3600)} ${t('hrs')}</td><td>${n?esc(n.s.t):'–'}</td></tr>`}).join('');
+  const cams=(CAMS[id]||[]).map(c=>[LANG==='en'?c[1]:c[0],c[2]]);
+  const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`,waze=`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
+  const terr=loc(s,'terr'),acc=loc(s,'acc');
+  $('#detail').innerHTML=`${pickHTML(id)}<div class="dhead"><h2>${esc(loc(s,'n'))}</h2><button class="star" id="favbtn" aria-label="${esc(t('fav_aria'))}" aria-pressed="${favs.has(id)}">${favs.has(id)?'★':'☆'}</button></div>
+    <p class="mut" style="margin:4px 0 0">${esc(loc(s,'m'))} · ${s.el} ${t('m')} · ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)} · <span class="pill" style="background:${ST[s.st][2]};color:${ST[s.st][3]}">${esc(t(ST[s.st][0]))}</span></p>
+    <div class="kpis">
+      <div class="kpi"><span>${t('k_score')}</span><strong style="color:${col(sc.v)}">${r1(sc.v)}/10</strong><em>${best?esc(t('best',day(best.d)+' '+r1(best.v))):''}</em></div>
+      <div class="kpi"><span>${t('k_snow')}</span><strong>${r0(sf.depth)} ${t('cm')}</strong><em>${t('new48',r0(sf.fresh48))}</em></div>
+      <div class="kpi"><span>${t('k_temp')}</span><strong>${r1(h.temperature_2m[i])}°</strong><em>${t('fzl',r0(h.freezing_level_height[i]))}</em></div>
+      <div class="kpi"><span>${t('k_wind')}</span><strong>${r0(h.wind_speed_10m[i])}/${r0(h.wind_gusts_10m[i])}</strong><em>${t('kmh')}</em></div>
+      <div class="kpi"><span>${t('k_wx')}</span><strong style="font-size:20px">${esc(WC[h.weather_code[i]]||'–')}</strong><em>${t('cloud',r0(h.cloud_cover[i]))}</em></div>
+    </div>
+    <div class="surface"><b>${esc(sf.t)}</b><br>${esc(sf.d)}</div>
+    <details class="why"><summary>${esc(t('why_q',r1(sc.v)))}</summary>${[['why_depth',sc.parts.depth,4],['why_surf',sc.parts.surf,3],['why_wx',sc.parts.wx,3]].map(([k,v,m])=>`<div class="bar"><span>${t(k)}</span><div><b style="width:${Math.round(v/m*100)}%"></b></div><span>${r1(v)}/${m}</span></div>`).join('')}${sf.depth<20?`<p class="mut" style="margin:4px 0 0">${t('why_cap')}</p>`:''}</details>
+    <div class="acts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_g')}</a><a class="btn" href="${waze}" target="_blank" rel="noopener">Waze</a><button class="btn" id="zoomto">${t('zoomto')}</button></div>
+    <div class="box"><h3>${t('cams_h')}</h3>${cams.length?`<div class="cams">${cams.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>📷 ${esc(x)}</b><span class="mut">${t('open')}</span></a>`).join('')}</div>`:`<p class="mut" style="margin:0">${t('no_cam')}</p>`}<p class="mut" style="margin:8px 0 0;font-size:13px">${t('cam_note')}</p></div>
+    <div class="box"><h3>${t('chart_h')}</h3><div class="fig"><svg id="chart" role="img" aria-label="${esc(t('chart_aria'))}"></svg></div>
+    <div class="legend"><span><i style="background:var(--ice);opacity:.25"></i>${t('lg_depth')}</span><span><i style="background:var(--ice)"></i>${t('lg_fall')}</span><span><i style="background:var(--acc)"></i>${t('lg_temp')}</span><span>${t('lg_now')}</span></div></div>
+    <div class="box"><h3>${t('fc_h')}</h3><div class="scroll"><table><thead><tr>${TH.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="box"><h3>${t('about')}</h3><p style="margin-top:0">${esc(loc(s,'note'))}</p>${terr?`<p><b>${t('terr')}</b> ${esc(terr)}</p>`:''}${acc?`<p><b>${t('acc')}</b> ${esc(acc)}</p>`:''}
+      <p style="margin-bottom:0"><b>${t('src')}</b> ${s.src.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcT(x))}</a>`).join(' · ')}</p></div>`;
+  $('#favbtn').onclick=()=>{favs.has(id)?favs.delete(id):favs.add(id);store.set('favs',[...favs]);saveSettingsForSW();checkAlerts(false);render()};
+  $('#zoomto').onclick=()=>{location.hash='#map';map&&map.setView([s.lat,s.lon],13)};
+  drawChart(h,i);
+  if(go){if(location.hash!=='#map'&&location.hash!=='')location.hash='#map';if(window.innerWidth<900)$('#detail').scrollIntoView({behavior:'smooth'});map&&map.panTo([s.lat,s.lon])}
+}
+function pickHTML(cur){
+  const groups={};SPOTS.forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
+  const sc=id=>{const d=DATA[id];if(!d)return'';const h=d.hourly;return ' · '+r1(score(h,idxNow(h)).v)};
+  return `<div class="pickrow"><label for="spotpick">${t('pick_lbl')}</label><select id="spotpick">${Object.entries(groups).map(([g,arr])=>`<optgroup label="${esc(g)}">${arr.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${esc(loc(x,'n'))}${sc(x.id)}${x.st==='no'?' ⛔':''}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='spotpick')show(e.target.value)});
+let ro;
+function drawChart(h,now){
+  const svg=$('#chart');if(!svg)return;const DAYS=t('days');
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pl=36,pr=34,pt=10,pb=22,iw=W-pl-pr,ih=H-pt-pb,n=h.time.length,x=k=>pl+k/(n-1)*iw;
+    const dep=h.snow_depth.map(v=>(v||0)*100),dmax=Math.max(30,...dep)*1.1,T=h.temperature_2m.filter(v=>v!=null),tmin=Math.min(-10,...T)-2,tmax=Math.max(5,...T)+2;
+    const yd=v=>pt+ih-v/dmax*ih,yt=v=>pt+ih-(v-tmin)/(tmax-tmin)*ih;let o='';
+    o+=`<polygon points="${x(0)},${pt+ih} ${dep.map((v,k)=>x(k).toFixed(1)+','+yd(v).toFixed(1)).join(' ')} ${x(n-1)},${pt+ih}" fill="var(--ice)" opacity=".18"/>`;
+    const sfm=Math.max(3,...h.snowfall);for(let k=0;k<n;k+=3){const v=sum(h.snowfall.slice(k,k+3));if(v>.05){const bh=Math.min(ih*.6,v/(sfm*2)*ih*.6+3);o+=`<rect x="${x(k).toFixed(1)}" y="${(pt+ih-bh).toFixed(1)}" width="${Math.max(2,iw/n*2.4).toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--ice)"/>`}}
+    if(tmin<0&&tmax>0)o+=`<line x1="${pl}" x2="${W-pr}" y1="${yt(0)}" y2="${yt(0)}" stroke="var(--acc)" stroke-dasharray="3 4" opacity=".5"/>`;
+    o+=`<polyline points="${h.temperature_2m.map((v,k)=>v==null?'':x(k).toFixed(1)+','+yt(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+    o+=`<line x1="${x(now)}" x2="${x(now)}" y1="${pt}" y2="${pt+ih}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    const step=W<520?48:24;for(let k=0;k<n;k+=step){const dt=new Date(h.time[k]);o+=`<line x1="${x(k)}" x2="${x(k)}" y1="${pt}" y2="${pt+ih}" stroke="var(--line)"/><text x="${x(k)+3}" y="${H-6}" font-size="11" fill="var(--mut)">${DAYS[dt.getDay()]} ${dt.getDate()}</text>`}
+    [0,.5,1].forEach(f=>{o+=`<text x="${pl-5}" y="${pt+ih-f*ih+4}" font-size="11" fill="var(--ice)" text-anchor="end">${r0(dmax*f)}</text><text x="${W-pr+5}" y="${pt+ih-f*ih+4}" font-size="11" fill="var(--acc)">${r0(tmin+(tmax-tmin)*f)}°</text>`});
+    svg.innerHTML=o};
+  if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(svg);draw();
+}
+
+/* ---------- маршрути ---------- */
+let routes=store.get('routes',[]);const rec={on:false,pts:[],line:null};
+function saveRoutes(){store.set('routes',routes);listRoutes()}
+function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;d+=2*R*Math.asin(Math.sqrt(x))}return d}
+function listRoutes(){
+  $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(r.name)}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">GPX</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
+}
+$('#routelist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.show!=null){const k=+b.dataset.show,r=routes[k];if(routeLayers[k]){routeLayers[k].remove();delete routeLayers[k]}else if(map){routeLayers[k]=window.L.polyline(r.pts,{color:'#ff6a13',weight:4}).bindTooltip(esc(r.name)).addTo(map);map.fitBounds(routeLayers[k].getBounds());location.hash='#map'}listRoutes()}
+  if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.name)}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=(r.name.replace(/[^\p{L}\p{N} _-]/gu,'')||'route')+'.gpx';a.click()}
+  if(b.dataset.del!=null){const k=+b.dataset.del;if(!window.confirm(t('del_q',routes[k].name)))return;Object.values(routeLayers).forEach(l=>l.remove());routeLayers={};routes.splice(k,1);saveRoutes()}
+});
+$('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.text();const doc=new DOMParser().parseFromString(txt,'application/xml');
+  const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null]).filter(p=>!isNaN(p[0]));
+  if(pts.length)routes.push({name:(doc.querySelector('trk>name,rte>name')?.textContent||f.name.replace(/\.gpx$/i,'')).slice(0,80),pts,date:today()})}
+  saveRoutes();e.target.value=''};
+function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null]);if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
+$('#recbtn').onclick=()=>{
+  if(!rec.on){rec.on=true;rec.pts=[];$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';if(meWatch===null)$('#locate').click()}
+  else{rec.on=false;$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
+    if(rec.pts.length>1){routes.push({name:t('rec_name',fmtDT(Date.now())),pts:rec.pts,date:today()});saveRoutes()}else alertMsg(t('rec_short'))}
+};
+
+/* ---------- известия ---------- */
+const A={score:store.get('a_score',7.5),snow:store.get('a_snow',20),fav:store.get('a_fav',true),nono:store.get('a_nono',true)};
+$('#a-score').value=A.score;$('#a-snow').value=A.snow;$('#a-fav').checked=A.fav;$('#a-nono').checked=A.nono;
+['a-score','a-snow','a-fav','a-nono'].forEach(id=>$('#'+id).onchange=()=>{A.score=+$('#a-score').value;A.snow=+$('#a-snow').value;A.fav=$('#a-fav').checked;A.nono=$('#a-nono').checked;
+  store.set('a_score',A.score);store.set('a_snow',A.snow);store.set('a_fav',A.fav);store.set('a_nono',A.nono);saveSettingsForSW();checkAlerts(false)});
+function permText(){$('#a-perm').textContent=!('Notification' in window)?t('p_unsup'):Notification.permission==='granted'?t('p_ok'):Notification.permission==='denied'?t('p_denied'):''}
+$('#a-enable').onclick=async()=>{if(!('Notification' in window))return permText();const p=await Notification.requestPermission();permText();
+  if(p==='granted'){try{const reg=await navigator.serviceWorker.ready;if('periodicSync' in reg){await reg.periodicSync.register('snow-check',{minInterval:12*3600*1000})}}catch(e){}checkAlerts(true)}};
+function computeAlerts(){
+  const out=[];for(const s of SPOTS){if(!DATA[s.id])continue;if(A.fav&&!favs.has(s.id))continue;if(A.nono&&s.st==='no')continue;
+    const h=DATA[s.id].hourly,dl=DATA[s.id].daily,ns=noonScores(h);
+    const good=ns.filter(x=>x.v>=A.score);if(good.length)out.push({s,key:'s'+good[0].d,txt:t('al_score',r1(good[0].v),`${day(good[0].d)} ${good[0].d.slice(8)}.${good[0].d.slice(5,7)}`)});
+    const t0=today();const snow3=sum(dl.time.map((x,k)=>x>=t0?k:-1).filter(k=>k>=0).slice(0,3).map(k=>dl.snowfall_sum[k]));
+    if(snow3>=A.snow)out.push({s,key:'n'+r0(snow3),txt:t('al_snow',r0(snow3))});
+  }return out}
+function checkAlerts(notify){
+  const al=computeAlerts();
+  $('#alertlist').innerHTML=al.length?al.map(a=>`<p style="margin:6px 0"><b>${esc(loc(a.s,'n'))}</b> – ${esc(a.txt)}</p>`).join(''):esc(A.fav&&!favs.size?t('al_star'):t('al_none'));
+  if(!notify&&!store.get('autonotify',false))return;
+  if(!('Notification' in window)||Notification.permission!=='granted'||!al.length)return;
+  const key=today()+al.map(a=>a.s.id+a.key).join('|');if(store.get('lastnotif','')===key)return;store.set('lastnotif',key);store.set('autonotify',true);
+  const body=al.slice(0,4).map(a=>loc(a.s,'n').split(' – ')[0]+': '+a.txt).join('\n');
+  navigator.serviceWorker?.ready.then(r=>r.showNotification(t('app'),{body,icon:'icon-192.png',tag:'snow'})).catch(()=>new Notification(t('app'),{body}));
+}
+async function saveSettingsForSW(){try{const c=await caches.open('sr-settings');const fs=SPOTS.filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
+  await c.put('settings.json',new Response(JSON.stringify({A,lang:LANG,app:t('app'),spots:fs})))}catch(e){}}
+let toastT;function alertMsg(x){const el=$('#toast');el.textContent=x;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),5000)}
+
+/* ---------- смяна на езика ---------- */
+function setLang(l){
+  LANG=l;store.set('lang',l);applyStatic();
+  $('#status').textContent=stText();if(!window.L)$('#map').innerHTML=`<p style="padding:16px">${esc(t('map_fail'))}</p>`;
+  $('#locate').textContent=meWatch!==null?t('me_on'):t('me');
+  $('#tracks').textContent=trackLayer?t('hide_n',trackCount):t('roads');
+  $('#recbtn').textContent=rec.on?t('rec_stop'):t('rec_start');
+  mapLayerControl();permText();listRoutes();
+  if(Object.keys(DATA).length){render();checkAlerts(false)}
+  saveSettingsForSW();
+}
+$('#langbtn').onclick=()=>setLang(LANG==='bg'?'en':'bg');
+
+/* ---------- навигация между изгледи ---------- */
+function route(){const v=(location.hash||'#map').slice(1);const ok=['map','list','routes','alerts'].includes(v)?v:'map';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.v===ok;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(ok==='map'&&map)setTimeout(()=>map.invalidateSize(),50);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
+window.addEventListener('hashchange',route);
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)show(b.dataset.id)});
+$('#region').onchange=$('#legal').onchange=()=>{drawMarkers.fit=false;render()};
+$('#refresh').onclick=load;
+if(/\.netlify\.app$/.test(location.hostname))document.documentElement.classList.add('nfbadge');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+applyStatic();permText();initMap();route();listRoutes();load();
+}
+</script>
+
+</body>
+</html>

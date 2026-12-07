@@ -1,0 +1,32 @@
+{
+  "name": "12 SledRadar",
+  "short_name": "12 SledRadar",
+  "description": "Snow, wind, riding score, webcams and maps for snowmobile spots in Bulgaria and the Balkans. / Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни.",
+  "start_url": "./#map",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c141b",
+  "theme_color": "#1b5fa8",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

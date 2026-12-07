@@ -282,14 +282,16 @@ header .ttl{width:100%;justify-content:space-between}
 .row{border:0;border-radius:18px;box-shadow:0 4px 12px rgba(8,26,46,.06)}
 .score{font:800 18px/1 Unbounded,sans-serif;border-radius:24px}
 /* радар */
-.radar{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:6px auto 4px}
+.radar{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:6px auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.radar.zoomed{touch-action:none}.rzoom{position:absolute;right:-6px;bottom:-4px;display:flex;flex-direction:column;gap:6px}
+.rzb{width:40px;height:40px;border-radius:20px;border:0;background:#fff;color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 4px 12px rgba(8,26,46,.25);cursor:pointer}
 .rdisc{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#123c5c 0%,#0b2a45 60%,#081a2e 100%);box-shadow:0 18px 40px rgba(8,26,46,.35),0 0 0 6px rgba(255,255,255,.35)}
-.rring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #2a5a7e;border-radius:50%}
-.rkm{position:absolute;left:51%;font-size:10px;color:#6f9cc0;transform:translateY(2px)}
-.rx,.ry{position:absolute;background:#1f4a6b}.rx{left:0;right:0;top:50%;height:1px}.ry{top:0;bottom:0;left:50%;width:1px}
+.rring{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #2a5a7e;border-radius:50%}
+.rkm{position:absolute;font-size:10px;color:#6f9cc0;transform:translateY(2px);pointer-events:none}
+.rx,.ry{position:absolute;background:#1f4a6b;pointer-events:none}.rx{left:0;right:0;height:1px}.ry{top:0;bottom:0;width:1px}
 .rsweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(140,205,245,0) 0deg,rgba(140,205,245,0) 300deg,rgba(140,205,245,.45) 358deg,rgba(140,205,245,0) 360deg);animation:rsw 4s linear infinite}
 @keyframes rsw{to{transform:rotate(360deg)}}
-.rme{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
+.rme{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.22)}
 .rdot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;box-shadow:0 0 10px var(--c)}
 .rdot::after{content:"";position:absolute;inset:-12px}
 .rdot.no{box-shadow:0 0 0 2px #ff6b6b}
@@ -298,7 +300,7 @@ header .ttl{width:100%;justify-content:space-between}
 @keyframes rpg{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.8);opacity:0}}
 .rlab.left{left:auto;right:14px}.rlab{position:absolute;left:14px;top:-4px;white-space:nowrap;font-size:11px;font-weight:800;padding:2px 7px;border-radius:7px;pointer-events:none}
 .rN{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#244a6d}
-.rfrom{text-align:center;font-size:12px;color:#244a6d;margin:6px 0 12px}
+.rhint{opacity:.8}.rfrom{text-align:center;font-size:12px;color:#244a6d;margin:6px 0 12px}
 .linkbtn{border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--ink);text-decoration:underline;cursor:pointer}
 .scard{background:#fff;border-radius:26px;padding:14px 16px;box-shadow:0 14px 34px rgba(8,26,46,.18)}
 .scard-top{display:flex;gap:12px;align-items:center}
@@ -516,7 +518,7 @@ window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */
 window.I18N={
-bg:{m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'всички места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
+bg:{zoom_in:'Приближи радара',zoom_out:'Отдалечи радара',zoom_reset:'Целият радар',r_hint:'Разпери два пръста върху радара, за да приближиш.',m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'всички места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
  locale:'bg-BG',lang_btn:'EN',lang_aria:'Switch to English',
  app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
  reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
@@ -562,7 +564,7 @@ bg:{m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пир�
  al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
  wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
 },
-en:{m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
+en:{zoom_in:'Zoom in',zoom_out:'Zoom out',zoom_reset:'Whole radar',r_hint:'Spread two fingers on the radar to zoom in.',m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
  locale:'en-GB',lang_btn:'БГ',lang_aria:'Превключи на български',
  app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
  reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
@@ -1089,22 +1091,40 @@ function spotCard(id,more=true){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b){show(b.dataset.detail,false);location.hash='#map';setTimeout(()=>{const el=$('#detail');el&&el.scrollIntoView({behavior:'smooth'})},120)}});
 
 /* --- РАДАР --- */
-let radarSel=null;
+let radarSel=null,RZ=1,RPX=0,RPY=0;
+function zoomAt2(nz){RZ=nz;rclamp();renderRadar(scored())}
+const rclamp=()=>{RZ=Math.max(1,Math.min(12,RZ));const m=50*(1-1/RZ);RPX=Math.max(-m,Math.min(m,RPX));RPY=Math.max(-m,Math.min(m,RPY));if(RZ===1){RPX=0;RPY=0}};
 function renderRadar(list){
   const box=$('#radar');if(!box)return;const c=radarCenter();
   const pts=list.map(o=>({...o,dk:distKm(c.lat,c.lon,o.s.lat,o.s.lon),br:bearing(c.lat,c.lon,o.s.lat,o.s.lon)}));
   const far=Math.max(50,...pts.map(p=>p.dk));const R=Math.ceil(far/50)*50;
   if(!radarSel||!list.find(x=>x.s.id===radarSel))radarSel=(list.find(x=>x.s.st!=='no')||list[0])?.s.id;
   const best=list.find(x=>x.s.st!=='no');
-  const ring=[1/3,2/3,1].map(f=>`<span class="rring" style="width:${f*100}%;height:${f*100}%"></span><span class="rkm" style="top:${50-f*50}%">${Math.round(R*f*f/10)*10} ${t('km')}</span>`).join('');
-  const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x=50+r*Math.sin(p.br),y=50-r*Math.cos(p.br);const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
-    const lab=(on||isBest)?`<span class="rlab${x>55?' left':''}" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`:'';
+  const cx=50-RPX*RZ,cy=50-RPY*RZ;
+  const ring=[1/9,2/9,1/3,2/3,1].map(f=>{const d=Math.max(1,Math.round(R*f*f));const w=f*94*RZ,top=cy-f*47*RZ;return (f<1/3&&RZ<2.5)?'':`<span class="rring" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span>${top>2&&top<96?`<span class="rkm" style="left:${cx+1}%;top:${top}%">${d} ${t('km')}</span>`:''}`}).join('');
+  const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x0=50+r*Math.sin(p.br),y0=50-r*Math.cos(p.br),x=50+(x0-50-RPX)*RZ,y=50+(y0-50-RPY)*RZ;if(Math.hypot(x-50,y-50)>49)return'';const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
+    const lab=(on||isBest||RZ>=2.5)?`<span class="rlab${x>55?' left':''}" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`:'';
     return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(p.dk)} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
-  box.innerHTML=`<div class="rdisc">${ring}<span class="rx"></span><span class="ry"></span><div class="rsweep"></div><span class="rme" title="${esc(c.me?t('you'):t('sofia'))}"></span>${dots}</div><div class="rN">${t('north')}</div>`;
-  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_sofia'))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button>`;
+  box.innerHTML=`<div class="rdisc">${ring}<span class="rx" style="top:${cy}%"></span><span class="ry" style="left:${cx}%"></span><div class="rsweep"></div><span class="rme" style="left:${cx}%;top:${cy}%" title="${esc(c.me?t('you'):t('sofia'))}"></span>${dots}</div><div class="rN">${t('north')}</div><div class="rzoom"><button class="rzb" data-rz="in" aria-label="${esc(t('zoom_in'))}">+</button><button class="rzb" data-rz="out" aria-label="${esc(t('zoom_out'))}">−</button>${RZ>1?`<button class="rzb" data-rz="reset" aria-label="${esc(t('zoom_reset'))}">⟲</button>`:''}</div>`;
+  box.classList.toggle('zoomed',RZ>1);
+  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_sofia'))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button>${RZ===1?`<br><span class="rhint">${esc(t('r_hint'))}</span>`:''}`;
   $('#radar-card').innerHTML=radarSel?spotCard(radarSel):`<p class="mut">${esc(t('no_spots'))}</p>`;
 }
-document.addEventListener('click',e=>{const d=e.target.closest('.rdot');if(d){radarSel=d.dataset.rid;renderRadar(scored())}
+(function(){const box=$('#radar');if(!box)return;const P=new Map();let start=null,moved=false;
+  const zoomAt=(nz,px,py)=>{const r=box.getBoundingClientRect();const mx=(px-r.left)/r.width*100-50,my=(py-r.top)/r.height*100-50;
+    const ux=RPX+mx/RZ,uy=RPY+my/RZ;RZ=nz;RPX=ux-mx/RZ;RPY=uy-my/RZ;rclamp();renderRadar(scored())};
+  box.addEventListener('wheel',e=>{e.preventDefault();zoomAt(RZ*(e.deltaY<0?1.25:0.8),e.clientX,e.clientY)},{passive:false});
+  box.addEventListener('pointerdown',e=>{if(e.target.closest('.rzb'))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+    if(P.size===2){const[a,b]=[...P.values()];start={d:Math.hypot(a.x-b.x,a.y-b.y),z:RZ}}else start={x:e.clientX,y:e.clientY,px:RPX,py:RPY}});
+  box.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=box.getBoundingClientRect();
+    if(P.size>=2&&start&&start.d){const[a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);moved=true;zoomAt(start.z*d/start.d,(a.x+b.x)/2,(a.y+b.y)/2)}
+    else if(P.size===1&&start&&start.x!=null&&RZ>1){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)moved=true;if(moved){RPX=start.px-dx/r.width*100/RZ;RPY=start.py-dy/r.height*100/RZ;rclamp();renderRadar(scored())}}});
+  const up=e=>{P.delete(e.pointerId);if(P.size===1){const v=[...P.values()][0];start={x:v.x,y:v.y,px:RPX,py:RPY}}else if(!P.size)start=null};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('pointerleave',up);
+  box.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+})();
+document.addEventListener('click',e=>{const z=e.target.closest('.rzb');if(z){const r=$('#radar').getBoundingClientRect();if(z.dataset.rz==='reset'){RZ=1;RPX=0;RPY=0;renderRadar(scored())}else zoomAt2(z.dataset.rz==='in'?RZ*1.6:RZ/1.6);return}
+  const d=e.target.closest('.rdot');if(d){radarSel=d.dataset.rid;renderRadar(scored())}
   if(e.target.closest('#radar-me')){if(!navigator.geolocation){alertMsg(t('no_gps'));return}
     navigator.geolocation.getCurrentPosition(p=>{myPos=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];store.set('mypos',myPos);renderRadar(scored())},er=>alertMsg(t('gps_err',er.message)),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}});
 

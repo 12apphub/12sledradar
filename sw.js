@@ -1,5 +1,5 @@
 // 12 SledRadar – service worker: офлайн обвивка + фонова проверка за сняг (Android Chrome, periodic sync).
-const SHELL='sr-shell-v21';
+const SHELL='sr-shell-v22';
 const FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','favicon-32.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

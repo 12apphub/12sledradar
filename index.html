@@ -702,7 +702,7 @@ function show(id,go=true){
     <div class="acts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_g')}</a><a class="btn" href="${waze}" target="_blank" rel="noopener">Waze</a><button class="btn" id="zoomto">${t('zoomto')}</button></div>
     <div class="box"><h3>${t('cams_h')}</h3>${cams.length?`<div class="cams">${cams.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>📷 ${esc(x)}</b><span class="mut">${t('open')}</span></a>`).join('')}</div>`:`<p class="mut" style="margin:0">${t('no_cam')}</p>`}<p class="mut" style="margin:8px 0 0;font-size:13px">${t('cam_note')}</p></div>
     <div class="box"><h3>${t('chart_h')}</h3><div class="fig"><svg id="chart" role="img" aria-label="${esc(t('chart_aria'))}"></svg></div>
-    <div class="legend"><span><i style="background:var(--ice);opacity:.35"></i>${t('lg_depth')}</span><span><i style="background:linear-gradient(#9fd3ff,var(--ice))"></i>${t('lg_fall')}</span><span><i style="background:linear-gradient(90deg,#1b5fa8,#4aa3ff 50%,#ffb347 50%,#ff6a13)"></i>${t('lg_temp')}</span><span><i style="background:linear-gradient(90deg,#43a047,#fbc02d,#f57c00,#d32f2f)"></i>${t('lg_wind')}</span><span><i style="background:var(--ink);opacity:.12"></i>${t('lg_night')}</span></div><p class="mut" style="font-size:12px;margin:6px 0 0">${t('lg_tap')}</p></div>
+    <div class="legend"><span><i style="background:#a9d4ff"></i>${t('lg_depth')}</span><span><i style="background:linear-gradient(#9fd3ff,var(--ice))"></i>${t('lg_fall')}</span><span><i style="background:linear-gradient(90deg,#3d1fa8,#7c4dff 50%,#ffb347 50%,#ff6a13)"></i>${t('lg_temp')}</span><span><i style="background:linear-gradient(90deg,#43a047,#fbc02d,#f57c00,#d32f2f)"></i>${t('lg_wind')}</span><span><i style="background:var(--ink);opacity:.12"></i>${t('lg_night')}</span></div><p class="mut" style="font-size:12px;margin:6px 0 0">${t('lg_tap')}</p></div>
     <div class="box"><h3>${t('fc_h')}</h3><div class="scroll"><table><thead><tr>${TH.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>
     <div class="box"><h3>${t('about')}</h3><p style="margin-top:0">${esc(loc(s,'note'))}</p>${terr?`<p><b>${t('terr')}</b> ${esc(terr)}</p>`:''}${acc?`<p><b>${t('acc')}</b> ${esc(acc)}</p>`:''}
       <p style="margin-bottom:0"><b>${t('src')}</b> ${s.src.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcT(x))}</a>`).join(' · ')}</p></div>`;
@@ -737,7 +737,7 @@ function drawChart(h,now,dl){
   let geo=null;
   const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
     const pl=30,pr=30,top=48,pb=26,iw=W-pl-pr,ih=H-top-pb,x=k=>pl+k/(n-1)*iw,cw=iw/(n/24);
-    const dmax=Math.max(30,...dep)*1.15,T=TT.filter(v=>v!=null),tmin=Math.min(-10,...T)-2,tmax=Math.max(5,...T)+2;
+    const dmax=Math.max(30,...dep)*1.6,T=TT.filter(v=>v!=null),tmin=Math.min(-10,...T)-2,tmax=Math.max(5,...T)+2;
     const yd=v=>top+ih-v/dmax*ih,yt=v=>top+ih-(v-tmin)/(tmax-tmin)*ih;
     geo={x,yd,yt,pl,iw,top,ih,W};
     const smooth=pts=>{if(pts.length<2)return'';let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -745,9 +745,9 @@ function drawChart(h,now,dl){
         d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d};
     const z0=Math.min(1,Math.max(0,(tmax-0)/(tmax-tmin)));
     let o=`<defs>
-      <linearGradient id="gSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ice)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ice)" stop-opacity=".06"/></linearGradient>
+      <linearGradient id="gSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d4ff" stop-opacity=".75"/><stop offset="1" stop-color="#a9d4ff" stop-opacity=".12"/></linearGradient>
       <linearGradient id="gFall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="var(--ice)"/></linearGradient>
-      <linearGradient id="gTemp" gradientUnits="userSpaceOnUse" x1="0" y1="${yt(tmax)}" x2="0" y2="${yt(tmin)}"><stop offset="0" stop-color="#ff6a13"/><stop offset="${z0}" stop-color="#ffb347"/><stop offset="${z0}" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1b5fa8"/></linearGradient>
+      <linearGradient id="gTemp" gradientUnits="userSpaceOnUse" x1="0" y1="${yt(tmax)}" x2="0" y2="${yt(tmin)}"><stop offset="0" stop-color="#ff6a13"/><stop offset="${z0}" stop-color="#ffb347"/><stop offset="${z0}" stop-color="#7c4dff"/><stop offset="1" stop-color="#3d1fa8"/></linearGradient>
     </defs>`;
     // дни: фон за днес, сиво за миналото, нощи
     const todayS=today();
@@ -766,7 +766,7 @@ function drawChart(h,now,dl){
         o+=`<text x="${cx}" y="43" font-size="9.5" text-anchor="middle" fill="var(--mut)"><tspan fill="#ff6a13" font-weight="700">${r0(dl.temperature_2m_max[dk])}°</tspan>${cw<34?'':'/'}${cw<34?'':r0(dl.temperature_2m_min[dk])+'°'}</text>`}});
     // снежна покривка
     const dp=dep.map((v,k)=>[x(k),yd(v)]);
-    o+=`<g class="ch-rise" style="transform-origin:0 ${top+ih}px"><path d="${smooth(dp)} L${x(n-1)},${top+ih} L${x(0)},${top+ih} Z" fill="url(#gSnow)"/><path d="${smooth(dp)}" fill="none" stroke="var(--ice)" stroke-width="1.6" opacity=".9"/></g>`;
+    o+=`<g class="ch-rise" style="transform-origin:0 ${top+ih}px"><path d="${smooth(dp)} L${x(n-1)},${top+ih} L${x(0)},${top+ih} Z" fill="url(#gSnow)"/><path d="${smooth(dp)}" fill="none" stroke="#7fb8ee" stroke-width="1.4"/></g>`;
     // снеговалеж на 3 часа + етикет за деня
     const sfm=Math.max(2,...h.snowfall);
     for(let k=0;k<n;k+=3){const v=sum(h.snowfall.slice(k,k+3));if(v>.05){const bh=Math.min(ih*.55,v/(sfm*3)*ih*.55+3),bw=Math.max(2,iw/n*2.4);
@@ -774,24 +774,24 @@ function drawChart(h,now,dl){
     days.forEach(k=>{const tot=sum(h.snowfall.slice(k,k+24));if(tot>=1){const cx=x(k)+cw/2,lab='+'+r0(tot);const w=lab.length*6+10;
       o+=`<g><rect x="${cx-w/2}" y="${top+3}" width="${w}" height="15" rx="7.5" fill="var(--ice)"/><text x="${cx}" y="${top+14}" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${lab}</text></g>`}});
     // 0° линия
-    if(tmin<0&&tmax>0)o+=`<line x1="${pl}" x2="${W-pr}" y1="${yt(0)}" y2="${yt(0)}" stroke="#4aa3ff" stroke-dasharray="2 4" opacity=".7"/><text x="${W-pr+4}" y="${yt(0)+3}" font-size="9" fill="#4aa3ff">0°</text>`;
+    if(tmin<0&&tmax>0)o+=`<line x1="${pl}" x2="${W-pr}" y1="${yt(0)}" y2="${yt(0)}" stroke="#7c4dff" stroke-dasharray="2 4" opacity=".6"/><text x="${W-pr+4}" y="${yt(0)+3}" font-size="9" fill="#7c4dff">0°</text>`;
     // температура
     const tp=TT.map((v,k)=>v==null?null:[x(k),yt(v)]).filter(Boolean);
-    o+=`<path class="ch-draw" pathLength="1" d="${smooth(tp)}" fill="none" stroke="url(#gTemp)" stroke-width="2.6" stroke-linecap="round"/>`;
+    o+=`<path d="${smooth(tp)}" fill="none" stroke="var(--card)" stroke-width="5.5" stroke-linecap="round" opacity=".9"/><path class="ch-draw" pathLength="1" d="${smooth(tp)}" fill="none" stroke="url(#gTemp)" stroke-width="2.8" stroke-linecap="round"/>`;
     // мин/макс на температурата в бъдещето
     let ki=now,ka=now;for(let k=now;k<n;k++){if(TT[k]!=null&&TT[k]<TT[ki])ki=k;if(TT[k]!=null&&TT[k]>TT[ka])ka=k}
-    [[ka,-8,'#ff6a13'],[ki,14,'#1b5fa8']].forEach(([k,dy,c])=>{if(TT[k]==null)return;o+=`<circle cx="${x(k)}" cy="${yt(TT[k])}" r="3" fill="${c}"/><text x="${Math.min(W-pr-10,Math.max(pl+10,x(k)))}" y="${yt(TT[k])+dy}" font-size="10" font-weight="700" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="3">${r0(TT[k])}°</text>`});
+    [[ka,-8,'#ff6a13'],[ki,14,'#5b2fd6']].forEach(([k,dy,c])=>{if(TT[k]==null)return;o+=`<circle cx="${x(k)}" cy="${yt(TT[k])}" r="3" fill="${c}"/><text x="${Math.min(W-pr-10,Math.max(pl+10,x(k)))}" y="${yt(TT[k])+dy}" font-size="10" font-weight="700" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="3">${r0(TT[k])}°</text>`});
     // лента за вятъра (пориви)
     for(let k=0;k<n;k+=3){const g=Math.max(...G.slice(k,k+3).map(v=>v||0));o+=`<rect x="${x(k).toFixed(1)}" y="${H-pb+6}" width="${(x(Math.min(n-1,k+3))-x(k)+.5).toFixed(1)}" height="6" fill="${gCol(g)}" opacity=".85"/>`}
     o+=`<text x="${pl-4}" y="${H-pb+12}" font-size="9" text-anchor="end" fill="var(--mut)">💨</text>`;
     // оси: см вляво, ° вдясно
-    [0,.5,1].forEach(f=>{o+=`<text x="${pl-4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--ice)" text-anchor="end">${r0(dmax*f)}</text>`;
+    [0,.5,1].forEach(f=>{if(f)o+=`<text x="${pl-4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--ice)" text-anchor="end">${r0(dmax*f)}</text>`;
       const tv=tmin+(tmax-tmin)*f;o+=`<text x="${W-pr+4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--mut)">${r0(tv)}°</text>`});
     o+=`<text x="${pl-4}" y="${top-6}" font-size="9" text-anchor="end" fill="var(--ice)">${t('cm')}</text>`;
     // сега
     o+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top}" y2="${top+ih}" stroke="var(--ink)" stroke-width="1.5"/><rect x="${x(now)-17}" y="${top+ih-15}" width="34" height="14" rx="7" fill="var(--ink)"/><text x="${x(now)}" y="${top+ih-5}" font-size="9" font-weight="700" text-anchor="middle" fill="var(--card)">${t('now_s')}</text>`;
     // курсор за докосване
-    o+=`<g id="chcur" style="display:none"><line id="chcl" y1="${top}" y2="${top+ih}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle id="chct" r="4" fill="#ff6a13" stroke="#fff" stroke-width="1.5"/><circle id="chcd" r="4" fill="var(--ice)" stroke="#fff" stroke-width="1.5"/></g>`;
+    o+=`<g id="chcur" style="display:none"><line id="chcl" y1="${top}" y2="${top+ih}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle id="chct" r="4" fill="#7c4dff" stroke="#fff" stroke-width="1.5"/><circle id="chcd" r="4" fill="var(--ice)" stroke="#fff" stroke-width="1.5"/></g>`;
     svg.innerHTML=o;
     if(!animated&&!reduce){svg.classList.remove('ch-anim');void svg.getBoundingClientRect();svg.classList.add('ch-anim')}animated=true;
   };

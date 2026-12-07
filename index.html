@@ -221,7 +221,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">26</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">27</b></div>
   </div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
 </div></section>
@@ -364,6 +364,21 @@ footer a{color:var(--ink)}
 
 .navpick{display:flex;gap:8px;margin-top:10px}.navpick[hidden]{display:none}.navpick .btn{flex:1;text-align:center;justify-content:center;font-weight:700}.navpick .navg{background:#fff;color:#081a2e;box-shadow:inset 0 0 0 2px #081a2e}.navpick .navw{background:#33ccff;color:#081a2e}
 .sstats{display:grid!important;grid-template-columns:repeat(3,1fr);row-gap:12px}.sstats span:last-child{grid-column:span 2}
+
+/* --- подравняване на надписи (v27) --- */
+.kpi{min-width:0}.kpi strong{white-space:normal!important;overflow-wrap:anywhere;hyphens:auto}
+.kpi:has(.txt){grid-column:1/-1}.kpi strong.txt{font:800 20px/1.2 Onest,sans-serif;letter-spacing:0;hyphens:manual}
+#detail .scroll th,#detail .scroll td{text-align:left;vertical-align:middle}#detail .scroll td:nth-child(3){white-space:normal;min-width:118px;line-height:1.25}
+.sstats span{min-width:0;overflow-wrap:anywhere}
+.mapbtns,.mapleg{bottom:58px!important}
+#mapwrap{isolation:isolate;z-index:0}
+.allcams a{align-items:center}.allcams a b{min-width:0}.allcams a span{flex-shrink:0;padding-right:2px}
+.tile{justify-content:center!important;gap:4px}
+.chg{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px;margin-top:auto;border-radius:20px;background:rgba(8,26,46,.08);font-weight:700;font-size:13px;color:var(--ink);cursor:pointer}
+.chg select{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.bigsel,#spotpick{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.navwrap .navpick{margin-top:10px}
+.ccard{display:flex;flex-direction:column}
 </style>
 <div id="toast" role="status" aria-live="polite"></div>
 <footer>
@@ -523,7 +538,7 @@ window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */
 window.I18N={
-bg:{fresh_s:'нов сняг (48 ч)',version:'Версия',zoom_in:'Приближи радара',zoom_out:'Отдалечи радара',zoom_reset:'Целият радар',r_hint:'Разпери два пръста или докосни два пъти, за да приближиш. Плъзни, за да разгледаш.',m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'всички места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
+bg:{change_spot:'Смени място',fresh_s:'нов сняг (48 ч)',version:'Версия',zoom_in:'Приближи радара',zoom_out:'Отдалечи радара',zoom_reset:'Целият радар',r_hint:'Разпери два пръста или докосни два пъти, за да приближиш. Плъзни, за да разгледаш.',m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
  locale:'bg-BG',lang_btn:'EN',lang_aria:'Switch to English',
  app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
  reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
@@ -569,7 +584,7 @@ bg:{fresh_s:'нов сняг (48 ч)',version:'Версия',zoom_in:'Прибл
  al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
  wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
 },
-en:{fresh_s:'new snow (48 h)',version:'Version',zoom_in:'Zoom in',zoom_out:'Zoom out',zoom_reset:'Whole radar',r_hint:'Spread two fingers or double-tap to zoom in. Drag to look around.',m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
+en:{change_spot:'Change spot',fresh_s:'new snow (48 h)',version:'Version',zoom_in:'Zoom in',zoom_out:'Zoom out',zoom_reset:'Whole radar',r_hint:'Spread two fingers or double-tap to zoom in. Drag to look around.',m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
  locale:'en-GB',lang_btn:'БГ',lang_aria:'Превключи на български',
  app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
  reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
@@ -858,11 +873,12 @@ function show(id,go=true){
       <div class="kpi"><span>${t('k_snow')}</span><strong>${r0(sf.depth)} ${t('cm')}</strong><em>${t('new48',r0(sf.fresh48))}</em></div>
       <div class="kpi"><span>${t('k_temp')}</span><strong>${r1(h.temperature_2m[i])}°</strong><em>${t('fzl',r0(h.freezing_level_height[i]))}</em></div>
       <div class="kpi"><span>${t('k_wind')}</span><strong>${r0(h.wind_speed_10m[i])}/${r0(h.wind_gusts_10m[i])}</strong><em>${t('kmh')}</em></div>
-      <div class="kpi"><span>${t('k_wx')}</span><strong style="font-size:20px">${esc(WC[h.weather_code[i]]||'–')}</strong><em>${t('cloud',r0(h.cloud_cover[i]))}</em></div>
+      <div class="kpi"><span>${t('k_wx')}</span><strong class="txt" style="font-size:20px">${esc(WC[h.weather_code[i]]||'–')}</strong><em>${t('cloud',r0(h.cloud_cover[i]))}</em></div>
     </div>
     <div class="surface"><b>${esc(sf.t)}</b><br>${esc(sf.d)}</div>
     <div class="why"><div class="why-h">${esc(t('why_q',r1(sc.v)))}</div>${[['why_depth',sc.parts.depth,4],['why_surf',sc.parts.surf,3],['why_wx',sc.parts.wx,3]].map(([k,v,m])=>`<div class="bar"><span>${t(k)}</span><div><b style="width:${Math.round(v/m*100)}%"></b></div><span>${r1(v)}/${m}</span></div>`).join('')}${sf.depth<20?`<p class="mut" style="margin:4px 0 0">${t('why_cap')}</p>`:''}</div>
-    <div class="acts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_g')}</a><a class="btn" href="${waze}" target="_blank" rel="noopener">Waze</a><button class="btn" id="zoomto">${t('zoomto')}</button></div>
+    <div class="navwrap"><div class="acts"><button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button><button class="btn" id="zoomto">${t('zoomto')}</button></div>
+    <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>
     <div class="box"><h3>${t('cams_h')}</h3>${cams.length?`<div class="cams">${cams.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>📷 ${esc(x)}</b><span class="mut">${t('open')}</span></a>`).join('')}</div>`:`<p class="mut" style="margin:0">${t('no_cam')}</p>`}<p class="mut" style="margin:8px 0 0;font-size:13px">${t('cam_note')}</p></div>
     <div class="box"><h3>${t('chart_h')}</h3><div class="fig"><svg id="chart" role="img" aria-label="${esc(t('chart_aria'))}"></svg></div>
     <div class="legend"><span><i style="background:#a9d4ff"></i>${t('lg_depth')}</span><span><i style="background:linear-gradient(#9fd3ff,var(--ice))"></i>${t('lg_fall')}</span><span><i style="background:linear-gradient(90deg,#3d1fa8,#7c4dff 50%,#ffb347 50%,#ff6a13)"></i>${t('lg_temp')}</span><span><i style="background:linear-gradient(90deg,#43a047,#fbc02d,#f57c00,#d32f2f)"></i>${t('lg_wind')}</span><span><i style="background:var(--ink);opacity:.12"></i>${t('lg_night')}</span></div><p class="mut" style="font-size:12px;margin:6px 0 0">${t('lg_tap')}</p></div>
@@ -924,7 +940,7 @@ function drawChart(h,now,dl){
     // горна лента: ден, иконка, макс/мин
     days.forEach(k=>{const ds=h.time[k].slice(0,10),dt=new Date(ds+'T12:00'),cx=x(k)+cw/2,dk=dIdx[ds],isT=ds===todayS;
       const wd=isT?t('today_s'):DAYS[dt.getDay()];
-      o+=`<text x="${cx}" y="11" font-size="10" text-anchor="middle" font-weight="${isT?700:600}" fill="${isT?'var(--ice)':'var(--mut)'}">${wd} ${dt.getDate()}</text>`;
+      o+=`<text x="${cx}" y="11" font-size="10" text-anchor="middle" font-weight="${isT?700:600}" fill="${isT?'var(--ice)':'var(--mut)'}">${isT?wd:wd+' '+dt.getDate()}</text>`;
       if(dk!=null){o+=`<text x="${cx}" y="29" font-size="${cw<34?13:16}" text-anchor="middle">${ICO(dl.weather_code[dk])}</text>`;
         o+=`<text x="${cx}" y="43" font-size="9.5" text-anchor="middle" fill="var(--mut)"><tspan fill="#ff6a13" font-weight="700">${r0(dl.temperature_2m_max[dk])}°</tspan>${cw<34?'':'/'}${cw<34?'':r0(dl.temperature_2m_min[dk])+'°'}</text>`}});
     // снежна покривка
@@ -1094,7 +1110,7 @@ function spotCard(id,more=true){
     <div class="sacts"><button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div>
     <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>`;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-navpick]');if(!b)return;const p=b.closest('.scard').querySelector('.navpick');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-navpick]');if(!b)return;const p=b.closest('.scard,.navwrap').querySelector('.navpick');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(b){show(b.dataset.detail,false);location.hash='#map';setTimeout(()=>{const el=$('#detail');el&&el.scrollIntoView({behavior:'smooth'})},120)}});
 
 /* --- РАДАР --- */
@@ -1184,7 +1200,7 @@ function renderSravni(){
   const A=one(cmpA),B=one(cmpB);
   if(!A||!B){el.innerHTML=`<p class="mut">${esc(t('no_wx'))}</p>`;return}
   const win=A.sc.v>=B.sc.v?'A':'B';
-  const card=(X,k)=>`<div class="ccard${win===k?' win':''}">${win===k?`<span class="cwin">${esc(t('better_today'))}</span>`:'<span class="cwin ghost"></span>'}<b class="cnum">${r1(X.sc.v)}</b><div class="cname">${esc(loc(X.s,'n'))}</div><div class="cmeta">${esc(loc(X.s,'m'))} · ${X.s.el} ${t('m')}</div>${spotSelect('cmp'+k,X.s.id)}</div>`;
+  const card=(X,k)=>`<div class="ccard${win===k?' win':''}">${win===k?`<span class="cwin">${esc(t('better_today'))}</span>`:'<span class="cwin ghost"></span>'}<b class="cnum">${r1(X.sc.v)}</b><div class="cname">${esc(loc(X.s,'n'))}</div><div class="cmeta">${esc(loc(X.s,'m'))} · ${X.s.el} ${t('m')}</div><label class="chg"><span>${esc(t('change_spot'))} ▾</span>${spotSelect('cmp'+k,X.s.id)}</label></div>`;
   const bar=(lab,a,b,ta,tb,lowBetter)=>{const m=Math.max(a,b)||1;const wa=Math.round(a/m*100),wb=Math.round(b/m*100);
     return `<div class="crow"><div class="cvals"><span>${ta}</span><span class="clab">${esc(lab)}</span><span class="cb">${tb}</span></div><div class="cbars"><div class="ca"><i style="width:${wa}%"></i></div><div class="cbb"><i style="width:${wb}%"></i></div></div></div>`};
   const gA=A.h.wind_gusts_10m[A.i]||0,gB=B.h.wind_gusts_10m[B.i]||0;

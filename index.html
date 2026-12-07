@@ -45,7 +45,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .mapleg i.ring{background:transparent;border:2.5px solid #c62828}
 /* разбивка на оценката */
 .why{margin:-4px 0 14px;font-size:14px}
-.why summary{cursor:pointer;color:var(--ice);font-weight:600;min-height:32px;display:flex;align-items:center}
+.why-h{color:var(--ice);font-weight:600;margin-bottom:4px}
 .bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;margin:6px 0}
 .bar div{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar div b{display:block;height:100%;background:var(--ice)}
@@ -383,7 +383,7 @@ bg:{
  s_soft:'Пресен мек сняг',d_soft:'{0} см пресен сняг за 48 ч върху основа. Добро сцепление.',
  s_wet:'Мокър, тежък сняг',d_wet:'{0}°C. Тежък, лепкав сняг – вариаторът се натоварва; по-добре сутрин рано.',
  s_packed:'Уплътнен стар сняг',d_packed:'Без скорошен сняг и без силно размразяване. Добре по пътища и трасета.',
- why_q:'Защо е {0}/10?',why_depth:'Дебелина на снега',why_surf:'Вид на повърхността',why_wx:'Вятър и видимост',why_cap:'При под 20 см сняг оценката е ограничена до 2.',
+ why_q:'Защо оценката е {0}/10:',why_depth:'Дебелина на снега',why_surf:'Вид на повърхността',why_wx:'Вятър и видимост',why_cap:'При под 20 см сняг оценката е ограничена до 2.',
  loading_data:'Зареждам данни…',updated:'Обновено {0} · Open-Meteo',offline:'Без връзка – данни от {0}',noconn:'Няма връзка с Open-Meteo ({0}).',
  map_fail:'Картата не се зареди (няма интернет).',l_topo:'Топографска',l_street:'Улици',l_sat:'Сателит',
  no_gps:'Устройството няма GPS достъп.',gps_err:'Няма достъп до местоположението: {0}',you:'Ти',m:'м',
@@ -429,7 +429,7 @@ en:{
  s_soft:'Fresh soft snow',d_soft:'{0} cm of fresh snow in 48 h on a firm base. Good grip.',
  s_wet:'Wet, heavy snow',d_wet:'{0}°C. Heavy, sticky snow – hard on the clutch; better early in the morning.',
  s_packed:'Packed old snow',d_packed:'No recent snow and no strong thaw. Good on roads and trails.',
- why_q:'Why {0}/10?',why_depth:'Snow depth',why_surf:'Surface type',why_wx:'Wind and visibility',why_cap:'With less than 20 cm of snow the score is capped at 2.',
+ why_q:'Why the score is {0}/10:',why_depth:'Snow depth',why_surf:'Surface type',why_wx:'Wind and visibility',why_cap:'With less than 20 cm of snow the score is capped at 2.',
  loading_data:'Loading data…',updated:'Updated {0} · Open-Meteo',offline:'Offline – data from {0}',noconn:'Can’t reach Open-Meteo ({0}).',
  map_fail:'The map didn’t load (no internet).',l_topo:'Topographic',l_street:'Streets',l_sat:'Satellite',
  no_gps:'This device has no GPS access.',gps_err:'No access to your location: {0}',you:'You',m:'m',
@@ -690,7 +690,7 @@ function show(id,go=true){
       <div class="kpi"><span>${t('k_wx')}</span><strong style="font-size:20px">${esc(WC[h.weather_code[i]]||'–')}</strong><em>${t('cloud',r0(h.cloud_cover[i]))}</em></div>
     </div>
     <div class="surface"><b>${esc(sf.t)}</b><br>${esc(sf.d)}</div>
-    <details class="why"><summary>${esc(t('why_q',r1(sc.v)))}</summary>${[['why_depth',sc.parts.depth,4],['why_surf',sc.parts.surf,3],['why_wx',sc.parts.wx,3]].map(([k,v,m])=>`<div class="bar"><span>${t(k)}</span><div><b style="width:${Math.round(v/m*100)}%"></b></div><span>${r1(v)}/${m}</span></div>`).join('')}${sf.depth<20?`<p class="mut" style="margin:4px 0 0">${t('why_cap')}</p>`:''}</details>
+    <div class="why"><div class="why-h">${esc(t('why_q',r1(sc.v)))}</div>${[['why_depth',sc.parts.depth,4],['why_surf',sc.parts.surf,3],['why_wx',sc.parts.wx,3]].map(([k,v,m])=>`<div class="bar"><span>${t(k)}</span><div><b style="width:${Math.round(v/m*100)}%"></b></div><span>${r1(v)}/${m}</span></div>`).join('')}${sf.depth<20?`<p class="mut" style="margin:4px 0 0">${t('why_cap')}</p>`:''}</div>
     <div class="acts"><a class="btn pri" href="${gmaps}" target="_blank" rel="noopener">${t('nav_g')}</a><a class="btn" href="${waze}" target="_blank" rel="noopener">Waze</a><button class="btn" id="zoomto">${t('zoomto')}</button></div>
     <div class="box"><h3>${t('cams_h')}</h3>${cams.length?`<div class="cams">${cams.map(([x,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>📷 ${esc(x)}</b><span class="mut">${t('open')}</span></a>`).join('')}</div>`:`<p class="mut" style="margin:0">${t('no_cam')}</p>`}<p class="mut" style="margin:8px 0 0;font-size:13px">${t('cam_note')}</p></div>
     <div class="box"><h3>${t('chart_h')}</h3><div class="fig"><svg id="chart" role="img" aria-label="${esc(t('chart_aria'))}"></svg></div>

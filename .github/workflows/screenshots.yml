@@ -1,0 +1,32 @@
+# Takes App Store screenshots of the live app and saves them to ios-app/store/shots on this branch.
+name: App Store screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios]
+    paths: ["ios-app/store/shoot.mjs", ".github/workflows/screenshots.yml"]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Take screenshots
+        working-directory: ios-app/store
+        run: |
+          npm init -y >/dev/null
+          npm i playwright@1 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          rm -rf shots && OUT=shots node shoot.mjs
+          rm -rf node_modules package.json package-lock.json
+      - name: Save to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add ios-app/store/shots
+          git commit -m "App Store screenshots" || exit 0
+          git push

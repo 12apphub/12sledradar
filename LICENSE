@@ -1,0 +1,13 @@
+Copyright (c) 2026 Kaloyan Arsenov. All rights reserved.
+
+12 SledRadar is part of 12 App Hub (https://12apphub.com).
+
+This repository is public only so that the app can be hosted. No license is
+granted to copy, modify, distribute or reuse this code, design, texts, spot
+data or brand ("12 SledRadar", "12 App Hub", logos and icons), in whole or in
+part, without prior written permission from the copyright holder.
+
+Third-party components keep their own licenses: Leaflet (BSD-2-Clause),
+weather data from Open-Meteo (CC BY 4.0), map data from OpenStreetMap
+contributors (ODbL), map tiles from OpenTopoMap (CC-BY-SA), CARTO and Esri,
+fonts Unbounded and Onest (SIL Open Font License).

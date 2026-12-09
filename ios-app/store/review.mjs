@@ -20,14 +20,14 @@ for (const lang of ['bg', 'en']) {
     page.on('pageerror', e => console.log('PAGEERROR', lang, e.message));
     const snap = async n => { await page.waitForTimeout(1200); await page.screenshot({ path: `${out}/${lang}-${n}.png`, fullPage: n.includes('full') }); console.log('shot', lang, n); };
     await page.goto(URL + '#radar', { waitUntil: 'networkidle' }).catch(() => {});
-    await page.waitForFunction(() => typeof DATA !== 'undefined' && Object.keys(DATA).length > 5, null, { timeout: 60000 }).catch(() => console.log('data wait timeout'));
+    await page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 5, null, { timeout: 60000 }).catch(() => console.log('data wait timeout'));
     if (onb) {
       await snap('onb-1'); await page.click('#onbn'); await snap('onb-2'); await page.click('#onbs'); await snap('onb-3'); await ctx.close(); continue;
     }
     await snap('radar');
     await page.goto(URL + '#routes'); await page.click('button[data-st="0"]'); await page.click('button[data-st="1"]'); await snap('routes-full');
     await page.goto(URL + '#more'); await snap('more-full');
-    await page.goto(URL + '#routes'); await page.evaluate(() => { rec.on = true; rec.pts = JSON.parse(localStorage.getItem('sr_routes'))[0].pts.slice(0, 200).map((p, i, a) => [p[0], p[1], p[2], Math.round(Date.now() / 1000) - (a.length - i) * 3]); recLive(); });
+    await page.goto(URL + '#routes'); await page.evaluate(() => { const rec = window.SR.rec; rec.on = true; rec.pts = JSON.parse(localStorage.getItem('sr_routes'))[0].pts.slice(0, 200).map((p, i, a) => [p[0], p[1], p[2], Math.round(Date.now() / 1000) - (a.length - i) * 3]); window.SR.recLive(); });
     await snap('rec-live');
     for (const v of ['map', 'koga', 'sravni', 'alerts', 'list']) { await page.goto(URL + '#' + v); await snap(v); }
     await ctx.close();

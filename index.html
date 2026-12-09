@@ -1319,6 +1319,7 @@ function onboarding(){if(store.get('onb',false))return;let i=0;const o=document.
     $('#onbn').onclick=async()=>{haptic();if(i===1)await askLoc();if(i===2){await askNotif();return done()}i++;draw()}};
   draw()}
 onboarding();
+window.SR={rec,recLive,show,scored,get DATA(){return DATA}}; // за автоматичните проверки на екраните
 // „Изпрати къде съм“: координати + линк към карта през менюто за споделяне. Без обхват: Viber/WhatsApp пазят съобщението, ние пазим точката.
 function sosShowPend(){const pd=store.get('sospend',null),el=$('#sospend');if(!el)return;if(!pd){el.hidden=true;return}
   el.hidden=false;el.innerHTML=`${esc(t('sos_pend',new Date(pd.ts).toLocaleTimeString(LANG==='en'?'en-GB':'bg-BG',{hour:'2-digit',minute:'2-digit'})))}<button id="sosagain">${esc(t('sos_again'))}</button>`;

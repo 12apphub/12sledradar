@@ -15,13 +15,13 @@ for (const lang of ['bg', 'en']) {
   const page = await ctx.newPage();
   const snap = async name => { await page.waitForTimeout(1800); await page.screenshot({ path: `${out}/${lang}-${name}.png` }); console.log('shot', lang, name); };
   await page.goto(URL + '#radar', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => typeof DATA !== 'undefined' && Object.keys(DATA).length > 5, null, { timeout: 60000 }).catch(() => console.log('data wait timeout'));
+  await page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 5, null, { timeout: 60000 }).catch(() => console.log('data wait timeout'));
   await snap('1-radar');
-  const top = await page.evaluate(() => { try { return scored().filter(x => x.s ? true : true).map(x => x.s?.id || x.id)[0]; } catch (e) { return null; } });
+  const top = await page.evaluate(() => { try { return window.SR.scored().map(x => x.s?.id || x.id)[0]; } catch (e) { return null; } });
   console.log('top spot', top);
   await page.goto(URL + '#map'); await snap('2-map');
   if (top) {
-    await page.evaluate(id => { try { show(id); } catch (e) {} }, top);
+    await page.evaluate(id => { try { window.SR.show(id); } catch (e) {} }, top);
     await snap('3-spot');
     await page.evaluate(() => window.scrollBy(0, 700)); await snap('4-spot-chart');
     await page.evaluate(() => window.scrollBy(0, 900)); await snap('5-spot-more');

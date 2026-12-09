@@ -11,4 +11,5 @@ for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 
   const src = join(root, f);
   if (existsSync(src)) cpSync(src, join(www, f), { recursive: true });
 }
+cpSync(join(here, 'runners'), join(www, 'runners'), { recursive: true });
 console.log('www ready');

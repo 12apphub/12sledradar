@@ -2,9 +2,14 @@
 name: App Store screenshots
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: "Also retake store screenshots of the live app"
+        type: boolean
+        default: false
   push:
     branches: [ios]
-    paths: ["ios-app/store/shoot.mjs", ".github/workflows/screenshots.yml"]
+    paths: ["index.html", "ios-app/store/*.mjs", ".github/workflows/screenshots.yml"]
 permissions:
   contents: write
 jobs:
@@ -21,12 +26,14 @@ jobs:
           npm init -y >/dev/null
           npm i playwright@1 --no-audit --no-fund
           npx playwright install --with-deps chromium
-          rm -rf shots && OUT=shots node shoot.mjs
+          (cd ../.. && python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2
+          rm -rf review && OUT=review APP_URL=http://localhost:8080/ node review.mjs
+          if [ "${{ inputs.store }}" = "true" ]; then rm -rf shots && OUT=shots node shoot.mjs; fi
           rm -rf node_modules package.json package-lock.json
       - name: Save to branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
-          git add ios-app/store/shots
-          git commit -m "App Store screenshots" || exit 0
-          git push
+          git add ios-app/store
+          git commit -m "Screenshots [skip ci]" || exit 0
+          git pull --rebase && git push

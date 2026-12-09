@@ -92,6 +92,7 @@ header #langbtn{min-width:48px;font-weight:700;letter-spacing:.03em}
 .mapbtns{position:absolute;right:10px;bottom:24px;z-index:500;display:flex;flex-direction:column;gap:8px}
 .mapbtns .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #rec-ind{position:absolute;left:10px;top:10px;z-index:500;display:none}
+.stbox{flex-basis:100%;margin-top:4px}.stgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stc{background:rgba(140,205,245,.22);border-radius:12px;padding:7px 10px;min-width:0}.stc span{display:block;font-size:12px;color:#3b5168}.stc b{font-size:16px;white-space:nowrap}#reclive{margin:10px 0}.stgrid.live .stc{background:#081a2e;color:#fff}.stgrid.live .stc span{color:#8ccdf5}.stgrid.live .stc b{font-size:20px}
 #detail{scroll-margin-top:130px;padding:16px max(3vw,14px);overflow:auto;max-height:calc(100vh - 140px)}
 @media(max-width:900px){.split{grid-template-columns:1fr}#map{height:56vh;height:56dvh}#detail{max-height:none}}
 .pickrow{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}.pickrow label{font-size:13px;color:var(--mut);font-weight:600}.pickrow select{flex:1;min-width:220px;min-height:46px;border-radius:10px;border:2px solid var(--ice);background:var(--card);padding:0 10px;font-weight:600}
@@ -171,6 +172,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="btn pri" id="recbtn" data-i18n="rec_start"></button>
     <label class="btn" for="gpxin" data-i18n="load_gpx"></label><input type="file" id="gpxin" accept=".gpx,application/gpx+xml,text/xml" multiple hidden>
   </div>
+  <div id="reclive" style="display:none"></div>
   <div id="routelist"></div>
   <div class="box"><h3 data-i18n="tracks_h"></h3><p style="margin:0" data-i18n="tracks_p"></p></div>
 </div></section>
@@ -215,6 +217,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
   </div>
   <div class="safety"><h3 data-i18n="t_safety"></h3><p data-i18n="t_safety_p"></p>
     <div class="sbtns"><a href="tel:112" class="sb1" data-i18n="call112"></a><a href="tel:1470" class="sb2" data-i18n="callpss"></a></div>
+    <button class="sosbtn" id="sosbtn" data-i18n="sos_btn"></button><p class="sosp" data-i18n="sos_p"></p><div id="sospend" class="sospend" hidden></div>
     <p class="savl"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
   </div>
   <div class="setlist">
@@ -348,6 +351,7 @@ header .ttl{width:100%;justify-content:space-between}
 .sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .sbtns a{height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none}
 .sb1{background:var(--y);color:var(--ink)}.sb2{background:#fff;color:var(--ink)}
+.sosbtn{width:100%;height:52px;margin-top:8px;border:0;border-radius:14px;background:#e53935;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.sosp{font-size:13px;opacity:.8;margin:6px 0 0}.sospend{margin-top:8px;background:#fff;color:var(--ink);border-radius:12px;padding:10px;font-size:14px}.sospend button{margin-top:6px;width:100%;height:42px;border:0;border-radius:10px;background:var(--y);font:inherit;font-weight:700}
 .savl a{color:#8ccdf5;font-weight:700}
 .setlist{margin-top:12px;border-radius:24px;background:#fff;overflow:hidden}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid #e6eff7;background:#fff;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
@@ -361,6 +365,15 @@ nav.bot a.on{background:#8ccdf5;color:var(--ink);font-weight:800}
 #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 footer{padding-bottom:30px;color:#244a6d}
 footer a{color:var(--ink)}
+body:not([data-v=more]) footer{display:none}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-60px);z-index:3000;background:#081a2e;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;transition:transform .15s;pointer-events:none}
+#onb{position:fixed;inset:0;z-index:4000;background:#8ccdf5;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+#onb .ob{background:#fff;border-radius:26px;padding:24px 20px;box-shadow:0 10px 30px rgba(8,26,46,.12)}
+#onb h2{font-family:Unbounded,system-ui;font-size:22px;margin:0 0 10px;color:#081a2e}#onb p{margin:0 0 18px;color:#244a6d;line-height:1.5}
+#onb .obtns{display:flex;gap:10px}#onb .obtns button{flex:1;height:50px;border-radius:999px;border:0;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+#onb .o1{background:#081a2e;color:#fff}#onb .o2{background:#eaf5fd;color:#081a2e}
+#onb .odots{display:flex;gap:6px;justify-content:center;margin:14px 0 0}#onb .odots i{width:8px;height:8px;border-radius:9px;background:#cfe6f6}#onb .odots i.on{background:#081a2e;width:22px}
+#onb .otop{display:flex;justify-content:space-between;align-items:center;margin-bottom:auto}#onb .otop img{width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px rgba(8,26,46,.2)}#onb .otop button{background:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800}
 
 .navpick{display:flex;gap:8px;margin-top:10px}.navpick[hidden]{display:none}.navpick .btn{flex:1;text-align:center;justify-content:center;font-weight:700}.navpick .navg{background:#fff;color:#081a2e;box-shadow:inset 0 0 0 2px #081a2e}.navpick .navw{background:#33ccff;color:#081a2e}
 .sstats{display:grid!important;grid-template-columns:repeat(3,1fr);row-gap:12px}.sstats span:last-child{grid-column:span 2}
@@ -551,10 +564,13 @@ bg:{foot3:'12 SledRadar дава ориентировъчна оценка на 
  list_h:'Класация за днес и следващите дни',list_p:'Подредено по оценката сега. Малките цветни квадратчета са оценките по обед за следващите 5 дни.',
  routes_h:'Маршрути',routes_p:'Твоите собствени трасета. Запиши маршрут с GPS на телефона докато караш, или зареди GPX файл (от Garmin, Strava, Wikiloc, OsmAnd). Маршрутите се пазят само на това устройство.',
  bg_perm:'За запис с изключен екран разреши достъп до местоположението („Докато се ползва“ или „Винаги“). Да отворя ли Настройки?',rec_back:'Продължавам записа на маршрута.',rec_bgnote:'Записът продължава и при изключен екран.',
+ st_dist:'Разстояние',st_time:'Време',st_move:'В движение',st_vmax:'Макс. скорост',st_vavg:'Средна скорост',st_up:'Изкачване',st_down:'Спускане',st_emax:'Най-високо',st_stats:'📊 Статистика',st_prof:'Профил на височината',st_now:'Сега',kmh:'км/ч',st_note:'Скоростта и времето се показват за маршрути, записани с тази версия.',
+ sos_btn:'📍 Изпрати къде съм',sos_wait:'Търся точното ти място…',sos_msg:'📍 Тук съм: {0}, {1} (±{2} м), {3} м н.в., {4} ч.\nКарта: {5}\nИзпратено от 12 SledRadar',sos_off:'Няма обхват. Избери Viber или WhatsApp: те пазят съобщението и го изпращат сами, щом телефонът хване сигнал. Мястото ти е запазено.',sos_pend:'Чака сигнал: съобщение с мястото ти от {0} ч.',sos_again:'Изпрати пак с новото място',sos_back:'Има сигнал. Провери дали съобщението с мястото ти е тръгнало или го изпрати пак.',sos_nogps:'Не успях да намеря мястото ти. Излез на открито и опитай пак.',sos_copied:'Копирах съобщението. Постави го в чат.',sos_p:'Праща точните ти координати и линк към картата през Viber, WhatsApp или съобщение.',
+ onb1_h:'Добре дошъл в 12 SledRadar',onb1_p:'Сняг, вятър и оценка 0–10 за каране с моторна шейна на над 30 места в България и Балканите. Оценката е ориентир, а не гаранция: решението дали и къде да караш е твое.',onb2_h:'📍 Местоположение',onb2_p:'Ползва се само на телефона ти: за разстоянията до местата и за записа на маршрут, и с изключен екран. Никога не се изпраща никъде.',onb3_h:'🔔 Известия',onb3_p:'Ще ти кажем, когато има нов сняг или добри условия на любимите ти места (★).',onb_allow:'Разреши',onb_later:'По-късно',onb_next:'Напред',onb_done:'Започни',onb_skip:'Пропусни',ptr_pull:'↓ Дръпни за обновяване',ptr_rel:'↻ Пусни за обновяване',
  rec_start:'● Започни запис',rec_stop:'■ Спри и запази',load_gpx:'Зареди GPX',
  tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Показват се веднага, а след първото отваряне работят и без интернет. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
  alerts_h:'Известия',alerts_when:'Кога да те известя',a_score:'Оценка поне',a_snow:'Нов сняг за 3 дни поне (см)',a_fav:'Само за любимите (★)',a_nono:'Без забранените места',a_enable:'Разреши известия на телефона',
- a_info_app:'Известията се проверяват всеки път, когато отвориш приложението. Ако има добри условия или нов сняг, телефонът ти показва известие.',
+ a_info_app:'Телефонът проверява за нов сняг няколко пъти на ден, дори когато приложението е затворено (iPhone решава точния момент). Пълната проверка с оценката става, когато отвориш приложението.',
  a_info:'Известията се проверяват при всяко отваряне. На Android с инсталирано приложение (Chrome) телефонът проверява и във фонов режим около 2 пъти дневно. На iPhone известията работят, след като добавиш приложението към началния екран (iOS 16.4+), но фоновата проверка зависи от системата.',
  now:'Сега',nodata:'Няма данни още.',
  nav_map:'Карта',nav_list:'Класация',nav_routes:'Маршрути',nav_alerts:'Известия',
@@ -599,10 +615,13 @@ en:{foot3:'12 SledRadar gives an approximate rating of conditions, not a safety 
  list_h:'Ranking for today and the coming days',list_p:'Sorted by the current score. The small coloured boxes are the midday scores for the next 5 days.',
  routes_h:'Routes',routes_p:'Your own tracks. Record a route with your phone’s GPS while you ride, or load a GPX file (from Garmin, Strava, Wikiloc, OsmAnd). Routes are stored only on this device.',
  bg_perm:'To record with the screen off, allow location access (“While Using” or “Always”). Open Settings?',rec_back:'Continuing your route recording.',rec_bgnote:'Recording continues with the screen off.',
+ st_dist:'Distance',st_time:'Time',st_move:'Moving',st_vmax:'Top speed',st_vavg:'Average speed',st_up:'Climb',st_down:'Descent',st_emax:'Highest point',st_stats:'📊 Stats',st_prof:'Elevation profile',st_now:'Now',kmh:'km/h',st_note:'Speed and time show for routes recorded with this version.',
+ sos_btn:'📍 Send my location',sos_wait:'Finding your exact position…',sos_msg:'📍 I am here: {0}, {1} (±{2} m), {3} m altitude, {4}.\nMap: {5}\nSent from 12 SledRadar',sos_off:'No signal. Pick Viber or WhatsApp: they keep the message and send it by themselves as soon as the phone gets signal. Your position is saved.',sos_pend:'Waiting for signal: location message from {0}.',sos_again:'Send again with new position',sos_back:'Signal is back. Check that your location message went out, or send it again.',sos_nogps:'Couldn’t find your position. Move into the open and try again.',sos_copied:'Message copied. Paste it into a chat.',sos_p:'Sends your exact coordinates and a map link via Viber, WhatsApp or Messages.',
+ onb1_h:'Welcome to 12 SledRadar',onb1_p:'Snow, wind and a 0–10 snowmobile riding score for 30+ spots in Bulgaria and the Balkans. The score is a guide, not a guarantee: whether and where you ride is your decision.',onb2_h:'📍 Location',onb2_p:'Used only on your phone: for distances to spots and for route recording, even with the screen off. It is never sent anywhere.',onb3_h:'🔔 Alerts',onb3_p:'We’ll tell you when there is new snow or good conditions at your favourite spots (★).',onb_allow:'Allow',onb_later:'Later',onb_next:'Next',onb_done:'Get started',onb_skip:'Skip',ptr_pull:'↓ Pull to refresh',ptr_rel:'↻ Release to refresh',
  rec_start:'● Start recording',rec_stop:'■ Stop and save',load_gpx:'Load GPX',
  tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They appear instantly, and once opened they work offline too. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
  alerts_h:'Alerts',alerts_when:'When to alert you',a_score:'Score at least',a_snow:'New snow within 3 days, at least (cm)',a_fav:'Favourites only (★)',a_nono:'Skip prohibited spots',a_enable:'Allow notifications on this phone',
- a_info_app:'Alerts are checked every time you open the app. If conditions are good or there is new snow, your phone shows a notification.',
+ a_info_app:'Your phone checks for new snow a few times a day, even when the app is closed (iPhone picks the exact time). The full check with the riding score runs when you open the app.',
  a_info:'Alerts are checked every time you open the app. On Android with the app installed (Chrome), the phone also checks in the background about twice a day. On iPhone, notifications work after you add the app to your home screen (iOS 16.4+), but background checks depend on the system.',
  now:'Now',nodata:'No data yet.',
  nav_map:'Map',nav_list:'Ranking',nav_routes:'Routes',nav_alerts:'Alerts',
@@ -1004,7 +1023,7 @@ let bgWatch=null;
 async function bgStart(){if(!BGL||bgWatch)return;try{bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
     if(err){if(err.code==='NOT_AUTHORIZED'&&window.confirm(t('bg_perm')))BGL.openSettings();return}
     if(!loc||!rec.on||(loc.accuracy!=null&&loc.accuracy>60))return;
-    recPoint({coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy}})})}catch(e){bgWatch=null}}
+    recPoint({timestamp:loc.time,coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy}})})}catch(e){bgWatch=null}}
 function bgStop(){if(BGL&&bgWatch){BGL.removeWatcher({id:bgWatch}).catch(()=>{});bgWatch=null}}
 function recSave(force){if(force||rec.pts.length%5===0)store.set('rec',rec.on?{on:true,pts:rec.pts}:null)}
 function saveRoutes(){store.set('routes',routes);listRoutes()}
@@ -1019,9 +1038,35 @@ function renameRoute(k,isNew){const r=routes[k];const cur=rName(r);
   if(!n||n===cur){if(!n&&r.ts){r.auto=true;delete r.name}}else{r.name=n;r.auto=false}
   saveRoutes()}
 function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;d+=2*R*Math.asin(Math.sqrt(x))}return d}
+// Статистика на маршрут: разстояние, време, скорост, изкачване, профил.
+function hav(a,b){const R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function routeStats(pts){const st={d:0,up:0,down:0,emax:null,dur:null,move:null,vmax:null,vavg:null,prof:[]};if(!pts||pts.length<2)return st;
+  let ref=null,mv=0,vmax=0,hasT=pts.every(p=>p[3]);
+  for(let i=0;i<pts.length;i++){const p=pts[i];if(i){const sd=hav(pts[i-1],p);st.d+=sd;
+      if(hasT){const dt=p[3]-pts[i-1][3];if(dt>0&&dt<120&&sd/dt>0.8)mv+=dt}}
+    if(p[2]!=null){st.emax=st.emax==null?p[2]:Math.max(st.emax,p[2]);if(ref==null)ref=p[2];else if(p[2]-ref>=4){st.up+=p[2]-ref;ref=p[2]}else if(ref-p[2]>=4){st.down+=ref-p[2];ref=p[2]}st.prof.push([st.d,p[2]])}}
+  if(hasT){st.dur=pts[pts.length-1][3]-pts[0][3];st.move=mv;
+    // макс. скорост: в прозорец от поне 10 с, за да не броим скокове на GPS
+    let j=0,dd=0;for(let i=1;i<pts.length;i++){dd+=hav(pts[i-1],pts[i]);while(j<i&&pts[i][3]-pts[j+1][3]>=10){dd-=hav(pts[j],pts[j+1]);j++}const dt=pts[i][3]-pts[j][3];if(dt>=10&&dt<=60){const v=dd/dt*3.6;if(v<200)vmax=Math.max(vmax,v)}}
+    st.vmax=vmax||null;st.vavg=mv>0?st.d/mv*3.6:null}
+  return st}
+const fmtDur=s=>{if(s==null)return'–';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} ч ${String(m).padStart(2,'0')} мин`.replace('ч',LANG==='en'?'h':'ч').replace('мин',LANG==='en'?'min':'мин'):`${m} ${LANG==='en'?'min':'мин'}`};
+function profSVG(pr){if(pr.length<2)return'';const W=320,H=90,x0=pr[0][0],x1=pr[pr.length-1][0]||1,es=pr.map(p=>p[1]),lo=Math.min(...es),hi=Math.max(...es),rg=Math.max(hi-lo,20);
+  const step=Math.max(1,Math.floor(pr.length/300)),pp=pr.filter((p,i)=>i%step===0||i===pr.length-1).map(p=>[((p[0]-x0)/(x1-x0||1))*W,H-6-((p[1]-lo)/rg)*(H-18)]);
+  const d='M'+pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(t('st_prof'))}" style="display:block;margin-top:6px"><path d="${d}L${W},${H}L0,${H}Z" fill="#8ccdf5" opacity=".55"/><path d="${d}" fill="none" stroke="#081a2e" stroke-width="2"/><text x="4" y="12" font-size="11" fill="#3b5168">${hi} ${t('m')}</text><text x="4" y="${H-8}" font-size="11" fill="#3b5168">${lo} ${t('m')}</text></svg>`}
+function statsHTML(r){const st=routeStats(r.pts),c=(k,v)=>`<div class="stc"><span>${esc(t(k))}</span><b>${v}</b></div>`;
+  return `<div class="stgrid">${c('st_dist',r1(st.d/1000)+' '+t('km'))}${c('st_time',fmtDur(st.dur))}${c('st_move',fmtDur(st.move))}${c('st_vmax',st.vmax?r0(st.vmax)+' '+t('kmh'):'–')}${c('st_vavg',st.vavg?r0(st.vavg)+' '+t('kmh'):'–')}${c('st_up',r0(st.up)+' '+t('m'))}${c('st_down',r0(st.down)+' '+t('m'))}${c('st_emax',st.emax!=null?r0(st.emax)+' '+t('m'):'–')}</div>${profSVG(st.prof)}${st.dur==null?`<p class="mut" style="font-size:12px;margin:6px 0 0">${esc(t('st_note'))}</p>`:''}`}
+let liveT=null;
+function recLive(){const el=$('#reclive');if(!el)return;if(!rec.on){el.style.display='none';clearInterval(liveT);liveT=null;return}
+  el.style.display='block';const st=routeStats(rec.pts),p=rec.pts,last=p[p.length-1];let vnow=null;
+  if(p.length>2&&last[3]){let k=p.length-1;while(k>0&&last[3]-p[k-1][3]<15)k--;const dt=last[3]-p[k][3];if(dt>0){let dd=0;for(let i=k+1;i<p.length;i++)dd+=hav(p[i-1],p[i]);vnow=dd/dt*3.6}}
+  const since=p.length&&p[0][3]?Math.round(Date.now()/1000)-p[0][3]:0;
+  el.innerHTML=`<div class="stgrid live"><div class="stc"><span>${esc(t('st_dist'))}</span><b>${r1(st.d/1000)} ${t('km')}</b></div><div class="stc"><span>${esc(t('st_time'))}</span><b>${fmtDur(since)}</b></div><div class="stc"><span>${esc(t('st_now'))}</span><b>${vnow!=null?r0(vnow):'–'} ${t('kmh')}</b></div><div class="stc"><span>${esc(t('st_up'))}</span><b>${r0(st.up)} ${t('m')}</b></div></div>`;
+  if(!liveT)liveT=setInterval(recLive,15000)}
 function listRoutes(){
   $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(rName(r))}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">${t('r_share')}</button><button class="btn" data-ren="${k}" title="${t('r_ren')}">✎ ${t('r_ren')}</button><button class="btn" data-del="${k}">${t('r_del')}</button></span></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-show="${k}">${routeLayers[k]?t('r_hide'):t('r_show')}</button><button class="btn" data-gpx="${k}">${t('r_share')}</button><button class="btn" data-ren="${k}" title="${t('r_ren')}">✎ ${t('r_ren')}</button><button class="btn" data-del="${k}">${t('r_del')}</button><button class="btn" data-st="${k}">${t('st_stats')}</button></span><div class="stbox" id="st${k}" hidden></div></div>`).join(''):`<p class="mut">${t('no_routes')}</p>`;
 }
 // GPX: на телефона отваря менюто за споделяне (Viber, WhatsApp, AirDrop, „Запази във Файлове“); иначе сваля файла.
 async function shareGpx(g,fname,title){
@@ -1034,20 +1079,21 @@ async function shareGpx(g,fname,title){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=fname;a.click();alertMsg(t('gpx_saved'))
 }
 $('#routelist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.st!=null){const bx=$('#st'+b.dataset.st);if(bx.hidden){bx.innerHTML=statsHTML(routes[+b.dataset.st]);bx.hidden=false}else bx.hidden=true;return}
   if(b.dataset.show!=null){const k=+b.dataset.show,r=routes[k];if(routeLayers[k]){routeLayers[k].remove();delete routeLayers[k]}else if(map){routeLayers[k]=window.L.polyline(r.pts,{color:'#ff6a13',weight:4}).bindTooltip(esc(rName(r))).addTo(map);map.fitBounds(routeLayers[k].getBounds());location.hash='#map'}listRoutes()}
-  if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(rName(r))}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
+  if(b.dataset.gpx!=null){const r=routes[+b.dataset.gpx];const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="12 SledRadar" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(rName(r))}</name><trkseg>${r.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}${p[3]?`<time>${new Date(p[3]*1000).toISOString()}</time>`:''}</trkpt>`).join('')}</trkseg></trk></gpx>`;
     shareGpx(g,(rName(r).replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'route')+'.gpx',rName(r))}
   if(b.dataset.ren!=null)renameRoute(+b.dataset.ren,false);
   if(b.dataset.del!=null){const k=+b.dataset.del;if(!window.confirm(t('del_q',rName(routes[k]))))return;Object.values(routeLayers).forEach(l=>l.remove());routeLayers={};routes.splice(k,1);saveRoutes()}
 });
 $('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.text();const doc=new DOMParser().parseFromString(txt,'application/xml');
-  const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null]).filter(p=>!isNaN(p[0]));
+  const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>{const tm=p.querySelector('time')?Date.parse(p.querySelector('time').textContent):NaN;return[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null,isNaN(tm)?null:Math.round(tm/1000)]}).filter(p=>!isNaN(p[0]));
   if(pts.length)routes.push({name:(doc.querySelector('trk>name,rte>name')?.textContent||f.name.replace(/\.gpx$/i,'')).slice(0,80),pts,date:today()})}
   saveRoutes();e.target.value=''};
-function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null]);recSave(false);if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
+function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null,Math.round((p.timestamp||Date.now())/1000)]);recSave(false);recLive();if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
 $('#recbtn').onclick=()=>{
-  if(!rec.on){rec.on=true;rec.pts=[];recSave(true);$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';if(BGL){bgStart();alertMsg(t('rec_bgnote'))}if(meWatch===null)$('#locate').click()}
-  else{rec.on=false;bgStop();store.set('rec',null);$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
+  if(!rec.on){rec.on=true;rec.pts=[];recSave(true);$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';recLive();if(BGL){bgStart();alertMsg(t('rec_bgnote'))}if(meWatch===null)$('#locate').click()}
+  else{rec.on=false;bgStop();store.set('rec',null);recLive();$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
     if(rec.pts.length>1){routes.push({auto:true,ts:Date.now(),pts:rec.pts,date:today()});saveRoutes();setTimeout(()=>renameRoute(routes.length-1,true),300)}else alertMsg(t('rec_short'))}
 };
 
@@ -1058,7 +1104,7 @@ $('#a-score').value=A.score;$('#a-snow').value=A.snow;$('#a-fav').checked=A.fav;
   store.set('a_score',A.score);store.set('a_snow',A.snow);store.set('a_fav',A.fav);store.set('a_nono',A.nono);saveSettingsForSW();checkAlerts(false)});
 function permText(){if(CAP){CAP.LocalNotifications.checkPermissions().then(r=>{store.set('nperm',r.display);$('#a-perm').textContent=r.display==='granted'?t('p_ok'):r.display==='denied'?t('p_denied'):''}).catch(()=>{});return}
   $('#a-perm').textContent=!('Notification' in window)?t('p_unsup'):Notification.permission==='granted'?t('p_ok'):Notification.permission==='denied'?t('p_denied'):''}
-$('#a-enable').onclick=async()=>{if(CAP){try{const r=await CAP.LocalNotifications.requestPermissions();store.set('nperm',r.display);permText();if(r.display==='granted')checkAlerts(true)}catch(e){}return}
+$('#a-enable').onclick=async()=>{if(CAP){try{const r=await CAP.LocalNotifications.requestPermissions();store.set('nperm',r.display);permText();saveSettingsForSW();if(r.display==='granted')checkAlerts(true)}catch(e){}return}
   if(!('Notification' in window))return permText();const p=await Notification.requestPermission();permText();
   if(p==='granted'){try{const reg=await navigator.serviceWorker.ready;if('periodicSync' in reg){await reg.periodicSync.register('snow-check',{minInterval:12*3600*1000})}}catch(e){}checkAlerts(true)}};
 function computeAlerts(){
@@ -1079,8 +1125,10 @@ function checkAlerts(notify){
   if(CAP){CAP.LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:t('app'),body}]}).catch(()=>{});return}
   navigator.serviceWorker?.ready.then(r=>r.showNotification(t('app'),{body,icon:'icon-192.png',tag:'snow'})).catch(()=>new Notification(t('app'),{body}));
 }
-async function saveSettingsForSW(){try{const c=await caches.open('sr-settings');const fs=SPOTS.filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
-  await c.put('settings.json',new Response(JSON.stringify({A,lang:LANG,app:t('app'),spots:fs})))}catch(e){}}
+async function saveSettingsForSW(){const fs=SPOTS.filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
+  // iPhone: настройките отиват към фоновата проверка за сняг (Background Runner).
+  if(CAP&&CAP.BackgroundRunner){CAP.BackgroundRunner.dispatchEvent({label:'com.apphub12.sledradar.snowcheck',event:'saveSettings',details:{settings:{A,lang:LANG,app:t('app'),on:store.get('nperm','')==='granted',spots:fs}}}).catch(()=>{});return}
+  try{const c=await caches.open('sr-settings');await c.put('settings.json',new Response(JSON.stringify({A,lang:LANG,app:t('app'),spots:fs})))}catch(e){}}
 let toastT;function alertMsg(x){const el=$('#toast');el.textContent=x;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),5000)}
 
 /* ---------- смяна на езика ---------- */
@@ -1097,7 +1145,7 @@ function setLang(l){
 $('#langbtn').onclick=$('#langbtn2').onclick=()=>setLang(LANG==='bg'?'en':'bg');
 
 /* ---------- навигация между изгледи ---------- */
-function route(){let v=(location.hash||'#radar').slice(1);if(v==='cams'){v='more';setTimeout(()=>{const c=$('#cams-box');c&&c.scrollIntoView({behavior:'smooth'})},60)}const ok=['radar','map','koga','sravni','more','list','routes','alerts'].includes(v)?v:'radar';const navv=['list','routes','alerts'].includes(ok)?'more':ok;
+function route(){let v=(location.hash||'#radar').slice(1);document.body.dataset.v=v;if(v==='cams'){v='more';setTimeout(()=>{const c=$('#cams-box');c&&c.scrollIntoView({behavior:'smooth'})},60)}const ok=['radar','map','koga','sravni','more','list','routes','alerts'].includes(v)?v:'radar';const navv=['list','routes','alerts'].includes(ok)?'more':ok;
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.v===navv;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(ok==='map'&&map)setTimeout(()=>{map.invalidateSize();if(!route.mapSeen&&Object.keys(DATA).length){route.mapSeen=true;drawMarkers.fit=false;drawMarkers(scored());if(sel){const z=SPOTS.find(x=>x.id===sel);}}},60);window.scrollTo(0,0);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
 window.addEventListener('hashchange',route);
@@ -1149,7 +1197,7 @@ function renderRadar(list){
   const box=$('#radarbox');if(!box)return;rList=list;const c=radarCenter();
   const pts=list.map(o=>({...o,dk:distKm(c.lat,c.lon,o.s.lat,o.s.lon),br:bearing(c.lat,c.lon,o.s.lat,o.s.lon)}));
   const far=Math.max(50,...pts.map(p=>p.dk));const R=Math.ceil(far/50)*50;
-  if(!radarSel||!list.find(x=>x.s.id===radarSel))radarSel=(list.find(x=>x.s.st!=='no')||list[0])?.s.id;
+  if(!radarSel||!list.find(x=>x.s.id===radarSel))radarSel=(list.find(x=>favs.has(x.s.id))||list.find(x=>x.s.st!=='no')||list[0])?.s.id;
   const best=list.find(x=>x.s.st!=='no');
   BZ=RZ;BX=RPX;BY=RPY;const cx=50-BX*BZ,cy=50-BY*BZ;
   const ring=[1/12,1/6,1/3,2/3,1].map(f=>{const d=Math.max(1,Math.round(R*f*f));const w=f*94*BZ;
@@ -1248,9 +1296,49 @@ if(/\.netlify\.app$/.test(location.hostname))document.documentElement.classList.
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(CAP)document.querySelector('[data-i18n="a_info"]')?.setAttribute('data-i18n','a_info_app');
 if('scrollRestoration' in history)history.scrollRestoration='manual';applyStatic();drawChips();permText();initMap();route();listRoutes();load();
+// Леко вибриране при натискане (iPhone: Haptics).
+function haptic(){try{if(CAP&&CAP.Haptics)CAP.Haptics.impact({style:'LIGHT'});else if(navigator.vibrate)navigator.vibrate(8)}catch(e){}}
+document.addEventListener('click',e=>{if(CAP&&e.target.closest('button,nav.bot a,.mchip,.tile,.setrow'))haptic()},true);
+// Дърпане надолу за обновяване (не върху картата и радара).
+(()=>{const el=document.createElement('div');el.id='ptr';document.body.appendChild(el);let y0=null,dy=0;
+  addEventListener('touchstart',e=>{if(scrollY>0||e.touches.length>1||e.target.closest('#map,#radarbox,.leaflet-container,#onb,input,select,textarea')){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){el.style.transform='translate(-50%,-60px)';return}
+    el.textContent=dy>90?t('ptr_rel'):t('ptr_pull');el.style.transform=`translate(-50%,${Math.min(dy/2,50)-10}px)`},{passive:true});
+  addEventListener('touchend',()=>{if(y0!=null&&dy>90){haptic();load()}y0=null;dy=0;el.style.transform='translate(-50%,-60px)'},{passive:true})})();
+// Въведение при първо отваряне.
+function onboarding(){if(store.get('onb',false))return;let i=0;const o=document.createElement('div');o.id='onb';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.appendChild(o);
+  const done=()=>{store.set('onb',true);o.remove()};
+  const askLoc=()=>new Promise(r=>{if(!navigator.geolocation)return r();navigator.geolocation.getCurrentPosition(p=>{myPos=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];store.set('mypos',myPos);try{renderRadar(scored())}catch(e){}r()},()=>r(),{timeout:15000,maximumAge:600000})});
+  const askNotif=async()=>{try{if(CAP){const r=await CAP.LocalNotifications.requestPermissions();store.set('nperm',r.display);permText();saveSettingsForSW()}else if('Notification' in window){await Notification.requestPermission();permText()}}catch(e){}};
+  const draw=()=>{const k=['1','2','3'][i];const last=i===2;
+    o.innerHTML=`<div class="otop"><img src="icon-192.png" alt=""><button id="onbl">${LANG==='bg'?'EN':'BG'}</button></div><div class="ob"><h2>${esc(t('onb'+k+'_h'))}</h2><p>${esc(t('onb'+k+'_p'))}</p>
+      <div class="obtns">${i===0?`<button class="o2" id="onbs">${esc(t('onb_skip'))}</button><button class="o1" id="onbn">${esc(t('onb_next'))}</button>`:`<button class="o2" id="onbs">${esc(t('onb_later'))}</button><button class="o1" id="onbn">${esc(t('onb_allow'))}</button>`}</div>
+      <div class="odots">${[0,1,2].map(j=>`<i class="${j===i?'on':''}"></i>`).join('')}</div></div>`;
+    $('#onbl').onclick=()=>{setLang(LANG==='bg'?'en':'bg');draw()};
+    $('#onbs').onclick=()=>{if(i===0)return done();i++;i>2?done():draw()};
+    $('#onbn').onclick=async()=>{haptic();if(i===1)await askLoc();if(i===2){await askNotif();return done()}i++;draw()}};
+  draw()}
+onboarding();
+// „Изпрати къде съм“: координати + линк към карта през менюто за споделяне. Без обхват: Viber/WhatsApp пазят съобщението, ние пазим точката.
+function sosShowPend(){const pd=store.get('sospend',null),el=$('#sospend');if(!el)return;if(!pd){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`${esc(t('sos_pend',new Date(pd.ts).toLocaleTimeString(LANG==='en'?'en-GB':'bg-BG',{hour:'2-digit',minute:'2-digit'})))}<button id="sosagain">${esc(t('sos_again'))}</button>`;
+  $('#sosagain').onclick=()=>{store.set('sospend',null);sosShowPend();sosSend()}}
+async function sosShare(text){try{haptic();if(CAP&&CAP.Share){await CAP.Share.share({text});return true}if(navigator.share){await navigator.share({text});return true}}catch(e){if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||'')))return false}
+  try{await navigator.clipboard.writeText(text);alertMsg(t('sos_copied'));return true}catch(e){window.prompt('',text);return true}}
+function sosSend(){if(!navigator.geolocation){alertMsg(t('no_gps'));return}alertMsg(t('sos_wait'));const btn=$('#sosbtn');btn.disabled=true;
+  const go=async(lat,lon,acc,alt,ts)=>{btn.disabled=false;const la=lat.toFixed(5),lo=lon.toFixed(5),tm=new Date(ts).toLocaleTimeString(LANG==='en'?'en-GB':'bg-BG',{hour:'2-digit',minute:'2-digit'});
+    const text=t('sos_msg',la,lo,acc!=null?Math.round(acc):'?',alt!=null?Math.round(alt):'?',tm,`https://maps.google.com/?q=${la},${lo}`);store.set('sosmsg',{text,ts});
+    const off=navigator.onLine===false;if(off)alertMsg(t('sos_off'));const ok=await sosShare(text);if(ok&&off){store.set('sospend',{ts});sosShowPend()}};
+  navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.altitude,p.timestamp||Date.now()),
+    ()=>{const lp=rec.pts[rec.pts.length-1];if(lp)go(lp[0],lp[1],null,lp[2],(lp[3]||0)*1000||Date.now());else if(myPos)go(myPos[0],myPos[1],null,null,Date.now());else{btn.disabled=false;alertMsg(t('sos_nogps'))}},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:30000})}
+$('#sosbtn').onclick=sosSend;
+window.addEventListener('online',()=>{if(!store.get('sospend',null))return;alertMsg(t('sos_back'));store.set('sospend',null);sosShowPend();
+  if(CAP&&store.get('nperm','')==='granted')CAP.LocalNotifications.schedule({notifications:[{id:777,title:t('app'),body:t('sos_back')}]}).catch(()=>{})});
+sosShowPend();
 // Ако приложението е било затворено по време на запис, продължаваме записа.
 (()=>{const sv=store.get('rec',null);if(!sv||!sv.on||!Array.isArray(sv.pts))return;rec.on=true;rec.pts=sv.pts;$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';
-  if(BGL)bgStart();else if(meWatch===null)$('#locate').click();alertMsg(t('rec_back'))})();
+  recLive();if(BGL)bgStart();else if(meWatch===null)$('#locate').click();alertMsg(t('rec_back'))})();
 }
 </script>
 

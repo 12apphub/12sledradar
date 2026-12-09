@@ -11,6 +11,14 @@
   "plugins": {
     "LocalNotifications": {
       "iconColor": "#081a2e"
+    },
+    "BackgroundRunner": {
+      "label": "com.apphub12.sledradar.snowcheck",
+      "src": "runners/snowcheck.js",
+      "event": "snowCheck",
+      "repeat": true,
+      "interval": 360,
+      "autoStart": true
     }
   }
 }

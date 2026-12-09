@@ -33,4 +33,17 @@ for (const lang of ['bg', 'en']) {
     await ctx.close();
   }
 }
+// Foldable iPhone Duo (7.6" open, 5.4" closed) + split screen: check layout at several sizes.
+for (const [w, h, tag] of [[744, 1000, 'open'], [1000, 744, 'open-land'], [372, 1000, 'split'], [340, 740, 'closed'], [740, 340, 'closed-land']]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'bg-BG', timezoneId: 'Europe/Sofia' });
+  await ctx.addInitScript(f => { localStorage.setItem('sr_lang', '"bg"'); localStorage.setItem('sr_onb', 'true'); localStorage.setItem('sr_routes', JSON.stringify([{ auto: true, ts: Date.now() - 3600e3, pts: f, date: '2026-12-09' }])); }, fake);
+  const page = await ctx.newPage();
+  page.on('pageerror', e => console.log('PAGEERROR', tag, e.message));
+  await page.goto(URL + '#radar', { waitUntil: 'networkidle' }).catch(() => {});
+  await page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 5, null, { timeout: 60000 }).catch(() => console.log('data wait timeout'));
+  for (const v of ['radar', 'map', 'sravni', 'routes', 'more']) { await page.goto(URL + '#' + v); await page.waitForTimeout(1200); await page.screenshot({ path: `${out}/fold-${tag}-${v}.png` }); }
+  const top = await page.evaluate(() => { try { return window.SR.scored()[0].s.id; } catch (e) { return null; } });
+  if (top) { await page.evaluate(id => window.SR.show(id), top); await page.waitForTimeout(1200); await page.screenshot({ path: `${out}/fold-${tag}-spot.png` }); }
+  console.log('fold', tag); await ctx.close();
+}
 await browser.close();

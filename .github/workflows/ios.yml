@@ -15,7 +15,9 @@ on:
     branches: [ios]
     paths: ["ios-app/**", ".github/workflows/ios.yml", "index.html"]
 
-concurrency: ios-build
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
 
 defaults:
   run:

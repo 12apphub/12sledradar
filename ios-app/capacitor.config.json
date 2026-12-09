@@ -1,0 +1,16 @@
+{
+  "appId": "com.apphub12.sledradar",
+  "appName": "12 SledRadar",
+  "webDir": "www",
+  "backgroundColor": "#8ccdf5",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#8ccdf5",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#081a2e"
+    }
+  }
+}

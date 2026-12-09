@@ -553,6 +553,7 @@ bg:{foot3:'12 SledRadar дава ориентировъчна оценка на 
  rec_start:'● Започни запис',rec_stop:'■ Спри и запази',load_gpx:'Зареди GPX',
  tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Показват се веднага, а след първото отваряне работят и без интернет. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
  alerts_h:'Известия',alerts_when:'Кога да те известя',a_score:'Оценка поне',a_snow:'Нов сняг за 3 дни поне (см)',a_fav:'Само за любимите (★)',a_nono:'Без забранените места',a_enable:'Разреши известия на телефона',
+ a_info_app:'Известията се проверяват всеки път, когато отвориш приложението. Ако има добри условия или нов сняг, телефонът ти показва известие.',
  a_info:'Известията се проверяват при всяко отваряне. На Android с инсталирано приложение (Chrome) телефонът проверява и във фонов режим около 2 пъти дневно. На iPhone известията работят, след като добавиш приложението към началния екран (iOS 16.4+), но фоновата проверка зависи от системата.',
  now:'Сега',nodata:'Няма данни още.',
  nav_map:'Карта',nav_list:'Класация',nav_routes:'Маршрути',nav_alerts:'Известия',
@@ -599,6 +600,7 @@ en:{foot3:'12 SledRadar gives an approximate rating of conditions, not a safety 
  rec_start:'● Start recording',rec_stop:'■ Stop and save',load_gpx:'Load GPX',
  tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They appear instantly, and once opened they work offline too. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
  alerts_h:'Alerts',alerts_when:'When to alert you',a_score:'Score at least',a_snow:'New snow within 3 days, at least (cm)',a_fav:'Favourites only (★)',a_nono:'Skip prohibited spots',a_enable:'Allow notifications on this phone',
+ a_info_app:'Alerts are checked every time you open the app. If conditions are good or there is new snow, your phone shows a notification.',
  a_info:'Alerts are checked every time you open the app. On Android with the app installed (Chrome), the phone also checks in the background about twice a day. On iPhone, notifications work after you add the app to your home screen (iOS 16.4+), but background checks depend on the system.',
  now:'Now',nodata:'No data yet.',
  nav_map:'Map',nav_list:'Ranking',nav_routes:'Routes',nav_alerts:'Alerts',
@@ -705,6 +707,9 @@ window.SPOTS_EN={
 const SPOTS=window.SPOTS||[], CAMS=window.CAMS||{}, I18N=window.I18N;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// В приложението за iPhone (Capacitor) ползваме вградените функции на телефона.
+const CAP=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?window.Capacitor.Plugins:null;
+if(CAP)document.documentElement.classList.add('native');
 const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sr_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- език ---------- */
@@ -1009,6 +1014,7 @@ function listRoutes(){
 }
 // GPX: на телефона отваря менюто за споделяне (Viber, WhatsApp, AirDrop, „Запази във Файлове“); иначе сваля файла.
 async function shareGpx(g,fname,title){
+  if(CAP&&CAP.Filesystem&&CAP.Share){try{const w=await CAP.Filesystem.writeFile({path:fname,data:g,directory:'CACHE',encoding:'utf8'});await CAP.Share.share({title,files:[w.uri]});}catch(e){}return}
   for(const type of['application/gpx+xml','application/xml','text/xml']){
     const f=new File([g],fname,{type});
     if(navigator.canShare&&navigator.canShare({files:[f]})){
@@ -1039,8 +1045,10 @@ const A={score:store.get('a_score',7.5),snow:store.get('a_snow',20),fav:store.ge
 $('#a-score').value=A.score;$('#a-snow').value=A.snow;$('#a-fav').checked=A.fav;$('#a-nono').checked=A.nono;
 ['a-score','a-snow','a-fav','a-nono'].forEach(id=>$('#'+id).onchange=()=>{A.score=+$('#a-score').value;A.snow=+$('#a-snow').value;A.fav=$('#a-fav').checked;A.nono=$('#a-nono').checked;
   store.set('a_score',A.score);store.set('a_snow',A.snow);store.set('a_fav',A.fav);store.set('a_nono',A.nono);saveSettingsForSW();checkAlerts(false)});
-function permText(){$('#a-perm').textContent=!('Notification' in window)?t('p_unsup'):Notification.permission==='granted'?t('p_ok'):Notification.permission==='denied'?t('p_denied'):''}
-$('#a-enable').onclick=async()=>{if(!('Notification' in window))return permText();const p=await Notification.requestPermission();permText();
+function permText(){if(CAP){CAP.LocalNotifications.checkPermissions().then(r=>{store.set('nperm',r.display);$('#a-perm').textContent=r.display==='granted'?t('p_ok'):r.display==='denied'?t('p_denied'):''}).catch(()=>{});return}
+  $('#a-perm').textContent=!('Notification' in window)?t('p_unsup'):Notification.permission==='granted'?t('p_ok'):Notification.permission==='denied'?t('p_denied'):''}
+$('#a-enable').onclick=async()=>{if(CAP){try{const r=await CAP.LocalNotifications.requestPermissions();store.set('nperm',r.display);permText();if(r.display==='granted')checkAlerts(true)}catch(e){}return}
+  if(!('Notification' in window))return permText();const p=await Notification.requestPermission();permText();
   if(p==='granted'){try{const reg=await navigator.serviceWorker.ready;if('periodicSync' in reg){await reg.periodicSync.register('snow-check',{minInterval:12*3600*1000})}}catch(e){}checkAlerts(true)}};
 function computeAlerts(){
   const out=[];for(const s of SPOTS){if(!DATA[s.id])continue;if(A.fav&&!favs.has(s.id))continue;if(A.nono&&s.st==='no')continue;
@@ -1053,9 +1061,11 @@ function checkAlerts(notify){
   const al=computeAlerts();
   $('#alertlist').innerHTML=al.length?al.map(a=>`<p style="margin:6px 0"><b>${esc(loc(a.s,'n'))}</b> – ${esc(a.txt)}</p>`).join(''):esc(A.fav&&!favs.size?t('al_star'):t('al_none'));
   if(!notify&&!store.get('autonotify',false))return;
-  if(!('Notification' in window)||Notification.permission!=='granted'||!al.length)return;
+  if(!al.length)return;
+  if(CAP){if(store.get('nperm','')!=='granted')return}else if(!('Notification' in window)||Notification.permission!=='granted')return;
   const key=today()+al.map(a=>a.s.id+a.key).join('|');if(store.get('lastnotif','')===key)return;store.set('lastnotif',key);store.set('autonotify',true);
   const body=al.slice(0,4).map(a=>loc(a.s,'n').split(' – ')[0]+': '+a.txt).join('\n');
+  if(CAP){CAP.LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:t('app'),body}]}).catch(()=>{});return}
   navigator.serviceWorker?.ready.then(r=>r.showNotification(t('app'),{body,icon:'icon-192.png',tag:'snow'})).catch(()=>new Notification(t('app'),{body}));
 }
 async function saveSettingsForSW(){try{const c=await caches.open('sr-settings');const fs=SPOTS.filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
@@ -1225,6 +1235,7 @@ function renderMoreCams(){const el=$('#allcams');if(!el)return;
 
 if(/\.netlify\.app$/.test(location.hostname))document.documentElement.classList.add('nfbadge');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(CAP)document.querySelector('[data-i18n="a_info"]')?.setAttribute('data-i18n','a_info_app');
 if('scrollRestoration' in history)history.scrollRestoration='manual';applyStatic();drawChips();permText();initMap();route();listRoutes();load();
 }
 </script>

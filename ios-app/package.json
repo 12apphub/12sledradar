@@ -1,0 +1,21 @@
+{
+  "name": "12sledradar-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPhone app shell for 12 SledRadar (Capacitor). The web app in the repo root is copied into www/ at build time.",
+  "scripts": {
+    "www": "node prepare-www.mjs",
+    "sync": "node prepare-www.mjs && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@capacitor/ios": "9.1.1",
+    "@capacitor/local-notifications": "9.0.0",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/filesystem": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/assets": "4.0.0"
+  }
+}

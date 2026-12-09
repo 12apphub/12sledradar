@@ -8,14 +8,15 @@
     "sync": "node prepare-www.mjs && cap sync ios"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^2.0.0",
     "@capacitor/core": "9.1.1",
+    "@capacitor/filesystem": "9.0.0",
     "@capacitor/ios": "9.1.1",
     "@capacitor/local-notifications": "9.0.0",
-    "@capacitor/share": "9.0.2",
-    "@capacitor/filesystem": "9.0.0"
+    "@capacitor/share": "9.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.1.1",
-    "@capacitor/assets": "4.0.0"
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.1.1"
   }
 }

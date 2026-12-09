@@ -550,6 +550,7 @@ bg:{foot3:'12 SledRadar дава ориентировъчна оценка на 
  skel:'Зареждам прогнозата за {0} места…',pick:'Избери място от картата или от класацията.',
  list_h:'Класация за днес и следващите дни',list_p:'Подредено по оценката сега. Малките цветни квадратчета са оценките по обед за следващите 5 дни.',
  routes_h:'Маршрути',routes_p:'Твоите собствени трасета. Запиши маршрут с GPS на телефона докато караш, или зареди GPX файл (от Garmin, Strava, Wikiloc, OsmAnd). Маршрутите се пазят само на това устройство.',
+ bg_perm:'За запис с изключен екран разреши достъп до местоположението („Докато се ползва“ или „Винаги“). Да отворя ли Настройки?',rec_back:'Продължавам записа на маршрута.',rec_bgnote:'Записът продължава и при изключен екран.',
  rec_start:'● Започни запис',rec_stop:'■ Спри и запази',load_gpx:'Зареди GPX',
  tracks_h:'Горски пътища',tracks_p:'В картата бутонът „Пътища“ показва горските и черните пътища от OpenStreetMap около избраното място. Показват се веднага, а след първото отваряне работят и без интернет. Това са реални пътища, но не са проверени трасета за шейни. При сняг пътят може да не се вижда, затова карай с GPS.',
  alerts_h:'Известия',alerts_when:'Кога да те известя',a_score:'Оценка поне',a_snow:'Нов сняг за 3 дни поне (см)',a_fav:'Само за любимите (★)',a_nono:'Без забранените места',a_enable:'Разреши известия на телефона',
@@ -597,6 +598,7 @@ en:{foot3:'12 SledRadar gives an approximate rating of conditions, not a safety 
  skel:'Loading the forecast for {0} spots…',pick:'Pick a spot on the map or in the ranking.',
  list_h:'Ranking for today and the coming days',list_p:'Sorted by the current score. The small coloured boxes are the midday scores for the next 5 days.',
  routes_h:'Routes',routes_p:'Your own tracks. Record a route with your phone’s GPS while you ride, or load a GPX file (from Garmin, Strava, Wikiloc, OsmAnd). Routes are stored only on this device.',
+ bg_perm:'To record with the screen off, allow location access (“While Using” or “Always”). Open Settings?',rec_back:'Continuing your route recording.',rec_bgnote:'Recording continues with the screen off.',
  rec_start:'● Start recording',rec_stop:'■ Stop and save',load_gpx:'Load GPX',
  tracks_h:'Forest tracks',tracks_p:'On the map, the “Tracks” button shows forest and dirt roads from OpenStreetMap around the selected spot. They appear instantly, and once opened they work offline too. They are real roads, but not verified snowmobile trails. Under snow the road may not be visible, so ride with GPS.',
  alerts_h:'Alerts',alerts_when:'When to alert you',a_score:'Score at least',a_snow:'New snow within 3 days, at least (cm)',a_fav:'Favourites only (★)',a_nono:'Skip prohibited spots',a_enable:'Allow notifications on this phone',
@@ -821,7 +823,7 @@ $('#locate').onclick=()=>{
   meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];myPos=[+ll[0].toFixed(4),+ll[1].toFixed(4)];store.set('mypos',myPos);
     if(!meMarker){meMarker=window.L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1b5fa8',fillOpacity:1}).addTo(map);map.setView(ll,14)}else{meMarker.setLatLng(ll)}
     meMarker.bindTooltip(`${t('you')} · ${r0(p.coords.altitude)} ${t('m')} · ±${r0(p.coords.accuracy)} ${t('m')}`);
-    if(rec.on)recPoint(p);
+    if(rec.on&&!BGL)recPoint(p);
   },e=>{alertMsg(t('gps_err',e.message));$('#locate').textContent=t('me');meWatch=null},{enableHighAccuracy:true,maximumAge:5000});
 };
 let trackCount=0;
@@ -996,6 +998,15 @@ function drawChart(h,now,dl){
 
 /* ---------- маршрути ---------- */
 let routes=store.get('routes',[]);const rec={on:false,pts:[],line:null};
+// Запис на маршрут и при изключен екран (само в приложението за iPhone).
+const BGL=(CAP&&window.Capacitor.registerPlugin)?window.Capacitor.registerPlugin('BackgroundGeolocation'):null;
+let bgWatch=null;
+async function bgStart(){if(!BGL||bgWatch)return;try{bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
+    if(err){if(err.code==='NOT_AUTHORIZED'&&window.confirm(t('bg_perm')))BGL.openSettings();return}
+    if(!loc||!rec.on||(loc.accuracy!=null&&loc.accuracy>60))return;
+    recPoint({coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy}})})}catch(e){bgWatch=null}}
+function bgStop(){if(BGL&&bgWatch){BGL.removeWatcher({id:bgWatch}).catch(()=>{});bgWatch=null}}
+function recSave(force){if(force||rec.pts.length%5===0)store.set('rec',rec.on?{on:true,pts:rec.pts}:null)}
 function saveRoutes(){store.set('routes',routes);listRoutes()}
 // Име на маршрут: собствено (зададено от потребителя) или автоматично – най-близкото място + дата и час, на текущия език.
 function nearSpot(pts){if(!pts||!pts.length)return null;const[a,b]=pts[0];let best=null,bd=15;
@@ -1033,10 +1044,10 @@ $('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.
   const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null]).filter(p=>!isNaN(p[0]));
   if(pts.length)routes.push({name:(doc.querySelector('trk>name,rte>name')?.textContent||f.name.replace(/\.gpx$/i,'')).slice(0,80),pts,date:today()})}
   saveRoutes();e.target.value=''};
-function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null]);if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
+function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null]);recSave(false);if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
 $('#recbtn').onclick=()=>{
-  if(!rec.on){rec.on=true;rec.pts=[];$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';if(meWatch===null)$('#locate').click()}
-  else{rec.on=false;$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
+  if(!rec.on){rec.on=true;rec.pts=[];recSave(true);$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';if(BGL){bgStart();alertMsg(t('rec_bgnote'))}if(meWatch===null)$('#locate').click()}
+  else{rec.on=false;bgStop();store.set('rec',null);$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}
     if(rec.pts.length>1){routes.push({auto:true,ts:Date.now(),pts:rec.pts,date:today()});saveRoutes();setTimeout(()=>renameRoute(routes.length-1,true),300)}else alertMsg(t('rec_short'))}
 };
 
@@ -1237,6 +1248,9 @@ if(/\.netlify\.app$/.test(location.hostname))document.documentElement.classList.
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(CAP)document.querySelector('[data-i18n="a_info"]')?.setAttribute('data-i18n','a_info_app');
 if('scrollRestoration' in history)history.scrollRestoration='manual';applyStatic();drawChips();permText();initMap();route();listRoutes();load();
+// Ако приложението е било затворено по време на запис, продължаваме записа.
+(()=>{const sv=store.get('rec',null);if(!sv||!sv.on||!Array.isArray(sv.pts))return;rec.on=true;rec.pts=sv.pts;$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';
+  if(BGL)bgStart();else if(meWatch===null)$('#locate').click();alertMsg(t('rec_back'))})();
 }
 </script>
 

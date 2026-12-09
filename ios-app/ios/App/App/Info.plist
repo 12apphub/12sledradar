@@ -29,13 +29,19 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Така записът на маршрута продължава, докато телефонът е в джоба с изключен екран. Местоположението остава на телефона. / Lets route recording continue with the screen off. Your location stays on your phone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Местоположението се ползва само на телефона ти: за разстояния до местата, точката ти на картата и записа на маршрут. Не се изпраща никъде. / Your location stays on your phone: it is used for distances, your dot on the map and route recording.</string>
+	<string>Местоположението се ползва само на телефона ти: за разстояния до местата, точката ти на картата и записа на маршрут. Не се изпраща никъде. / Your location stays on your phone: for distances, your dot on the map and route recording.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

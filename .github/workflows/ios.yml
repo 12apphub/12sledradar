@@ -13,7 +13,7 @@ on:
         default: true
   push:
     branches: [ios]
-    paths: ["ios-app/**", ".github/workflows/ios.yml", "index.html"]
+    paths: ["ios-app/ios/**", "ios-app/*.json", "ios-app/*.mjs", "ios-app/runners/**", "ios-app/tools/**", ".github/workflows/ios.yml", "index.html"]
 
 concurrency:
   group: ios-build
@@ -24,7 +24,25 @@ defaults:
     shell: bash
 
 jobs:
+  apple:
+    # Fast Linux job: registers the bundle ID and checks that the App Store Connect app record exists.
+    runs-on: ubuntu-latest
+    outputs:
+      has_app: ${{ steps.setup.outputs.has_app }}
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: setup
+        run: |
+          if [ -z "$ASC_KEY_ID" ]; then echo "has_app=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pip install --quiet pyjwt cryptography
+          python3 ios-app/tools/asc.py setup
+
   build:
+    needs: apple
     runs-on: macos-15-intel
     timeout-minutes: 45
     env:
@@ -32,7 +50,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      DO_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
+      DO_UPLOAD: ${{ needs.apple.outputs.has_app == 'true' && (github.event_name == 'push' || inputs.upload) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

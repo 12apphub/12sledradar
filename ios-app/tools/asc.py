@@ -165,6 +165,7 @@ def listing():
     def availability():
         terr = []; url = '/territories?limit=200'
         terr = [t['id'] for t in call('GET', url)['data']]
+        terr = [t for t in terr if t != 'CHN']
         inc = [{'type': 'territoryAvailabilities', 'id': f'${{t{i}}}', 'attributes': {'available': True}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for i, t in enumerate(terr)]
         req = urllib.request.Request('https://api.appstoreconnect.apple.com/v2/appAvailabilities', method='POST', data=json.dumps({'data': {'type': 'appAvailabilities',
             'attributes': {'availableInNewTerritories': True}, 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}},
@@ -174,7 +175,8 @@ def listing():
             urllib.request.urlopen(req).read()
         except urllib.error.HTTPError as e:
             body = e.read().decode()[:600]
-            if e.code == 409 and 'already' in body.lower(): return
+            if e.code == 409 and 'already' in body.lower():
+                drop_china(app_id); return
             raise Exception(f'{e.code} {body}')
         print('  territories:', len(terr))
     step('availability: all countries', availability)
@@ -199,11 +201,30 @@ def listing():
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 
+def drop_china(app_id):
+    """China mainland needs an ICP filing and extra Apple declarations; this app is not offered there."""
+    av = call('GET', f'/apps/{app_id}/appAvailabilityV2')['data']['id']
+    url = f'https://api.appstoreconnect.apple.com/v2/appAvailabilities/{av}/territoryAvailabilities?limit=200&include=territory'
+    while url:
+        req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token()})
+        d = json.loads(urllib.request.urlopen(req).read())
+        for t in d['data']:
+            terr = (t.get('relationships', {}).get('territory', {}).get('data') or {}).get('id')
+            if terr == 'CHN':
+                print('  CHN available:', t['attributes'].get('available'))
+                if t['attributes'].get('available'):
+                    call('PATCH', f'/territoryAvailabilities/{t["id"]}', {'data': {'type': 'territoryAvailabilities', 'id': t['id'], 'attributes': {'available': False}}})
+                    print('  CHN turned off')
+                return
+        url = d.get('links', {}).get('next')
+    print('  CHN not found in availability list')
+
 def submit():
     """Sends the prepared version for App Review (only after the owner's explicit yes)."""
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     ver = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
     print('version', ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
+    drop_china(app_id)
     b = call('GET', f'/appStoreVersions/{ver_id}/build')
     print('attached build:', (b.get('data') or {}).get('attributes', {}).get('version'))
     if not b.get('data'):

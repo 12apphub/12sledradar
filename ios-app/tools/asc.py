@@ -43,5 +43,132 @@ def setup():
     else:
         print(f'::warning::No App Store Connect app record for {BUNDLE} yet. Create it: Apps -> + -> New App.')
 
+
+import hashlib, glob
+
+def step(name, fn):
+    try:
+        fn(); print('OK  ', name)
+    except Exception as e:
+        print('FAIL', name, '-', e); FAILS.append(name)
+FAILS = []
+
+def listing():
+    here = os.path.dirname(os.path.abspath(__file__))
+    L = json.load(open(os.path.join(here, '..', 'store', 'listing.json'), encoding='utf-8'))
+    app = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]; app_id = app['id']
+    info = [i for i in call('GET', f'/apps/{app_id}/appInfos')['data']][0]; info_id = info['id']
+    ver = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
+    print('app', app_id, 'info', info_id, 'version', ver_id, ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
+
+    def info_loc():
+        locs = call('GET', f'/appInfos/{info_id}/appInfoLocalizations')['data']
+        loc = [x for x in locs if x['attributes']['locale'] == L['locale']][0]
+        call('PATCH', f'/appInfoLocalizations/{loc["id"]}', {'data': {'type': 'appInfoLocalizations', 'id': loc['id'], 'attributes': {
+            'name': L['name'], 'subtitle': L['subtitle'], 'privacyPolicyUrl': L['privacyPolicyUrl']}}})
+    step('name/subtitle/privacy URL', info_loc)
+
+    step('categories', lambda: call('PATCH', f'/appInfos/{info_id}', {'data': {'type': 'appInfos', 'id': info_id, 'relationships': {
+        'primaryCategory': {'data': {'type': 'appCategories', 'id': L['primaryCategory']}},
+        'secondaryCategory': {'data': {'type': 'appCategories', 'id': L['secondaryCategory']}}}}}))
+
+    step('content rights', lambda: call('PATCH', f'/apps/{app_id}', {'data': {'type': 'apps', 'id': app_id, 'attributes': {
+        'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'}}}))
+
+    step('copyright + manual release', lambda: call('PATCH', f'/appStoreVersions/{ver_id}', {'data': {'type': 'appStoreVersions', 'id': ver_id, 'attributes': {
+        'copyright': L['copyright'], 'releaseType': 'MANUAL'}}}))
+
+    vloc = {}
+    def ver_loc():
+        locs = call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations')['data']
+        loc = [x for x in locs if x['attributes']['locale'] == L['locale']][0]; vloc['id'] = loc['id']
+        call('PATCH', f'/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {
+            'description': L['description'], 'keywords': L['keywords'], 'promotionalText': L['promotionalText'],
+            'supportUrl': L['supportUrl'], 'marketingUrl': L['marketingUrl']}}})
+    step('description/keywords/URLs', ver_loc)
+
+    def shots():
+        sets = call('GET', f'/appStoreVersionLocalizations/{vloc["id"]}/appScreenshotSets')['data']
+        st = [x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67']
+        if st:
+            sid = st[0]['id']
+            for old in call('GET', f'/appScreenshotSets/{sid}/appScreenshots')['data']:
+                call('DELETE', f'/appScreenshots/{old["id"]}')
+        else:
+            sid = call('POST', '/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'},
+                'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': vloc['id']}}}}})['data']['id']
+        for f in sorted(glob.glob(os.path.join(here, '..', 'store', 'upload', '*.png'))):
+            b = open(f, 'rb').read()
+            r = call('POST', '/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(b)},
+                'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})['data']
+            for op in r['attributes']['uploadOperations']:
+                part = b[op['offset']:op['offset'] + op['length']]
+                req = urllib.request.Request(op['url'], data=part, method=op['method'], headers={h['name']: h['value'] for h in op['requestHeaders']})
+                urllib.request.urlopen(req).read()
+            call('PATCH', f'/appScreenshots/{r["id"]}', {'data': {'type': 'appScreenshots', 'id': r['id'], 'attributes': {
+                'uploaded': True, 'sourceFileChecksum': hashlib.md5(b).hexdigest()}}})
+            print('  uploaded', os.path.basename(f))
+    step('screenshots', shots)
+
+    def age():
+        d = call('GET', f'/appInfos/{info_id}/ageRatingDeclaration')['data']
+        attrs = {}
+        for k, v in d['attributes'].items():
+            if isinstance(v, bool): attrs[k] = False
+            elif isinstance(v, str) and k not in ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl'): attrs[k] = 'NONE'
+            elif v is None and k not in ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl'):
+                attrs[k] = None
+        print('  age fields:', sorted(d['attributes'].keys()))
+        # fill unknown (None) fields: booleans false, frequency fields NONE
+        for k, v in list(attrs.items()):
+            if v is None:
+                attrs[k] = False if k.startswith(('is', 'has', 'unrestricted', 'gambling', 'lootBox', 'advertising', 'ageAssurance', 'messaging', 'parental', 'userGenerated', 'healthOrWellness')) else 'NONE'
+        call('PATCH', f'/ageRatingDeclarations/{d["id"]}', {'data': {'type': 'ageRatingDeclarations', 'id': d['id'], 'attributes': attrs}})
+    step('age rating', age)
+
+    def price():
+        pts = call('GET', f'/apps/{app_id}/appPricePoints?filter[territory]=USA&limit=200')['data']
+        free = [p for p in pts if float(p['attributes']['customerPrice']) == 0][0]
+        call('POST', '/appPriceSchedules', {'data': {'type': 'appPriceSchedules', 'relationships': {
+            'app': {'data': {'type': 'apps', 'id': app_id}},
+            'baseTerritory': {'data': {'type': 'territories', 'id': 'USA'}},
+            'manualPrices': {'data': [{'type': 'appPrices', 'id': '${p1}'}]}}},
+            'included': [{'type': 'appPrices', 'id': '${p1}', 'attributes': {'startDate': None},
+                          'relationships': {'appPricePoint': {'data': {'type': 'appPricePoints', 'id': free['id']}}}}]})
+    step('price: free', price)
+
+    def availability():
+        terr = []; url = '/territories?limit=200'
+        terr = [t['id'] for t in call('GET', url)['data']]
+        inc = [{'type': 'territoryAvailabilities', 'id': f'${{t{i}}}', 'attributes': {'available': True}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for i, t in enumerate(terr)]
+        req = urllib.request.Request('https://api.appstoreconnect.apple.com/v2/appAvailabilities', method='POST', data=json.dumps({'data': {'type': 'appAvailabilities',
+            'attributes': {'availableInNewTerritories': True}, 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}},
+            'territoryAvailabilities': {'data': [{'type': 'territoryAvailabilities', 'id': x['id']} for x in inc]}}}, 'included': inc}).encode(),
+            headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
+        try:
+            urllib.request.urlopen(req).read()
+        except urllib.error.HTTPError as e:
+            body = e.read().decode()[:600]
+            if e.code == 409 and 'already' in body.lower(): return
+            raise Exception(f'{e.code} {body}')
+        print('  territories:', len(terr))
+    step('availability: all countries', availability)
+
+    def review():
+        ex = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail') if True else None
+        attrs = {'contactFirstName': L['contactFirstName'], 'contactLastName': L['contactLastName'], 'demoAccountRequired': False, 'notes': L['reviewNotes']}
+        if ex.get('data'):
+            call('PATCH', f'/appStoreReviewDetails/{ex["data"]["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': ex['data']['id'], 'attributes': attrs}})
+        else:
+            call('POST', '/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+                'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})
+    step('review notes', review)
+
+    def builds():
+        b = call('GET', f'/builds?filter[app]={app_id}&sort=-uploadedDate&limit=3')['data']
+        for x in b: print('  build', x['attributes'].get('version'), x['attributes'].get('processingState'))
+    step('builds', builds)
+    print('FAILED STEPS:', FAILS or 'none')
+
 if __name__ == '__main__':
-    {'setup': setup}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing}[sys.argv[1]]()

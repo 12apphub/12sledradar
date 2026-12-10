@@ -1,0 +1,17 @@
+{
+  "locale": "en-US",
+  "name": "12 SledRadar",
+  "subtitle": "Snowmobile snow & conditions",
+  "privacyPolicyUrl": "https://12apphub.com/12sledradar/privacy.html",
+  "description": "12 SledRadar shows in one place when and where snowmobile riding conditions are good – in the Rhodopes, Rila, Pirin, the Balkan range, Vitosha, Osogovo and neighbouring countries.\n\n• Radar – every spot around you with a 0–10 score and distance from you or from Sofia\n• Map – topo, street and satellite maps, forest tracks and details for every spot\n• Forecast – hourly snow, temperature and wind for the coming days in a clear chart\n• When – the best riding days for each spot\n• Compare – two spots side by side, with the best day and a link to the avalanche report\n• Webcams – verified webcams where available\n• Routes – record your ride and share it as GPX\n• Alerts – when there is new snow or good conditions at your favourite spots\n• Works in English and Bulgarian\n\nThe score is a guide, not a safety guarantee. Follow bans in national and nature parks and local rules. Emergency: 112.\n\nNo sign-up, no ads, no tracking. Your location stays on your phone.\n\nWeather data: Open-Meteo. Maps: OpenTopoMap, OpenStreetMap, CARTO, Esri.",
+  "keywords": "snowmobile,sled,snow,forecast,ski,Bulgaria,Balkans,Rhodopes,Rila,Pirin,winter,webcam,GPX",
+  "promotionalText": "Where is the snow this weekend? A 0–10 riding score, forecast, webcams and maps for snowmobile spots in Bulgaria and the Balkans.",
+  "supportUrl": "https://12apphub.com/12sledradar/support.html",
+  "marketingUrl": "https://12apphub.com",
+  "copyright": "2026 Kaloyan Arsenov",
+  "primaryCategory": "WEATHER",
+  "secondaryCategory": "SPORTS",
+  "reviewNotes": "12 SledRadar needs no account or login. It shows snowmobile riding conditions (0–10 score from Open-Meteo weather data), maps, forecasts and verified webcams for spots in Bulgaria and the Balkans. Native features: local notifications for snow/good-condition alerts (More → Alerts → Enable), location for distances and route recording (optional), GPX export via the iOS share sheet (More → Routes). External links (webcams, avalanche reports, navigation) open in Safari. No data is collected.",
+  "contactFirstName": "Kaloyan",
+  "contactLastName": "Arsenov"
+}

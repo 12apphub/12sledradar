@@ -1,0 +1,19 @@
+# Fills the App Store page (texts, screenshots, categories, price, age rating) through the App Store Connect API.
+name: App Store listing
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios]
+    paths: ["ios-app/store/listing.json", "ios-app/store/upload/**", ".github/workflows/listing.yml"]
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install --quiet pyjwt cryptography
+          python3 ios-app/tools/asc.py listing

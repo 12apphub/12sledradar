@@ -199,5 +199,30 @@ def listing():
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 
+def submit():
+    """Sends the prepared version for App Review (only after the owner's explicit yes)."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    ver = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
+    print('version', ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
+    b = call('GET', f'/appStoreVersions/{ver_id}/build')
+    print('attached build:', (b.get('data') or {}).get('attributes', {}).get('version'))
+    if not b.get('data'):
+        raise SystemExit('No build attached')
+    subs = call('GET', f'/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10')['data']
+    for x in subs: print('  existing submission', x['id'], x['attributes'].get('state'))
+    open_s = [x for x in subs if x['attributes'].get('state') in ('READY_FOR_REVIEW',)]
+    if open_s:
+        sid = open_s[0]['id']
+    else:
+        sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+              'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+    items = call('GET', f'/reviewSubmissions/{sid}/items')['data']
+    if not items:
+        call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+              'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                                'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})
+    r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
+    print('SUBMITTED state:', r['data']['attributes'].get('state'))
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit}[sys.argv[1]]()

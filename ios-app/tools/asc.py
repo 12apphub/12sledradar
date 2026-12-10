@@ -192,6 +192,10 @@ def listing():
     def builds():
         b = call('GET', f'/builds?filter[app]={app_id}&sort=-uploadedDate&limit=3')['data']
         for x in b: print('  build', x['attributes'].get('version'), x['attributes'].get('processingState'))
+        ok = [x for x in b if x['attributes'].get('processingState') == 'VALID']
+        if ok:
+            call('PATCH', f'/appStoreVersions/{ver_id}/relationships/build', {'data': {'type': 'builds', 'id': ok[0]['id']}})
+            print('  attached build', ok[0]['attributes'].get('version'), 'to version 1.0')
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 

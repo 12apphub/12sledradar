@@ -1,5 +1,5 @@
 """Small App Store Connect API helper for the GitHub workflow.
-Needs env ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. Usage:
+Runs in .github/workflows/ios.yml. Needs env ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. Usage:
   python asc.py setup   -> registers the bundle ID if missing, prints has_app=true/false to $GITHUB_OUTPUT
 """
 import json, os, sys, time, urllib.request, urllib.error

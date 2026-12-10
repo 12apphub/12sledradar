@@ -21,7 +21,13 @@ def call(method, path, body=None):
         with urllib.request.urlopen(req) as r:
             return json.loads(r.read() or b'{}')
     except urllib.error.HTTPError as e:
-        print('API error', e.code, e.read().decode()[:800]); raise
+        body = e.read().decode()
+        try:
+            LAST_ERR.clear(); LAST_ERR.update(json.loads(body))
+        except Exception:
+            pass
+        print('API error', e.code, body[:800]); raise
+LAST_ERR = {}
 
 def out(k, v):
     print(f'{k}={v}')
@@ -123,7 +129,20 @@ def listing():
         for k, v in list(attrs.items()):
             if v is None:
                 attrs[k] = False if k.startswith(('is', 'has', 'unrestricted', 'gambling', 'lootBox', 'advertising', 'ageAssurance', 'messaging', 'parental', 'userGenerated', 'healthOrWellness')) else 'NONE'
-        call('PATCH', f'/ageRatingDeclarations/{d["id"]}', {'data': {'type': 'ageRatingDeclarations', 'id': d['id'], 'attributes': attrs}})
+        for _ in range(4):
+            try:
+                call('PATCH', f'/ageRatingDeclarations/{d["id"]}', {'data': {'type': 'ageRatingDeclarations', 'id': d['id'], 'attributes': attrs}}); return
+            except urllib.error.HTTPError as e:
+                errs = LAST_ERR.get('errors', [])
+                if not errs: raise
+                for er in errs:
+                    k = er.get('source', {}).get('pointer', '').split('/')[-1]
+                    det = er.get('detail', '')
+                    if 'Expected a BOOLEAN' in det: attrs[k] = False
+                    elif 'Expected a STRING' in det or 'Expected a string' in det: attrs[k] = 'NONE'
+                    elif k in attrs and 'not allowed' in det.lower(): attrs.pop(k)
+                    else: print('  unhandled', k, det)
+        raise Exception('age rating still failing')
     step('age rating', age)
 
     def price():

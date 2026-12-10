@@ -129,7 +129,8 @@ def listing():
         for k, v in list(attrs.items()):
             if v is None:
                 attrs[k] = False if k.startswith(('is', 'has', 'unrestricted', 'gambling', 'lootBox', 'advertising', 'ageAssurance', 'messaging', 'parental', 'userGenerated', 'healthOrWellness')) else 'NONE'
-        for _ in range(4):
+        for k0 in ('gracRatingClassificationNumber',): attrs.pop(k0, None)
+        for _ in range(6):
             try:
                 call('PATCH', f'/ageRatingDeclarations/{d["id"]}', {'data': {'type': 'ageRatingDeclarations', 'id': d['id'], 'attributes': attrs}}); return
             except urllib.error.HTTPError as e:
@@ -138,6 +139,11 @@ def listing():
                 for er in errs:
                     k = er.get('source', {}).get('pointer', '').split('/')[-1]
                     det = er.get('detail', '')
+                    import re as _re
+                    m = _re.search(r"attribute '([A-Za-z]+)'", det)
+                    if not k and m: k = m.group(1)
+                    if 'cannot be set' in det: attrs.pop(k, None); continue
+                    if 'Expected one of' in det: attrs[k] = 'NONE'; continue
                     if 'Expected a BOOLEAN' in det: attrs[k] = False
                     elif 'Expected a STRING' in det or 'Expected a string' in det: attrs[k] = 'NONE'
                     elif k in attrs and 'not allowed' in det.lower(): attrs.pop(k)

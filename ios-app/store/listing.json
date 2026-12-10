@@ -14,5 +14,5 @@
   "reviewNotes": "12 SledRadar needs no account or login. It shows snowmobile riding conditions (0–10 score from Open-Meteo weather data), maps, forecasts and verified webcams for spots in Bulgaria and the Balkans. Native features: local notifications for snow/good-condition alerts (More → Alerts → Enable), location for distances and route recording (optional), GPX export via the iOS share sheet (More → Routes). External links (webcams, avalanche reports, navigation) open in Safari. No data is collected.",
   "contactFirstName": "Kaloyan",
   "contactLastName": "Arsenov",
-  "_note": "Filled by .github/workflows/listing.yml"
+  "_note": "Filled by .github/workflows/listing.yml (v2)"
 }

@@ -281,7 +281,20 @@ def submit():
         sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
               'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
     items = call('GET', f'/reviewSubmissions/{sid}/items')['data']
-    for it in items: print('  item', it['id'], it['attributes'].get('state'))
+    for it in items:
+        print('  item', it['id'], it['attributes'].get('state'))
+        if it['attributes'].get('state') == 'REJECTED':
+            try:
+                call('PATCH', f'/reviewSubmissionItems/{it["id"]}', {'data': {'type': 'reviewSubmissionItems', 'id': it['id'], 'attributes': {'resolved': True}}})
+                print('  item marked resolved')
+            except Exception:
+                print('  resolve failed; cancelling old submission and starting a new one')
+                call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}})
+                time.sleep(20)
+                sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+                      'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+                items = []
+                break
     if not items:
         call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
               'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},

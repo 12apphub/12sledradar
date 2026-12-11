@@ -201,6 +201,49 @@ def listing():
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 
+def testflight():
+    """Internal TestFlight group with the account holder, so the owner can install the build on his iPhone."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    users = call('GET', '/users?limit=50')['data']
+    for u in users: print('  user roles', u['attributes'].get('roles'))
+    holder = [u for u in users if 'ACCOUNT_HOLDER' in (u['attributes'].get('roles') or [])] or users
+    u = holder[0]['attributes']
+    groups = call('GET', f'/apps/{app_id}/betaGroups')['data']
+    g = [x for x in groups if x['attributes'].get('isInternalGroup')]
+    if g:
+        gid = g[0]['id']
+    else:
+        gid = call('POST', '/betaGroups', {'data': {'type': 'betaGroups', 'attributes': {'name': 'Owner', 'isInternalGroup': True, 'hasAccessToAllBuilds': True},
+              'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+        print('  created internal group')
+    have = call('GET', f'/betaGroups/{gid}/betaTesters')['data']
+    if have:
+        print('  testers already in group:', len(have)); return
+    call('POST', '/betaTesters', {'data': {'type': 'betaTesters', 'attributes': {'email': u['username'], 'firstName': u.get('firstName') or '', 'lastName': u.get('lastName') or ''},
+          'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}})
+    print('  added owner as internal tester; TestFlight invite e-mail is on its way')
+
+def attach_video():
+    """Uploads ios-app/store/review/*.mp4|mov as App Review attachments (replacing old ones)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    ver_id = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]['id']
+    det = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail')['data']['id']
+    for old in call('GET', f'/appStoreReviewDetails/{det}/appStoreReviewAttachments')['data']:
+        call('DELETE', f'/appStoreReviewAttachments/{old["id"]}'); print('  removed old', old['attributes'].get('fileName'))
+    files = sorted(glob.glob(os.path.join(here, '..', 'store', 'review-video', '*.mp4')) + glob.glob(os.path.join(here, '..', 'store', 'review-video', '*.mov')))
+    for f in files:
+        b = open(f, 'rb').read()
+        r = call('POST', '/appStoreReviewAttachments', {'data': {'type': 'appStoreReviewAttachments', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(b)},
+            'relationships': {'appStoreReviewDetail': {'data': {'type': 'appStoreReviewDetails', 'id': det}}}}})['data']
+        for op in r['attributes']['uploadOperations']:
+            req = urllib.request.Request(op['url'], data=b[op['offset']:op['offset'] + op['length']], method=op['method'], headers={h['name']: h['value'] for h in op['requestHeaders']})
+            urllib.request.urlopen(req).read()
+        call('PATCH', f'/appStoreReviewAttachments/{r["id"]}', {'data': {'type': 'appStoreReviewAttachments', 'id': r['id'], 'attributes': {
+            'uploaded': True, 'sourceFileChecksum': hashlib.md5(b).hexdigest()}}})
+        print('  attached', os.path.basename(f), len(b), 'bytes')
+    if not files: print('  no video file found')
+
 def drop_china(app_id):
     """China mainland needs an ICP filing and extra Apple declarations; this app is not offered there."""
     av = call('GET', f'/apps/{app_id}/appAvailabilityV2')['data']['id']
@@ -231,13 +274,14 @@ def submit():
         raise SystemExit('No build attached')
     subs = call('GET', f'/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10')['data']
     for x in subs: print('  existing submission', x['id'], x['attributes'].get('state'))
-    open_s = [x for x in subs if x['attributes'].get('state') in ('READY_FOR_REVIEW',)]
+    open_s = [x for x in subs if x['attributes'].get('state') in ('READY_FOR_REVIEW', 'UNRESOLVED_ISSUES')]
     if open_s:
         sid = open_s[0]['id']
     else:
         sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
               'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
     items = call('GET', f'/reviewSubmissions/{sid}/items')['data']
+    for it in items: print('  item', it['id'], it['attributes'].get('state'))
     if not items:
         call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
               'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
@@ -246,4 +290,4 @@ def submit():
     print('SUBMITTED state:', r['data']['attributes'].get('state'))
 
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video}[sys.argv[1]]()

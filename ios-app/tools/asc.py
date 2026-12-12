@@ -302,5 +302,21 @@ def submit():
     r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
     print('SUBMITTED state:', r['data']['attributes'].get('state'))
 
+def status():
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
+        print('STATUS', v['attributes'].get('versionString'), v['attributes'].get('appStoreState'), v['attributes'].get('releaseType'))
+
+def release():
+    """Releases an approved version (state PENDING_DEVELOPER_RELEASE). Only after the owner's yes."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    v = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]
+    print('STATUS before', v['attributes'].get('appStoreState'))
+    if v['attributes'].get('appStoreState') != 'PENDING_DEVELOPER_RELEASE':
+        raise SystemExit('Not waiting for release')
+    call('POST', '/appStoreVersionReleaseRequests', {'data': {'type': 'appStoreVersionReleaseRequests',
+          'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
+    print('RELEASED')
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release}[sys.argv[1]]()

@@ -24,7 +24,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0c141b);--card:light-dark(#fff,#142029);--ink:light-dark(#0f1c26,#e6eef4);--mut:light-dark(#5a6b78,#8fa3b1);--line:light-dark(#dbe3ea,#22323e);--ice:light-dark(#1b5fa8,#6fb2ff);--acc:#ff6a13;--good:light-dark(#1a8a4a,#4fd28a);--mid:light-dark(#b07800,#ffc53d);--bad:light-dark(#c62828,#ff6b6b);--hl:light-dark(#eaf2fb,#1a2b38)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
+html{height:100%}body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 a{color:var(--ice)}
@@ -224,7 +224,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">29</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">30</b></div>
   </div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
 </div></section>

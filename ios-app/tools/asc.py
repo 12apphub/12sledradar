@@ -305,14 +305,17 @@ def submit():
 def status():
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
-        print('STATUS', v['attributes'].get('versionString'), v['attributes'].get('appStoreState'), v['attributes'].get('releaseType'))
+        print('STATUS', v['attributes'].get('versionString'), v['attributes'].get('appStoreState'), v['attributes'].get('appVersionState'), v['attributes'].get('releaseType'))
+    for x in call('GET', f'/reviewSubmissions?filter[app]={app_id}&limit=5')['data']:
+        print('STATUS submission', x['attributes'].get('state'), x['attributes'].get('submittedDate'))
 
 def release():
     """Releases an approved version (state PENDING_DEVELOPER_RELEASE). Only after the owner's yes."""
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     v = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]
     print('STATUS before', v['attributes'].get('appStoreState'))
-    if v['attributes'].get('appStoreState') != 'PENDING_DEVELOPER_RELEASE':
+    print('STATUS appVersionState', v['attributes'].get('appVersionState'))
+    if 'PENDING_DEVELOPER_RELEASE' not in (v['attributes'].get('appStoreState'), v['attributes'].get('appVersionState')):
         raise SystemExit('Not waiting for release')
     call('POST', '/appStoreVersionReleaseRequests', {'data': {'type': 'appStoreVersionReleaseRequests',
           'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})

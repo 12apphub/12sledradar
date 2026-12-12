@@ -262,10 +262,10 @@ def drop_china(app_id):
         url = d.get('links', {}).get('next')
     print('  CHN not found in availability list')
 
-def submit():
+def submit(ver=None):
     """Sends the prepared version for App Review (only after the owner's explicit yes)."""
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
-    ver = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
+    ver = ver or call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
     print('version', ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
     drop_china(app_id)
     b = call('GET', f'/appStoreVersions/{ver_id}/build')
@@ -302,6 +302,48 @@ def submit():
     r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
     print('SUBMITTED state:', r['data']['attributes'].get('state'))
 
+def update():
+    """App update (owner said yes): version UPDATE_VERSION with What's New, waits for its build, attaches it and submits.
+    Releases automatically after approval."""
+    vs = os.environ.get('UPDATE_VERSION', '1.0.1')
+    whats = os.environ.get('WHATS_NEW', 'Fixed: the Radar screen scrolls all the way down again, and the bottom menu no longer covers the spot card.')
+    L = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store', 'listing.json'), encoding='utf-8'))
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    found = [v for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&filter[versionString]={vs}')['data']]
+    if found:
+        ver = found[0]
+    else:
+        ver = call('POST', '/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': vs,
+              'copyright': L['copyright'], 'releaseType': 'AFTER_APPROVAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']
+    ver_id = ver['id']
+    print('version', vs, ver['attributes'].get('appStoreState'))
+    call('PATCH', f'/appStoreVersions/{ver_id}', {'data': {'type': 'appStoreVersions', 'id': ver_id, 'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
+    locs = call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations')['data']
+    for loc in locs:
+        call('PATCH', f'/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'whatsNew': whats}}})
+        print('  whatsNew set', loc['attributes']['locale'])
+    ex = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail')
+    attrs = {'contactFirstName': L['contactFirstName'], 'contactLastName': L['contactLastName'], 'demoAccountRequired': False, 'notes': L['reviewNotes']}
+    if ex.get('data'):
+        call('PATCH', f'/appStoreReviewDetails/{ex["data"]["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': ex['data']['id'], 'attributes': attrs}})
+    else:
+        call('POST', '/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+            'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})
+    print('  review notes set')
+    for i in range(80):
+        b = call('GET', f'/builds?filter[app]={app_id}&filter[preReleaseVersion.version]={vs}&sort=-uploadedDate&limit=3')['data']
+        st = [(x['attributes'].get('version'), x['attributes'].get('processingState')) for x in b]
+        print('  builds', st)
+        ok = [x for x in b if x['attributes'].get('processingState') == 'VALID']
+        if ok: break
+        time.sleep(30)
+    else:
+        raise SystemExit('No processed build for ' + vs)
+    call('PATCH', f'/appStoreVersions/{ver_id}/relationships/build', {'data': {'type': 'builds', 'id': ok[0]['id']}})
+    print('  attached build', ok[0]['attributes'].get('version'))
+    time.sleep(10)
+    submit(ver)
+
 def status():
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
@@ -322,4 +364,4 @@ def release():
     print('RELEASED')
 
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update}[sys.argv[1]]()

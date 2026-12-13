@@ -1,0 +1,83 @@
+name: Build offline maps
+# Cuts one map file per state / province / country from the free OpenStreetMap
+# world map made by Protomaps, then uploads them to Cloudflare R2.
+# Without the R2 secrets it only measures the file sizes (shown in the run summary).
+on:
+  push:
+    paths: ['.github/workflows/offline-maps.yml', 'offline/regions.json']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 3 * *'
+permissions:
+  contents: read
+concurrency: offline-maps
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the pmtiles tool
+        run: |
+          gh release download -R protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' -O pm.tgz
+          tar xzf pm.tgz pmtiles && ./pmtiles version
+      - name: Find the newest world map
+        run: |
+          B=$(curl -fsSL https://build-metadata.protomaps.dev/builds.json | jq -r 'map(.key)|sort|last' || true)
+          B=${B%.pmtiles}
+          if ! [[ "$B" =~ ^[0-9]{8}$ ]]; then
+            for d in $(seq 0 20); do D=$(date -u -d "-$d day" +%Y%m%d)
+              if curl -fsI "https://build.protomaps.com/$D.pmtiles" >/dev/null; then B=$D; break; fi; done
+          fi
+          test -n "$B"
+          echo "BUILD=$B" >> "$GITHUB_ENV"
+          echo "World map: $B"
+      - name: Cut the regions
+        run: |
+          mkdir -p out
+          MZ=$(jq -r .maxzoom offline/regions.json)
+          jq -c '.regions[]' offline/regions.json | while read -r R; do
+            ID=$(jq -r .id <<<"$R"); BB=$(jq -r '.bbox|join(",")' <<<"$R")
+            F="out/$ID-$BUILD.pmtiles"
+            for try in 1 2 3; do
+              ./pmtiles extract "https://build.protomaps.com/$BUILD.pmtiles" "$F" --bbox="$BB" --maxzoom="$MZ" --download-threads=8 && break
+              echo "retry $ID"; sleep 20
+            done
+            test -s "$F"
+          done
+      - name: Write the list (index.json)
+        run: |
+          python3 - <<'PY'
+          import json,os
+          cfg=json.load(open('offline/regions.json'));b=os.environ['BUILD'];out=[]
+          for r in cfg['regions']:
+              f=f"{r['id']}-{b}.pmtiles";r=dict(r,file=f,bytes=os.path.getsize('out/'+f),ver=b,maxzoom=cfg['maxzoom']);out.append(r)
+          json.dump({'build':b,'regions':out},open('out/index.json','w'),ensure_ascii=False)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as s:
+              s.write('| region | MB |\n|---|---|\n')
+              for r in out: s.write(f"| {r['id']} | {r['bytes']/1e6:.0f} |\n")
+              s.write(f"| **total** | **{sum(r['bytes'] for r in out)/1e6:.0f}** |\n")
+          PY
+          cat out/index.json | head -c 600
+      - name: Upload to Cloudflare R2
+        if: env.R2_BUCKET != ''
+        run: |
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          cat > cors.json <<'J'
+          {"CORSRules":[{"AllowedOrigins":["*"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["Content-Length","Content-Range","ETag"],"MaxAgeSeconds":86400}]}
+          J
+          aws s3api put-bucket-cors --endpoint-url "$EP" --bucket "$R2_BUCKET" --cors-configuration file://cors.json || echo "CORS not set (set it in the Cloudflare dashboard)"
+          for f in out/*.pmtiles; do
+            aws s3 cp "$f" "s3://$R2_BUCKET/maps/$(basename "$f")" --endpoint-url "$EP" --content-type application/octet-stream --cache-control "public, max-age=31536000, immutable"
+          done
+          aws s3 cp out/index.json "s3://$R2_BUCKET/maps/index.json" --endpoint-url "$EP" --content-type application/json --cache-control "public, max-age=3600"
+          # remove files from older builds
+          aws s3 ls "s3://$R2_BUCKET/maps/" --endpoint-url "$EP" | awk '{print $4}' | grep '\.pmtiles$' | grep -v -- "-$BUILD.pmtiles" | while read -r old; do
+            aws s3 rm "s3://$R2_BUCKET/maps/$old" --endpoint-url "$EP"; done

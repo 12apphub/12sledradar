@@ -66,7 +66,7 @@ header .hb{cursor:pointer;font-weight:600}
 header .ttl{display:flex;align-items:center;gap:12px}
 header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03em}header .hbs{display:flex;gap:8px}
 #rgp .rgbtns{display:flex;flex-direction:column;gap:10px}#rgp .rgbtns button{height:54px;border-radius:999px;border:0;font:inherit;font-weight:800;font-size:17px;cursor:pointer;background:#eaf5fd;color:#081a2e}#rgp .rgbtns button.on{background:#081a2e;color:#fff}#rgp .rgbtns .rgme{background:#1f7fd1;color:#fff}#rgp .rgmsg{min-height:1.4em;margin:12px 0 0;color:#244a6d;font-size:14px}
-body.rg-na .mchips{display:none}.rgsoon{padding:14px;border-radius:14px;background:#fff8e1;color:#5a4300;margin:8px 0}
+.rgsoon{padding:14px;border-radius:14px;background:#fff8e1;color:#5a4300;margin:8px 0}
 @media(max-width:600px){header .ttl{width:100%;justify-content:space-between}}
 #status{font-size:12px;opacity:.9;width:100%}
 @media(max-width:600px){header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px;gap:6px}header h1{font-size:22px}header select,header .hb{min-height:36px;font-size:14px;padding:0 6px}#status{font-size:11px}}
@@ -220,7 +220,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
   <div class="safety"><h3 data-i18n="t_safety"></h3><p data-i18n="t_safety_p"></p>
     <div class="sbtns"><a href="tel:112" class="sb1" id="callsos"></a><a href="tel:1470" class="sb2 rg-eu" data-i18n="callpss"></a></div>
     <button class="sosbtn" id="sosbtn" data-i18n="sos_btn"></button><p class="sosp" data-i18n="sos_p"></p><div id="sospend" class="sospend" hidden></div>
-    <p class="savl rg-na-hide"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
+    <p class="savl" id="avna" hidden></p><p class="savl rg-na-hide"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
   </div>
   <div class="setlist">
     <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
@@ -534,7 +534,38 @@ window.SPOTS=[
  {id:'kolasin',c:'BALK',n:'Колашин – Бјеласица, Синяевина',m:'Черна гора',lat:42.860,lon:19.600,el:1700,st:'ok',terr:'Над 1000 км трасета, сезон декември – началото на май.',acc:'',note:'Най-обширният терен на Балканите: Синяевина, Бјеласица и Комови.',src:[['kolasin.me','https://kolasin.me/en/snowmobile-riding/']]},
  {id:'zabljak',c:'BALK',n:'Жабляк – Дурмитор',m:'Черна гора',lat:43.155,lon:19.120,el:1500,st:'grey',terr:'Плато около НП „Дурмитор“.',acc:'',note:'Кара се по края на НП „Дурмитор“, не навътре в парка.',src:[['Manawa – Žabljak','https://manawa.com/en/book/54438']]},
  {id:'bucegi',c:'BALK',n:'Бучеджи – Синая / Азуга',m:'Румъния',lat:45.390,lon:25.520,el:1400,st:'grey',terr:'Горски пътища от х. Dichiu към Valea Soarelui.',acc:'',note:'Най-близкият румънски терен до България, с горски пътища от х. Dichiu към Valea Soarelui.',src:[['Bucegi','https://theabroadguide.com/?p=3048074']]},
- {id:'popova',c:'BALK',n:'Попова Шапка – Шар планина',m:'Сев. Македония',lat:41.975,lon:20.900,el:1900,st:'grey',terr:'Открити алпийски склонове.',acc:'',note:'Открити алпийски склонове. Част от района е НП „Шар планина“, затова провери границите. Пистите не са за шейни.',src:[['snow-forecast отзиви','https://www.snow-forecast.com/resorts/PopovaShapka/reviews?sort_direction=asc']]}
+ {id:'popova',c:'BALK',n:'Попова Шапка – Шар планина',m:'Сев. Македония',lat:41.975,lon:20.900,el:1900,st:'grey',terr:'Открити алпийски склонове.',acc:'',note:'Открити алпийски склонове. Част от района е НП „Шар планина“, затова провери границите. Пистите не са за шейни.',src:[['snow-forecast отзиви','https://www.snow-forecast.com/resorts/PopovaShapka/reviews?sort_direction=asc']]},
+ /* ---------- USA & CANADA (English) ---------- */
+ {id:'westyellowstone',r:'us',c:'MT',n:'West Yellowstone – Two Top & Lionshead',m:'Montana',lat:44.66,lon:-111.1,el:2030,st:'ok',terr:'Hundreds of miles of groomed trails plus open high meadows.',acc:'Town of West Yellowstone, US-20 / US-191.',note:'One of the best-known snowmobile towns in the US. Yellowstone National Park only allows guided, licensed snowmobile tours. Off-trail riding in the mountains around town is avalanche terrain.',src:[['Montana FWP – snowmobiling','https://fwp.mt.gov/activities/snowmobiling'],['Avalanche forecast (avalanche.org)','https://avalanche.org/']]},
+ {id:'cookecity',r:'us',c:'MT',n:'Cooke City – Beartooth backcountry',m:'Montana',lat:45.02,lon:-109.93,el:2300,st:'ok',terr:'High alpine bowls and steep trees, deep snow.',acc:'Reached in winter only via Yellowstone’s northeast road from Gardiner.',note:'Famous for deep snow and steep terrain. Much of the riding is serious avalanche terrain: check the avalanche forecast, carry a beacon, shovel and probe. Respect wilderness boundaries.',src:[['Montana FWP – snowmobiling','https://fwp.mt.gov/activities/snowmobiling'],['Avalanche forecast (avalanche.org)','https://avalanche.org/']]},
+ {id:'islandpark',r:'us',c:'ID',n:'Island Park – Two Top & Big Springs',m:'Idaho',lat:44.42,lon:-111.37,el:1920,st:'ok',terr:'Large groomed network and open meadows near the Continental Divide.',acc:'US-20 between Ashton and West Yellowstone.',note:'Big groomed network linked to West Yellowstone. Idaho requires a snowmobile registration (certificate of number) for its trails.',src:[['Idaho Parks & Rec – snowmobiling','https://parksandrecreation.idaho.gov/activities/snowmobiling/'],['Avalanche forecast (avalanche.org)','https://avalanche.org/']]},
+ {id:'togwotee',r:'us',c:'WY',n:'Togwotee Pass – Dubois',m:'Wyoming',lat:43.75,lon:-110.07,el:2650,st:'ok',terr:'High pass with groomed trails and open bowls.',acc:'US-26/287 between Dubois and Moran.',note:'Part of the Continental Divide Snowmobile Trail. Wyoming requires a resident or non-resident trail permit. The high bowls are avalanche terrain.',src:[['Wyoming State Trails – snowmobile','https://wyoparks.wyo.gov/index.php/snowmobile'],['Avalanche forecast (avalanche.org)','https://avalanche.org/']]},
+ {id:'grandlake',r:'us',c:'CO',n:'Grand Lake – Arapaho National Forest',m:'Colorado',lat:40.25,lon:-105.82,el:2560,st:'ok',terr:'Groomed forest trails, 2500–3500 m.',acc:'US-34, west entrance of Rocky Mountain NP.',note:'Large trail system in Arapaho National Forest. Snowmobiles are not allowed in the national park backcountry or in wilderness areas. Colorado requires registration.',src:[['Colorado Parks & Wildlife – snowmobiles','https://cpw.state.co.us/activities/off-highway-vehicles-and-snowmobiles'],['Avalanche forecast (avalanche.org)','https://avalanche.org/']]},
+ {id:'oldforge',r:'us',c:'NY',n:'Old Forge – Adirondacks',m:'New York',lat:43.71,lon:-74.97,el:520,st:'ok',terr:'Forest trails and frozen lakes, around 500–700 m.',acc:'NY-28 in the western Adirondacks.',note:'Classic Adirondack snowmobile town with a large groomed network. New York requires registration, and club membership lowers the fee. Stay off lake ice unless it is known to be safe.',src:[['NY State Parks – snowmobiling','https://parks.ny.gov/activities/snowmobiling']]},
+ {id:'tughill',r:'us',c:'NY',n:'Tug Hill Plateau',m:'New York',lat:43.68,lon:-75.7,el:550,st:'ok',terr:'Plateau with very heavy lake-effect snow; forest trails.',acc:'From Lowville, Boonville or Redfield.',note:'One of the snowiest places in the eastern US thanks to lake-effect snow off Lake Ontario.',src:[['NY State Parks – snowmobiling','https://parks.ny.gov/activities/snowmobiling']]},
+ {id:'pittsburg',r:'us',c:'NH',n:'Pittsburg – Great North Woods',m:'New Hampshire',lat:45.05,lon:-71.39,el:500,st:'ok',terr:'Large groomed network through northern forests.',acc:'US-3, near the Canadian border.',note:'The snowmobile capital of New Hampshire, linked to Quebec and Maine trails. Ride only on designated trails; registration is required.',src:[['NH Trails Bureau – where to ride','https://wildlife.nh.gov/highway-recreational-vehicles-ohrv-and-snowmobiles/where-ride-ohrvs-and-snowmobiles-new-hampshire']]},
+ {id:'jackman',r:'us',c:'ME',n:'Jackman – Moose River',m:'Maine',lat:45.63,lon:-70.25,el:360,st:'ok',terr:'Forest trails and lakes, ITS trail network.',acc:'US-201 near the Quebec border.',note:'Part of Maine’s Interconnected Trail System (ITS). Maine requires registration; ride only where landowners allow it.',src:[['Maine IF&W – snowmobile laws','https://www.maine.gov/ifw/atv-snowmobile/snowmobile/laws-rules.html']]},
+ {id:'rangeley',r:'us',c:'ME',n:'Rangeley Lakes',m:'Maine',lat:44.97,lon:-70.64,el:470,st:'ok',terr:'Mountain forest trails and lakes, ITS 84/89.',acc:'ME-4 / ME-16.',note:'Well-groomed trails around the Rangeley lakes. Check lake ice before crossing.',src:[['Maine IF&W – snowmobile laws','https://www.maine.gov/ifw/atv-snowmobile/snowmobile/laws-rules.html']]},
+ {id:'islandpond',r:'us',c:'VT',n:'Island Pond – Northeast Kingdom',m:'Vermont',lat:44.81,lon:-71.88,el:370,st:'ok',terr:'Forest trails of the VAST network.',acc:'VT-105 / VT-114.',note:'Hub of Vermont’s VAST trail network. A VAST trail pass is required on the trails.',src:[['VAST – Vermont trails','https://vtvast.org/about-us']]},
+ {id:'paradise',r:'us',c:'MI',n:'Paradise – Tahquamenon',m:'Michigan',lat:46.63,lon:-85.04,el:250,st:'ok',terr:'Flat forest trails with heavy lake-effect snow.',acc:'M-123, eastern Upper Peninsula.',note:'Heavy lake-effect snow off Lake Superior. Michigan requires registration and a trail permit.',src:[['Michigan DNR – trail reports','https://www.michigan.gov/dnr/things-to-do/snowmobiling/trail-reports']]},
+ {id:'keweenaw',r:'us',c:'MI',n:'Keweenaw Peninsula – Copper Harbor',m:'Michigan',lat:47.47,lon:-87.89,el:250,st:'ok',terr:'Forest trails, the snowiest corner of Michigan.',acc:'US-41 to the tip of the peninsula.',note:'Often over 250 inches (6+ m) of snow a season. Michigan requires registration and a trail permit.',src:[['Michigan DNR – trail reports','https://www.michigan.gov/dnr/things-to-do/snowmobiling/trail-reports']]},
+ {id:'gaylord',r:'us',c:'MI',n:'Gaylord – Northern Lower Peninsula',m:'Michigan',lat:45.03,lon:-84.67,el:400,st:'ok',terr:'Rolling forest trails in the snow belt.',acc:'I-75 exit Gaylord.',note:'Large trail network in the lower peninsula snow belt.',src:[['Michigan DNR – trail reports','https://www.michigan.gov/dnr/things-to-do/snowmobiling/trail-reports']]},
+ {id:'eagleriver',r:'us',c:'WI',n:'Eagle River – Vilas County',m:'Wisconsin',lat:45.92,lon:-89.24,el:500,st:'ok',terr:'Flat forest trails and many lakes.',acc:'US-45 / WI-70.',note:'Hundreds of miles of groomed trails. Wisconsin requires registration, and non-residents need a trail pass.',src:[['Wisconsin DNR – trail pass','https://dnr.wisconsin.gov/permits/registrations/snowmobile/trailpass.html']]},
+ {id:'hayward',r:'us',c:'WI',n:'Hayward – Sawyer County',m:'Wisconsin',lat:46.01,lon:-91.48,el:380,st:'ok',terr:'Forest trails through lakes country.',acc:'US-63 / WI-27.',note:'Large groomed network in northwest Wisconsin.',src:[['Wisconsin DNR – trail pass','https://dnr.wisconsin.gov/permits/registrations/snowmobile/trailpass.html']]},
+ {id:'grandmarais',r:'us',c:'MN',n:'Grand Marais – North Shore',m:'Minnesota',lat:47.75,lon:-90.33,el:450,st:'ok',terr:'Forest trails above Lake Superior.',acc:'MN-61 along the North Shore.',note:'Groomed trails along the North Shore and the Gunflint Trail. Snowmobiles are not allowed in the Boundary Waters wilderness.',src:[['Minnesota DNR – snow depth','https://dnr.state.mn.us/snow_depth/index.html']]},
+ {id:'brainerd',r:'us',c:'MN',n:'Brainerd Lakes',m:'Minnesota',lat:46.36,lon:-94.2,el:370,st:'ok',terr:'Flat trails and frozen lakes.',acc:'MN-371 / MN-210.',note:'Large network around the Brainerd lakes. Minnesota requires registration and a trail sticker for non-residents.',src:[['Minnesota DNR – snow depth','https://dnr.state.mn.us/snow_depth/index.html']]},
+ {id:'revelstoke',r:'ca',c:'BC',n:'Revelstoke – Boulder, Frisby & Keystone',m:'British Columbia',lat:51.0,lon:-118.2,el:1900,st:'ok',terr:'Huge alpine bowls and deep snow, club-run areas.',acc:'Trans-Canada Hwy 1.',note:'World-class mountain sledding in club-run areas (fee at the trailhead). Large areas around Revelstoke are closed to snowmobiles to protect mountain caribou: check the closure maps. Serious avalanche terrain.',src:[['BC – snowmobile closures (caribou)','https://www2.gov.bc.ca/gov/content/sports-culture/recreation/motor-vehicle-prohibitions/snowmobiling-in-bc/snowmobile-closures'],['BC Snowmobile Federation – clubs','https://www.bcsf.org/'],['Avalanche forecast (Avalanche Canada)','https://avalanche.ca/map']]},
+ {id:'valemount',r:'ca',c:'BC',n:'Valemount – Allan Creek & Clemina',m:'British Columbia',lat:52.83,lon:-119.27,el:1800,st:'ok',terr:'Alpine bowls, glaciers and deep snow.',acc:'Hwy 5 between Kamloops and Jasper.',note:'Big alpine riding with club-run areas. Check caribou closures and the avalanche forecast before every ride.',src:[['BC – snowmobile closures (caribou)','https://www2.gov.bc.ca/gov/content/sports-culture/recreation/motor-vehicle-prohibitions/snowmobiling-in-bc/snowmobile-closures'],['BC Snowmobile Federation – clubs','https://www.bcsf.org/'],['Avalanche forecast (Avalanche Canada)','https://avalanche.ca/map']]},
+ {id:'golden',r:'ca',c:'BC',n:'Golden – Quartz Creek & Gorman',m:'British Columbia',lat:51.3,lon:-116.96,el:1900,st:'ok',terr:'Alpine terrain in the Rockies and Purcells.',acc:'Trans-Canada Hwy 1.',note:'Club-run riding areas near Golden. Avalanche terrain: carry rescue gear and check Avalanche Canada.',src:[['BC – snowmobile closures (caribou)','https://www2.gov.bc.ca/gov/content/sports-culture/recreation/motor-vehicle-prohibitions/snowmobiling-in-bc/snowmobile-closures'],['BC Snowmobile Federation – clubs','https://www.bcsf.org/'],['Avalanche forecast (Avalanche Canada)','https://avalanche.ca/map']]},
+ {id:'crowsnest',r:'ca',c:'AB',n:'Crowsnest Pass',m:'Alberta',lat:49.63,lon:-114.5,el:1600,st:'ok',terr:'Forest roads and alpine areas on public land.',acc:'Hwy 3 near the BC border.',note:'Riding is allowed only in designated areas of Alberta public land. Check the provincial rules and closures.',src:[['Alberta – snowmobiling on public land','https://www.alberta.ca/index.php/snowmobiling-on-public-land'],['Avalanche forecast (Avalanche Canada)','https://avalanche.ca/map']]},
+ {id:'haliburton',r:'ca',c:'ON',n:'Haliburton Highlands',m:'Ontario',lat:45.05,lon:-78.51,el:350,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Hwy 35 / Hwy 118.',note:'Large OFSC trail network. An OFSC trail permit is required on the trails. Check the interactive trail guide for which trails are open.',src:[['OFSC – trail maps and permits','https://www.ofsc.on.ca/trail-maps/']]},
+ {id:'parrysound',r:'ca',c:'ON',n:'Parry Sound – Georgian Bay',m:'Ontario',lat:45.35,lon:-80.03,el:220,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Hwy 400 / Hwy 69.',note:'Heavy snowbelt off Georgian Bay. OFSC trail permit required.',src:[['OFSC – trail maps and permits','https://www.ofsc.on.ca/trail-maps/']]},
+ {id:'northbay',r:'ca',c:'ON',n:'North Bay – Lake Nipissing',m:'Ontario',lat:46.31,lon:-79.46,el:230,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Hwy 11 / Hwy 17.',note:'OFSC trails with long-distance tours. Trail permit required; stay off lake ice unless it is known to be safe.',src:[['OFSC – trail maps and permits','https://www.ofsc.on.ca/trail-maps/']]},
+ {id:'saultstemarie',r:'ca',c:'ON',n:'Sault Ste. Marie – Algoma',m:'Ontario',lat:46.52,lon:-84.35,el:250,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Hwy 17 north of the city.',note:'Very heavy lake-effect snow off Lake Superior. OFSC trail permit required.',src:[['OFSC – trail maps and permits','https://www.ofsc.on.ca/trail-maps/']]},
+ {id:'stmichel',r:'ca',c:'QC',n:'Saint-Michel-des-Saints – Haute-Matawinie',m:'Quebec',lat:46.68,lon:-73.92,el:400,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Route 131 north of Joliette.',note:'Large FCMQ trail hub. A Quebec trail permit (droit d’accès) is required on club trails.',src:[['FCMQ – trail permit','https://www.fcmq.qc.ca/en/trail-permit']]},
+ {id:'tremblant',r:'ca',c:'QC',n:'Mont-Tremblant – Laurentides',m:'Quebec',lat:46.21,lon:-74.58,el:300,st:'ok',terr:'Groomed club trail network. Ride only on marked trails, with a valid registration and trail permit.',acc:'Route 117.',note:'FCMQ trails through the Laurentians. Quebec trail permit required.',src:[['FCMQ – trail permit','https://www.fcmq.qc.ca/en/trail-permit']]},
+ {id:'saguenay',r:'ca',c:'QC',n:'Saguenay – Monts-Valin',m:'Quebec',lat:48.43,lon:-71.07,el:200,st:'ok',terr:'Club trails plus deep snow in the Monts-Valin.',acc:'Route 172 / Route 175.',note:'The Monts-Valin get some of the deepest snow in Quebec. Quebec trail permit required on club trails.',src:[['FCMQ – trail permit','https://www.fcmq.qc.ca/en/trail-permit']]},
+ {id:'gaspesie',r:'ca',c:'QC',n:'Gaspésie – Chic-Chocs',m:'Quebec',lat:49.0,lon:-66.0,el:600,st:'ok',terr:'Mountain trails and deep snow.',acc:'Route 132 / Route 299.',note:'Mountain riding with deep snow. Riding is not allowed inside Parc national de la Gaspésie. Quebec trail permit required on club trails.',src:[['FCMQ – trail permit','https://www.fcmq.qc.ca/en/trail-permit'],['Avalanche forecast (Avalanche Canada)','https://avalanche.ca/map']]},
 ];
 </script>
 <script>
@@ -589,7 +620,7 @@ bg:{rg_h:'Къде ще караш?',rg_p:'Избери регион. Ще ви�
  foot1:'<b>Лавинна опасност:</b> при над 30 см пресен сняг или навят сняг не излизай на открити склонове. Носи ABS раница, лавинен уред, сонда и лопата, и не карай сам. Спешно: <b>112</b>, ПСС: <b>1470</b>.',
  foot2:'В националните паркове „Рила“, „Пирин“, „Централен Балкан“ и в природни паркове карането на шейни е забранено. Данни за времето: Open-Meteo (модел, не измерване). Карти: OpenTopoMap, OpenStreetMap, CARTO, Esri. Камери: skiresort.info, bulgaria-hotels.com, rtsp.me. Точките са приблизителни.',
  st_ok:'Извън защитени територии',st_grey:'Сива зона – провери режима',st_no:'Национален/природен парк – забранено',
- sh_ok:'извън парк',sh_grey:'сива зона',sh_no:'забранено',
+ sh_ok:'извън парк',sh_ok_na:'по трасета с разрешително',sh_grey:'сива зона',sh_no:'забранено',
  days:['нд','пн','вт','ср','чт','пт','сб'],
  s_thin:'Недостатъчна покривка',d_thin:'Под 20 см – камъни и растителност излизат, рискът за веригата и ските е голям.',
  s_crust:'Ледена кора',d_crust:'Дъжд върху снега ({0} мм за 72 ч), после замръзване. Хлъзгаво, трудно управление на наклон.',
@@ -640,7 +671,7 @@ en:{rg_h:'Where will you ride?',rg_p:'Pick a region. You will see only its spots
  foot1:'<b>Avalanche danger:</b> with more than 30 cm of fresh or wind-blown snow, stay off open slopes. Carry an ABS backpack, transceiver, probe and shovel, and never ride alone. Emergency: <b>112</b>, Mountain Rescue (PSS): <b>1470</b>.',
  foot2:'Snowmobiling is prohibited in the Rila, Pirin and Central Balkan national parks and in nature parks. Weather data: Open-Meteo (a model, not a measurement). Maps: OpenTopoMap, OpenStreetMap, CARTO, Esri. Webcams: skiresort.info, bulgaria-hotels.com, rtsp.me. Locations are approximate.',
  st_ok:'Outside protected areas',st_grey:'Grey zone – check the rules',st_no:'National/nature park – prohibited',
- sh_ok:'outside parks',sh_grey:'grey zone',sh_no:'prohibited',
+ sh_ok:'outside parks',sh_ok_na:'trails, permit needed',sh_grey:'grey zone',sh_no:'prohibited',
  days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
  s_thin:'Not enough snow',d_thin:'Under 20 cm – rocks and vegetation show through; high risk for the track and skis.',
  s_crust:'Ice crust',d_crust:'Rain on the snow ({0} mm in 72 h), then refreezing. Slippery and hard to control on slopes.',
@@ -753,7 +784,7 @@ const t=(k,...a)=>{if(typeof REGION!=='undefined'&&REGION&&REGIONS[REGION].imp&&
 const REGIONS={eu:{imp:false,sos:'112',center:[42.6977,23.3219],ck:'sofia'},us:{imp:true,sos:'911',center:[44.0,-89.5],ck:'c_us'},ca:{imp:false,sos:'911',center:[46.0,-79.5],ck:'c_ca'}};
 let REGION=store.get('region',null);
 if(!REGION&&store.get('onb',false)){REGION='eu';store.set('region','eu')} // досегашните потребители остават в Европа
-const RG=()=>REGIONS[REGION||'eu'];
+const RG=()=>REGIONS[REGION||'eu'];const RSP=()=>SPOTS.filter(s=>(s.r||'eu')===(REGION||'eu'));
 const spotRegion=s=>s.r||'eu';
 const IMP=()=>RG().imp;
 const UNIT_IMP={cm:'in',kmh:'mph',km:'mi',m:'ft',gusts_kmh:'gusts_mph',new48:'new48_in',fzl:'fzl_ft'};
@@ -785,7 +816,8 @@ function applyStatic(){
 function applyRegionUI(){const r=REGION||'eu',g=REGIONS[r];document.body.classList.toggle('rg-na',r!=='eu');
   const rb=$('#regbtn');if(rb)rb.textContent=t('rg_short_'+r);const rn=$('#regname');if(rn)rn.textContent=t('rg_name_'+r);
   const cs=$('#callsos');if(cs){cs.href='tel:'+g.sos;cs.textContent=t('call_sos',g.sos)}
-  document.querySelectorAll('.rg-eu,.rg-na-hide').forEach(e=>e.hidden=r!=='eu')}
+  document.querySelectorAll('.rg-eu,.rg-na-hide').forEach(e=>e.hidden=r!=='eu');
+  const av=$('#avna');if(av){const L={us:[['avalanche.org','https://avalanche.org/']],ca:[['Avalanche Canada','https://avalanche.ca/map'],['BC caribou closures','https://www2.gov.bc.ca/gov/content/sports-culture/recreation/motor-vehicle-prohibitions/snowmobiling-in-bc/snowmobile-closures']]}[r];av.hidden=!L;if(L)av.innerHTML=esc(t('ava_h'))+': '+L.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}}
 
 
 const r1=v=>v==null||isNaN(v)?'–':(Math.round(v*10)/10).toLocaleString(t('locale'));
@@ -834,13 +866,13 @@ function noonScores(h){const out=[];const t0=today();const ds=[...new Set(h.time
 /* ---------- данни ---------- */
 async function load(){
   setStatus('loading_data');
-  const q=new URLSearchParams({latitude:SPOTS.map(s=>s.lat).join(','),longitude:SPOTS.map(s=>s.lon).join(','),elevation:SPOTS.map(s=>s.el).join(','),
+  const LS=RSP();const q=new URLSearchParams({latitude:LS.map(s=>s.lat).join(','),longitude:LS.map(s=>s.lon).join(','),elevation:LS.map(s=>s.el).join(','),
     hourly:'temperature_2m,snowfall,rain,snow_depth,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,freezing_level_height',
     daily:'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration',
     past_days:'3',forecast_days:'7',timezone:'auto'});
   try{
     const res=await fetch('https://api.open-meteo.com/v1/forecast?'+q);if(!res.ok)throw new Error('HTTP '+res.status);
-    let js=await res.json();if(!Array.isArray(js))js=[js];js.forEach((d,k)=>{d.hourly._off=d.utc_offset_seconds||0;DATA[SPOTS[k].id]=d});
+    let js=await res.json();if(!Array.isArray(js))js=[js];js.forEach((d,k)=>{d.hourly._off=d.utc_offset_seconds||0;DATA[LS[k].id]=d});
     const now=Date.now();store.set('cache',{t:now,d:DATA});
     setStatus('updated',now);
   }catch(e){
@@ -850,7 +882,7 @@ async function load(){
   }
   render();checkAlerts(false);saveSettingsForSW();if(!load.done){load.done=true;window.scrollTo(0,0)}
 }
-function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>spotRegion(s)===(REGION||'eu')&&(REGION&&REGION!=='eu'||inMtn(s))&&(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
+function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>spotRegion(s)===(REGION||'eu')&&inMtn(s)&&(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
 function scored(){return visible().filter(s=>DATA[s.id]).map(s=>{const h=DATA[s.id].hourly,i=idxNow(h);return{s,i,sc:score(h,i),ns:noonScores(h)}}).sort((a,b)=>b.sc.v-a.sc.v)}
 
 /* ---------- карта ---------- */
@@ -915,7 +947,7 @@ function render(){
   drawMarkers(list);
   $('#rows').innerHTML=list.map(({s,sc,ns})=>`<button class="row" data-id="${s.id}"><span class="score" style="background:${hex(sc.v)};color:${fg(sc.v)}">${r1(sc.v)}</span>
     <span><b>${favs.has(s.id)?'★ ':''}${esc(loc(s,'n'))}</b><small>${esc(loc(s,'m'))} · ${esc(sc.s.t)}</small><span class="days">${ns.slice(0,5).map(x=>`<span style="background:${hex(x.v)};color:${fg(x.v)}" title="${x.d}">${day(x.d)} ${r1(x.v)}</span>`).join('')}</span></span>
-    <span class="r">${r0(uCm(sc.s.depth))} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st)}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
+    <span class="r">${r0(uCm(sc.s.depth))} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st+(s.r&&s.st==='ok'?'_na':''))}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
   if(sel)show(sel,false);else $('#detail').innerHTML=`<p class="mut">${esc(t('pick'))}</p>`;
   drawChips();renderRadar(list);renderKoga();renderSravni();renderMoreCams();
 }
@@ -959,7 +991,7 @@ function show(id,go=true){
   if(go){if(location.hash!=='#map'&&location.hash!=='')location.hash='#map';if(window.innerWidth<900)$('#detail').scrollIntoView({behavior:'smooth'});map&&map.panTo([s.lat,s.lon])}
 }
 function pickHTML(cur){
-  const groups={};SPOTS.forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
+  const groups={};RSP().forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
   const sc=id=>{const d=DATA[id];if(!d)return'';const h=d.hourly;return ' · '+r1(score(h,idxNow(h)).v)};
   return `<div class="pickrow"><label for="spotpick">${t('pick_lbl')}</label><select id="spotpick">${Object.entries(groups).map(([g,arr])=>`<optgroup label="${esc(g)}">${arr.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${esc(loc(x,'n'))}${sc(x.id)}${x.st==='no'?' ⛔':''}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
 }
@@ -1162,7 +1194,7 @@ function checkAlerts(notify){
   if(CAP){CAP.LocalNotifications.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2000000000,title:t('app'),body}]}).catch(()=>{});return}
   navigator.serviceWorker?.ready.then(r=>r.showNotification(t('app'),{body,icon:'icon-192.png',tag:'snow'})).catch(()=>new Notification(t('app'),{body}));
 }
-async function saveSettingsForSW(){const fs=SPOTS.filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
+async function saveSettingsForSW(){const fs=RSP().filter(s=>(!A.fav||favs.has(s.id))&&(!A.nono||s.st!=='no')).map(s=>({id:s.id,n:loc(s,'n'),lat:s.lat,lon:s.lon,el:s.el}));
   // iPhone: настройките отиват към фоновата проверка за сняг (Background Runner).
   if(CAP&&CAP.BackgroundRunner){CAP.BackgroundRunner.dispatchEvent({label:'com.apphub12.sledradar.snowcheck',event:'saveSettings',details:{settings:{A,lang:LANG,app:t('app'),on:store.get('nperm','')==='granted',spots:fs}}}).catch(()=>{});return}
   try{const c=await caches.open('sr-settings');await c.put('settings.json',new Response(JSON.stringify({A,lang:LANG,app:t('app'),spots:fs})))}catch(e){}}
@@ -1181,7 +1213,7 @@ function setLang(l){
 }
 $('#langbtn').onclick=$('#langbtn2').onclick=()=>{store.set('lang_set',true);setLang(LANG==='bg'?'en':'bg')};
 /* ---------- избор на регион ---------- */
-function setRegion(r){REGION=r;store.set('region',r);radarSel=null;RZ=1;RPX=0;RPY=0;drawMarkers.fit=true;applyStatic();if(Object.keys(DATA).length){render();checkAlerts(false)}saveSettingsForSW()}
+function setRegion(r){REGION=r;store.set('region',r);radarSel=null;kogaId=null;cmpA=null;cmpB=null;if(typeof drawChips==='function')drawChips();if(RSP().some(x=>!DATA[x.id])){applyStatic();load();saveSettingsForSW();return}RZ=1;RPX=0;RPY=0;drawMarkers.fit=true;applyStatic();if(Object.keys(DATA).length){render();checkAlerts(false)}saveSettingsForSW()}
 function regionPicker(first){return new Promise(res=>{const o=document.createElement('div');o.id='onb';o.className='rgp';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');const box=document.createElement('div');box.id='rgp';o.appendChild(box);document.body.appendChild(o);
   const close=r=>{if(r){if(r!=='eu'&&LANG!=='en'&&!store.get('lang_set',false))setLang('en');setRegion(r)}o.remove();res(r)};
   const draw=(msg)=>{const cur=REGION;box.innerHTML=`<div class="otop"><img src="icon-192.png" alt=""><button id="rgl">${LANG==='bg'?'EN':'BG'}</button></div><div class="ob"><h2>${esc(t('rg_h'))}</h2><p>${esc(t('rg_p'))}</p>
@@ -1209,13 +1241,14 @@ $('#refresh').onclick=load;
 /* ===================== НОВ ДИЗАЙН: радар, кога, сравни, още ===================== */
 let MTN=store.get('mtn','all');
 const MTNS=[['all','m_all'],['Родопи','m_rho'],['Рила','m_rila'],['Пирин','m_pirin'],['Стара планина','m_balkan'],['other','m_other'],['BALK','m_abroad']];
-const inMtn=s=>MTN==='all'||(MTN==='BALK'?s.c==='BALK':MTN==='other'?(s.c==='BG'&&['Витоша','Осогово'].includes(s.m)):s.m===MTN);
-function chipsHTML(){return MTNS.map(([v,k])=>`<button class="mchip${MTN===v?' on':''}" data-m="${v}" aria-pressed="${MTN===v}">${esc(t(k))}</button>`).join('')}
+const naKey=()=>'nast_'+(REGION||'eu');
+const inMtn=s=>REGION&&REGION!=='eu'?(store.get(naKey(),'all')==='all'||s.m===store.get(naKey(),'all')):MTN==='all'||(MTN==='BALK'?s.c==='BALK':MTN==='other'?(s.c==='BG'&&['Витоша','Осогово'].includes(s.m)):s.m===MTN);
+function chipsHTML(){if(REGION&&REGION!=='eu'){const cur=store.get(naKey(),'all');const ms=[...new Set(SPOTS.filter(s=>spotRegion(s)===REGION).map(s=>s.m))].sort();return [['all',t('m_all')],...ms.map(m=>[m,m])].map(([v,l])=>`<button class="mchip${cur===v?' on':''}" data-m="${esc(v)}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('')}return MTNS.map(([v,k])=>`<button class="mchip${MTN===v?' on':''}" data-m="${v}" aria-pressed="${MTN===v}">${esc(t(k))}</button>`).join('')}
 function drawChips(){document.querySelectorAll('.mchips').forEach(el=>el.innerHTML=chipsHTML())}
-document.addEventListener('click',e=>{const b=e.target.closest('.mchip');if(!b)return;MTN=b.dataset.m;store.set('mtn',MTN);drawMarkers.fit=false;drawChips();render()});
+document.addEventListener('click',e=>{const b=e.target.closest('.mchip');if(!b)return;if(REGION&&REGION!=='eu')store.set(naKey(),b.dataset.m);else{MTN=b.dataset.m;store.set('mtn',MTN)}drawMarkers.fit=false;drawChips();render()});
 
 /* --- разстояние и посока --- */
-const RAD=Math.PI/180;
+const RAD=Math.PI/180;const niceN=v=>{if(v<5)return Math.max(1,Math.round(v));const p=10**Math.floor(Math.log10(v))/2;return Math.round(v/p)*p};
 function distKm(a,b,c,d){const x=Math.sin((c-a)*RAD/2)**2+Math.cos(a*RAD)*Math.cos(c*RAD)*Math.sin((d-b)*RAD/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function bearing(a,b,c,d){const y=Math.sin((d-b)*RAD)*Math.cos(c*RAD),x=Math.cos(a*RAD)*Math.sin(c*RAD)-Math.sin(a*RAD)*Math.cos(c*RAD)*Math.cos((d-b)*RAD);return Math.atan2(y,x)}
 let myPos=store.get('mypos',null);
@@ -1228,7 +1261,7 @@ function spotCard(id,more=true){
   const h=d.hourly,i=idxNow(h),sc=score(h,i),WC=t('wc');
   const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`,waze=`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
   return `<div class="scard"><div class="scard-top"><span class="sring" style="background:${hex(sc.v)};color:${fg(sc.v)}"><b>${r1(sc.v)}</b><small>${t('of10')}</small></span>
-    <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${r0(uM(s.el))} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st))}</span></p></div></div>
+    <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${r0(uM(s.el))} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st+(s.r&&s.st==='ok'?'_na':'')))}</span></p></div></div>
     <div class="sstats"><span><b>${r0(uCm(sc.s.depth))} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#1f7fd1">+${r0(uCm(sc.s.fresh48))} ${t('cm')}</b>${t('fresh_s')}</span><span><b style="color:#5b3fd6">${r0(uT(h.temperature_2m[i]))}°</b>${t('now_s')}</span><span><b>${r0(uKmh(h.wind_gusts_10m[i]))}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
     <div class="sacts"><button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div>
     <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>`;
@@ -1254,7 +1287,7 @@ function renderRadar(list){
   const best=list.find(x=>x.s.st!=='no');
   BZ=RZ;BX=RPX;BY=RPY;const cx=50-BX*BZ,cy=50-BY*BZ;
   const ring=[1/12,1/6,1/3,2/3,1].map(f=>{const d=Math.max(1,Math.round(R*f*f));const w=f*94*BZ;
-    return `<span class="rring${f<1/3?' fine':''}" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span><span class="rkm${f<1/3?' fine':''}" style="left:${cx+1}%;top:${cy-f*47*BZ}%">${r0(uKm(d))} ${t('km')}</span>`}).join('');
+    return `<span class="rring${f<1/3?' fine':''}" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span><span class="rkm${f<1/3?' fine':''}" style="left:${cx+1}%;top:${cy-f*47*BZ}%">${niceN(uKm(d))} ${t('km')}</span>`}).join('');
   const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x=50+(r*Math.sin(p.br)-BX)*BZ,y=50+(-r*Math.cos(p.br)-BY)*BZ;if(Math.hypot(x-50,y-50)>90)return'';const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
     const lab=`<span class="rlab${x>55?' left':''}${(on||isBest)?' keep':''}" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`;
     return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(uKm(p.dk))} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
@@ -1294,7 +1327,7 @@ document.addEventListener('click',e=>{const z=e.target.closest('.rzb');if(z){if(
 
 /* --- КОГА --- */
 function spotSelect(idAttr,cur){
-  const groups={};SPOTS.forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
+  const groups={};RSP().forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
   return `<select id="${idAttr}" class="bigsel">${Object.entries(groups).map(([g,xs])=>`<optgroup label="${esc(g)}">${xs.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${esc(loc(x,'n'))}${x.st==='no'?' ⛔':''}</option>`).join('')}</optgroup>`).join('')}</select>`;
 }
 let kogaId=null;

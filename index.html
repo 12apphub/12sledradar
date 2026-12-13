@@ -987,7 +987,7 @@ async function loadPOI(){if(!map||poiBusy)return;const on=Object.keys(POI).filte
   }catch(e){alertMsg(t('poi_fail'))}finally{poiBusy=false}}
 function mapLayerControl(){if(!map)return;if(layerCtl)layerCtl.remove();const base={[t('l_topo')]:LAYERS.topo,[t('l_street')]:LAYERS.street,[t('l_sat')]:LAYERS.sat};if(LAYERS.off)base[t('l_off')]=LAYERS.off;layerCtl=L.control.layers(base,{['⛽ '+t('poi_fuel')]:POI.fuel,['🍴 '+t('poi_food')]:POI.food,['🅿️ '+t('poi_park')]:POI.park,['〰️ '+t('poi_trail')]:POI.trail},{position:'topright'}).addTo(map)}
 /* ---------- карти без интернет: наши файлове (OpenStreetMap/Protomaps) в Cloudflare R2, пазени на парчета в IndexedDB ---------- */
-const OFF_BASE=window.SR_OFF_BASE||'';// адрес на папката maps в Cloudflare R2 (напр. https://pub-xxxx.r2.dev/maps); празно = още не е готово
+const OFF_BASE=window.SR_OFF_BASE||'https://maps.12apphub.com/maps';// наша папка в Cloudflare R2 (bucket sledradar-maps, домейн maps.12apphub.com)
 const OFF_CH=4194304;
 let offDB=null,OFFL=null,offIdx=store.get('off_idx',null),offPacks=store.get('off_packs',{}),offBusy={};
 const offPad=i=>String(i).padStart(6,'0'),offKey=(id,i)=>id+'|'+offPad(i);

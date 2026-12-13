@@ -64,13 +64,15 @@ header select,header .hb{min-height:40px;border-radius:10px;border:1px solid rgb
 header select option{color:#000}
 header .hb{cursor:pointer;font-weight:600}
 header .ttl{display:flex;align-items:center;gap:12px}
-header #langbtn{min-width:48px;font-weight:700;letter-spacing:.03em}
+header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03em}header .hbs{display:flex;gap:8px}
+#rgp .rgbtns{display:flex;flex-direction:column;gap:10px}#rgp .rgbtns button{height:54px;border-radius:999px;border:0;font:inherit;font-weight:800;font-size:17px;cursor:pointer;background:#eaf5fd;color:#081a2e}#rgp .rgbtns button.on{background:#081a2e;color:#fff}#rgp .rgbtns .rgme{background:#1f7fd1;color:#fff}#rgp .rgmsg{min-height:1.4em;margin:12px 0 0;color:#244a6d;font-size:14px}
+body.rg-na .mchips{display:none}.rgsoon{padding:14px;border-radius:14px;background:#fff8e1;color:#5a4300;margin:8px 0}
 @media(max-width:600px){header .ttl{width:100%;justify-content:space-between}}
 #status{font-size:12px;opacity:.9;width:100%}
 @media(max-width:600px){header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px;gap:6px}header h1{font-size:22px}header select,header .hb{min-height:36px;font-size:14px;padding:0 6px}#status{font-size:11px}}
 </style>
 <header>
-  <div class="ttl"><h1><span class="b12">12</span> <span class="bsr">SledRadar</span></h1><button class="hb" id="langbtn" data-i18n="lang_btn" data-i18n-aria="lang_aria"></button></div>
+  <div class="ttl"><h1><span class="b12">12</span> <span class="bsr">SledRadar</span></h1><span class="hbs"><button class="hb" id="regbtn" data-i18n-aria="rg_btn_aria"></button><button class="hb" id="langbtn" data-i18n="lang_btn" data-i18n-aria="lang_aria"></button></span></div>
   <div class="hide-ctl"><select id="region" data-i18n-aria="reg_aria"><option value="all" data-i18n="reg_all"></option><option value="BG" data-i18n="reg_bg"></option><option value="BALK" data-i18n="reg_balk"></option></select></div>
   <div id="status" data-i18n="loading"></div>
 </header>
@@ -216,12 +218,13 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <a class="tile" href="#cams"><b data-i18n="t_cams"></b><span data-i18n="t_cams_d"></span></a>
   </div>
   <div class="safety"><h3 data-i18n="t_safety"></h3><p data-i18n="t_safety_p"></p>
-    <div class="sbtns"><a href="tel:112" class="sb1" data-i18n="call112"></a><a href="tel:1470" class="sb2" data-i18n="callpss"></a></div>
+    <div class="sbtns"><a href="tel:112" class="sb1" id="callsos"></a><a href="tel:1470" class="sb2 rg-eu" data-i18n="callpss"></a></div>
     <button class="sosbtn" id="sosbtn" data-i18n="sos_btn"></button><p class="sosp" data-i18n="sos_p"></p><div id="sospend" class="sospend" hidden></div>
-    <p class="savl"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
+    <p class="savl rg-na-hide"><span data-i18n="ava_h"></span>: <a href="https://report.avalanche.bg/" target="_blank" rel="noopener" data-i18n="ava_bla"></a> · <a href="https://www.pss-bg.bg/mountain/" target="_blank" rel="noopener" data-i18n="ava_pss"></a></p>
   </div>
   <div class="setlist">
     <label class="setrow"><span data-i18n="set_filter"></span><select id="legal" data-i18n-aria="st_aria"><option value="all" data-i18n="st_all"></option><option value="nono" data-i18n="st_nono"></option><option value="fav" data-i18n="st_fav"></option></select></label>
+    <button class="setrow" id="regbtn2"><span data-i18n="set_region"></span><b id="regname"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
     <div class="setrow"><span data-i18n="version"></span><b id="appver">30</b></div>
@@ -561,7 +564,7 @@ window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */
 window.I18N={
-bg:{foot3:'12 SledRadar дава ориентировъчна оценка на условията, а не гаранция за безопасност. Решението дали и къде да караш, както и рискът, са твои. Спазвай забраните и местните правила.<br>© 2026 Калоян Арсенов. 12 SledRadar е част от <a href="https://12apphub.com">12 App Hub</a>. Всички права запазени.',change_spot:'Смени място',fresh_s:'нов сняг (48 ч)',version:'Версия',zoom_in:'Приближи радара',zoom_out:'Отдалечи радара',zoom_reset:'Целият радар',r_hint:'Разпери два пръста или докосни два пъти, за да приближиш. Плъзни, за да разгледаш.',m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} см сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
+bg:{rg_h:'Къде ще караш?',rg_p:'Избери регион. Ще виждаш само неговите места, прогнози и правила. Можеш да го смениш по всяко време.',rg_eu:'Европа',rg_us:'САЩ',rg_ca:'Канада',rg_me:'📍 Локализирай ме',rg_finding:'Търся къде си…',rg_unknown:'Не успях да позная региона. Избери ръчно.',rg_btn_aria:'Смени региона',set_region:'Регион',rg_short_eu:'EU',rg_short_us:'US',rg_short_ca:'CA',rg_name_eu:'Европа',rg_name_us:'САЩ',rg_name_ca:'Канада',rg_soon:'Местата за този регион се подготвят. Скоро тук ще има трасета, прогнози и камери.',c_us:'центъра на САЩ',c_ca:'Онтарио',r_from_c:'Разстояния от {0}',call_sos:'Спешно {0}',in:'инча',mph:'мили/ч',mi:'мили',ft:'фута',gusts_mph:'мили/ч пориви',new48_in:'нов 48 ч: {0} инча',fzl_ft:'0° на {0} фута',foot3:'12 SledRadar дава ориентировъчна оценка на условията, а не гаранция за безопасност. Решението дали и къде да караш, както и рискът, са твои. Спазвай забраните и местните правила.<br>© 2026 Калоян Арсенов. 12 SledRadar е част от <a href="https://12apphub.com">12 App Hub</a>. Всички права запазени.',change_spot:'Смени място',fresh_s:'нов сняг (48 ч)',version:'Версия',zoom_in:'Приближи радара',zoom_out:'Отдалечи радара',zoom_reset:'Целият радар',r_hint:'Разпери два пръста или докосни два пъти, за да приближиш. Плъзни, за да разгледаш.',m_all:'Всички',m_rho:'Родопи',m_rila:'Рила',m_pirin:'Пирин',m_balkan:'Балкан',m_other:'Витоша и Осогово',m_abroad:'Чужбина',m_aria:'Избери планина',of10:'от 10',gusts_kmh:'км/ч пориви',nav_short:'Навигирай',details:'Подробно',km:'км',sofia:'София',north:'С',r_from_me:'Разстояния от теб',r_from_sofia:'Разстояния от София',r_update:'обнови',r_use_me:'от моето място',best_day:'най-добрият ден',koga_best:'Най-добре в {0}: оценка {1}, {2} {3} сняг.',better_today:'по-добро днес',gusts:'Пориви',full_fc:'Пълна прогноза за двете места',day_h:'Ден',ava_open:'бюлетин ›',ava_none:'няма бюлетин',ava_h:'Лавинна опасност',ava_not:'не влиза в оценката',full_show:'Пълна прогноза за двете места',full_hide:'Скрий пълната прогноза',nav_radar:'Радар',nav_koga:'Кога',nav_sravni:'Сравни',nav_more:'Още',nav_aria:'Основно меню',toggle_radar:'Радар',toggle_map:'Карта',koga_h:'Кога да карам?',sravni_h:'Сравни',more_h:'Още',t_routes:'Маршрути',t_routes_d:'запис, GPX, изпращане',t_alerts:'Известия',t_alerts_d:'при добри условия',t_list:'Класация',t_list_d:'места по оценка',t_cams:'Камери',t_cams_d:'само проверени',t_safety:'Безопасност',t_safety_p:'Провери лавинния бюлетин преди тръгване. Не карай сам. Носи ABS раница, детектор, сонда и лопата.',call112:'Спешно 112',callpss:'ПСС 1470',ava_bla:'Българска лавинна асоциация',ava_pss:'ПСС по планини',set_filter:'Покажи',set_lang:'Език',lang_name:'Български',cams_all_h:'Всички проверени камери',
  locale:'bg-BG',lang_btn:'EN',lang_aria:'Switch to English',
  app:'12 SledRadar',desc:'Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.',
  reg_aria:'Регион',reg_all:'Всички',reg_bg:'България',reg_balk:'Балканите',
@@ -612,7 +615,7 @@ bg:{foot3:'12 SledRadar дава ориентировъчна оценка на 
  al_score:'оценка {0} в {1}',al_snow:'{0} см нов сняг до 3 дни',al_star:'Отбележи места със ★, за да получаваш известия за тях.',al_none:'Няма места, които отговарят на условията.',
  wc:{0:'Ясно',1:'Предимно ясно',2:'Разкъсана облачност',3:'Облачно',45:'Мъгла',48:'Скреж и мъгла',51:'Ръми',53:'Ръми',55:'Силно ръмене',56:'Леден дъжд',57:'Леден дъжд',61:'Дъжд',63:'Дъжд',65:'Силен дъжд',66:'Леден дъжд',67:'Леден дъжд',71:'Слаб сняг',73:'Сняг',75:'Силен сняг',77:'Снежни зърна',80:'Превалявания',81:'Превалявания',82:'Порои',85:'Снежни превалявания',86:'Силни снежни превалявания',95:'Гръмотевици',96:'Гръмотевици с град',99:'Гръмотевици с град'}
 },
-en:{foot3:'12 SledRadar gives an approximate rating of conditions, not a safety guarantee. Whether and where you ride, and the risk, are your decision. Follow bans and local rules.<br>© 2026 Kaloyan Arsenov. 12 SledRadar is part of <a href="https://12apphub.com">12 App Hub</a>. All rights reserved.',change_spot:'Change spot',fresh_s:'new snow (48 h)',version:'Version',zoom_in:'Zoom in',zoom_out:'Zoom out',zoom_reset:'Whole radar',r_hint:'Spread two fingers or double-tap to zoom in. Drag to look around.',m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} cm of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
+en:{rg_h:'Where will you ride?',rg_p:'Pick a region. You will see only its spots, forecasts and rules. You can change it any time.',rg_eu:'Europe',rg_us:'USA',rg_ca:'Canada',rg_me:'📍 Locate me',rg_finding:'Finding where you are…',rg_unknown:'Could not tell your region. Please pick one.',rg_btn_aria:'Change region',set_region:'Region',rg_short_eu:'EU',rg_short_us:'US',rg_short_ca:'CA',rg_name_eu:'Europe',rg_name_us:'USA',rg_name_ca:'Canada',rg_soon:'Spots for this region are being prepared. Trails, forecasts and webcams are coming soon.',c_us:'the center of the USA',c_ca:'Ontario',r_from_c:'Distances from {0}',call_sos:'Emergency {0}',in:'in',mph:'mph',mi:'mi',ft:'ft',gusts_mph:'mph gusts',new48_in:'new in 48 h: {0} in',fzl_ft:'0° at {0} ft',foot3:'12 SledRadar gives an approximate rating of conditions, not a safety guarantee. Whether and where you ride, and the risk, are your decision. Follow bans and local rules.<br>© 2026 Kaloyan Arsenov. 12 SledRadar is part of <a href="https://12apphub.com">12 App Hub</a>. All rights reserved.',change_spot:'Change spot',fresh_s:'new snow (48 h)',version:'Version',zoom_in:'Zoom in',zoom_out:'Zoom out',zoom_reset:'Whole radar',r_hint:'Spread two fingers or double-tap to zoom in. Drag to look around.',m_all:'All',m_rho:'Rhodopes',m_rila:'Rila',m_pirin:'Pirin',m_balkan:'Balkan',m_other:'Vitosha & Osogovo',m_abroad:'Abroad',m_aria:'Choose a mountain',of10:'of 10',gusts_kmh:'km/h gusts',nav_short:'Navigate',details:'Details',km:'km',sofia:'Sofia',north:'N',r_from_me:'Distances from you',r_from_sofia:'Distances from Sofia',r_update:'update',r_use_me:'use my location',best_day:'best day',koga_best:'Best on {0}: score {1}, {2} {3} of snow.',better_today:'better today',gusts:'Gusts',full_fc:'Full forecast for both spots',day_h:'Day',ava_open:'bulletin ›',ava_none:'no bulletin',ava_h:'Avalanche danger',ava_not:'not part of the score',full_show:'Full forecast for both spots',full_hide:'Hide the full forecast',nav_radar:'Radar',nav_koga:'When',nav_sravni:'Compare',nav_more:'More',nav_aria:'Main menu',toggle_radar:'Radar',toggle_map:'Map',koga_h:'When to ride?',sravni_h:'Compare',more_h:'More',t_routes:'Routes',t_routes_d:'record, GPX, share',t_alerts:'Alerts',t_alerts_d:'when it gets good',t_list:'Ranking',t_list_d:'all spots by score',t_cams:'Webcams',t_cams_d:'verified only',t_safety:'Safety',t_safety_p:'Check the avalanche bulletin before you go. Never ride alone. Carry an ABS backpack, transceiver, probe and shovel.',call112:'Emergency 112',callpss:'Rescue 1470',ava_bla:'Bulgarian Avalanche Association',ava_pss:'Mountain Rescue by range',set_filter:'Show',set_lang:'Language',lang_name:'English',cams_all_h:'All verified webcams',
  locale:'en-GB',lang_btn:'БГ',lang_aria:'Превключи на български',
  app:'12 SledRadar',desc:'Snow, wind, riding score, webcams and a map of snowmobile spots in Bulgaria and the Balkans.',
  reg_aria:'Region',reg_all:'All',reg_bg:'Bulgaria',reg_balk:'Balkans',
@@ -744,7 +747,26 @@ const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.pa
 
 /* ---------- език ---------- */
 let LANG=store.get('lang',null)||((navigator.language||'').toLowerCase().startsWith('bg')?'bg':'en');
-const t=(k,...a)=>{let s=(I18N[LANG][k]??I18N.bg[k]??k);if(typeof s==='string')a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
+const t=(k,...a)=>{if(typeof REGION!=='undefined'&&REGION&&REGIONS[REGION].imp&&UNIT_IMP[k])k=UNIT_IMP[k];let s=(I18N[LANG][k]??I18N.bg[k]??k);if(typeof s==='string')a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
+
+/* ---------- регион (Европа / САЩ / Канада) ---------- */
+const REGIONS={eu:{imp:false,sos:'112',center:[42.6977,23.3219],ck:'sofia'},us:{imp:true,sos:'911',center:[44.0,-89.5],ck:'c_us'},ca:{imp:false,sos:'911',center:[46.0,-79.5],ck:'c_ca'}};
+let REGION=store.get('region',null);
+if(!REGION&&store.get('onb',false)){REGION='eu';store.set('region','eu')} // досегашните потребители остават в Европа
+const RG=()=>REGIONS[REGION||'eu'];
+const spotRegion=s=>s.r||'eu';
+const IMP=()=>RG().imp;
+const UNIT_IMP={cm:'in',kmh:'mph',km:'mi',m:'ft',gusts_kmh:'gusts_mph',new48:'new48_in',fzl:'fzl_ft'};
+const uCm=v=>v==null||isNaN(v)?v:IMP()?v/2.54:v, uT=v=>v==null||isNaN(v)?v:IMP()?v*9/5+32:v, uKmh=v=>v==null||isNaN(v)?v:IMP()?v/1.609344:v, uKm=v=>v==null||isNaN(v)?v:IMP()?v/1.609344:v, uM=v=>v==null||isNaN(v)?v:IMP()?v*3.28084:v;
+// Грубо определяне на региона по координати (може да се смени ръчно).
+function regionFromPos(lat,lon){
+  if(lat>34&&lat<72&&lon>-25&&lon<45)return'eu';
+  if(lon<-50&&lon>-170&&lat>24&&lat<84){
+    if(lon<-141)return'us';
+    let b;if(lon<=-95)b=49;else if(lon<=-90)b=49;else if(lon<=-84.5)b=48.1;else if(lon<=-83.2)b=lat<45.9?99:46.3;
+    else if(lon<=-79)b=(lon>-79.8&&lat<43.2)?99:42.4;else if(lon<=-76)b=44.2;else if(lon<=-74.7)b=44.95;else if(lon<=-71.08)b=45.0;else if(lon<=-69.2)b=45.3+(lon+71.08);else if(lon<=-67.8)b=47.4;else if(lon<=-66.9)b=45.1;else b=43.3;
+    return lat>=b?'ca':'us'}
+  return null}
 const loc=(s,f)=>LANG==='en'?(f==='m'?(M_EN[s.m]||s.m):((SPOTS_EN[s.id]||{})[f]??s[f])):s[f];
 const srcT=x=>LANG==='en'?(SRC_EN[x]||x):x;
 const camT=x=>LANG==='en'?(CAM_EN[x]||x):x;
@@ -758,7 +780,13 @@ function applyStatic(){
   document.querySelectorAll('[data-i18n-aria]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.i18nAria)));
   document.querySelectorAll('[data-i18n-title]').forEach(e=>e.setAttribute('title',t(e.dataset.i18nTitle)));
   const sk=$('#skel');if(sk)sk.textContent=t('skel',SPOTS.length);
+  applyRegionUI();
 }
+function applyRegionUI(){const r=REGION||'eu',g=REGIONS[r];document.body.classList.toggle('rg-na',r!=='eu');
+  const rb=$('#regbtn');if(rb)rb.textContent=t('rg_short_'+r);const rn=$('#regname');if(rn)rn.textContent=t('rg_name_'+r);
+  const cs=$('#callsos');if(cs){cs.href='tel:'+g.sos;cs.textContent=t('call_sos',g.sos)}
+  document.querySelectorAll('.rg-eu,.rg-na-hide').forEach(e=>e.hidden=r!=='eu')}
+
 
 const r1=v=>v==null||isNaN(v)?'–':(Math.round(v*10)/10).toLocaleString(t('locale'));
 const r0=v=>v==null||isNaN(v)?'–':Math.round(v).toString();
@@ -822,7 +850,7 @@ async function load(){
   }
   render();checkAlerts(false);saveSettingsForSW();if(!load.done){load.done=true;window.scrollTo(0,0)}
 }
-function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>inMtn(s)&&(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
+function visible(){const r=$('#region').value,l=$('#legal').value;return SPOTS.filter(s=>spotRegion(s)===(REGION||'eu')&&(REGION&&REGION!=='eu'||inMtn(s))&&(r==='all'||s.c===r)&&(l==='all'||(l==='nono'&&s.st!=='no')||(l==='fav'&&favs.has(s.id))))}
 function scored(){return visible().filter(s=>DATA[s.id]).map(s=>{const h=DATA[s.id].hourly,i=idxNow(h);return{s,i,sc:score(h,i),ns:noonScores(h)}}).sort((a,b)=>b.sc.v-a.sc.v)}
 
 /* ---------- карта ---------- */
@@ -850,7 +878,7 @@ $('#locate').onclick=()=>{
   $('#locate').textContent=t('me_on');
   meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];myPos=[+ll[0].toFixed(4),+ll[1].toFixed(4)];store.set('mypos',myPos);
     if(!meMarker){meMarker=window.L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1b5fa8',fillOpacity:1}).addTo(map);map.setView(ll,14)}else{meMarker.setLatLng(ll)}
-    meMarker.bindTooltip(`${t('you')} · ${r0(p.coords.altitude)} ${t('m')} · ±${r0(p.coords.accuracy)} ${t('m')}`);
+    meMarker.bindTooltip(`${t('you')} · ${r0(uM(p.coords.altitude))} ${t('m')} · ±${r0(uM(p.coords.accuracy))} ${t('m')}`);
     if(rec.on&&!BGL)recPoint(p);
   },e=>{alertMsg(t('gps_err',e.message));$('#locate').textContent=t('me');meWatch=null},{enableHighAccuracy:true,maximumAge:5000});
 };
@@ -887,7 +915,7 @@ function render(){
   drawMarkers(list);
   $('#rows').innerHTML=list.map(({s,sc,ns})=>`<button class="row" data-id="${s.id}"><span class="score" style="background:${hex(sc.v)};color:${fg(sc.v)}">${r1(sc.v)}</span>
     <span><b>${favs.has(s.id)?'★ ':''}${esc(loc(s,'n'))}</b><small>${esc(loc(s,'m'))} · ${esc(sc.s.t)}</small><span class="days">${ns.slice(0,5).map(x=>`<span style="background:${hex(x.v)};color:${fg(x.v)}" title="${x.d}">${day(x.d)} ${r1(x.v)}</span>`).join('')}</span></span>
-    <span class="r">${r0(sc.s.depth)} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st)}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
+    <span class="r">${r0(uCm(sc.s.depth))} ${t('cm')}<br><span style="color:${ST[s.st][1]}">●</span> ${t('sh_'+s.st)}</span></button>`).join('')||`<p>${esc(t('no_spots'))}</p>`;
   if(sel)show(sel,false);else $('#detail').innerHTML=`<p class="mut">${esc(t('pick'))}</p>`;
   drawChips();renderRadar(list);renderKoga();renderSravni();renderMoreCams();
 }
@@ -898,17 +926,17 @@ function show(id,go=true){
   if(!d){$('#detail').innerHTML=`${pickHTML(id)}<h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(t('no_wx'))}</p>`;return}
   const h=d.hourly,dl=d.daily,i=idxNow(h),sc=score(h,i),sf=sc.s,ns=noonScores(h),best=[...ns].sort((a,b)=>b.v-a.v)[0],WC=t('wc'),TH=t('th');
   const rows=dl.time.map((x,k)=>({x,k})).filter(o=>o.x>=today()).map(({x,k})=>{const n=ns.find(o=>o.d===x);const dt=new Date(x+'T12:00');
-    return `<tr><td>${day(x)} ${dt.getDate()}.${dt.getMonth()+1}</td><td><span class="pill" style="background:${n?hex(n.v):'#888'};color:${n?fg(n.v):'#fff'}">${n?r1(n.v):'–'}</span></td><td>${esc(WC[dl.weather_code[k]]||'–')}</td><td>${r0(dl.temperature_2m_min[k])}°/${r0(dl.temperature_2m_max[k])}°</td><td>${r1(dl.snowfall_sum[k])} ${t('cm')}</td><td>${n?r0(n.s.depth):'–'} ${t('cm')}</td><td>${r0(dl.wind_gusts_10m_max[k])}</td><td>${r1((dl.sunshine_duration[k]||0)/3600)} ${t('hrs')}</td><td>${n?esc(n.s.t):'–'}</td></tr>`}).join('');
+    return `<tr><td>${day(x)} ${dt.getDate()}.${dt.getMonth()+1}</td><td><span class="pill" style="background:${n?hex(n.v):'#888'};color:${n?fg(n.v):'#fff'}">${n?r1(n.v):'–'}</span></td><td>${esc(WC[dl.weather_code[k]]||'–')}</td><td>${r0(uT(dl.temperature_2m_min[k]))}°/${r0(uT(dl.temperature_2m_max[k]))}°</td><td>${r1(uCm(dl.snowfall_sum[k]))} ${t('cm')}</td><td>${n?r0(n.s.depth):'–'} ${t('cm')}</td><td>${r0(dl.wind_gusts_10m_max[k])}</td><td>${r1((dl.sunshine_duration[k]||0)/3600)} ${t('hrs')}</td><td>${n?esc(n.s.t):'–'}</td></tr>`}).join('');
   const cams=(CAMS[id]||[]).map(c=>[LANG==='en'?c[1]:c[0],c[2]]);
   const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`,waze=`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
   const terr=loc(s,'terr'),acc=loc(s,'acc');
   $('#detail').innerHTML=`${pickHTML(id)}<div class="dhead"><h2>${esc(loc(s,'n'))}</h2><button class="star" id="favbtn" aria-label="${esc(t('fav_aria'))}" aria-pressed="${favs.has(id)}">${favs.has(id)?'★':'☆'}</button></div>
-    <p class="mut" style="margin:4px 0 0">${esc(loc(s,'m'))} · ${s.el} ${t('m')} · ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)} · <span class="pill" style="background:${ST[s.st][2]};color:${ST[s.st][3]}">${esc(t(ST[s.st][0]))}</span></p>
+    <p class="mut" style="margin:4px 0 0">${esc(loc(s,'m'))} · ${r0(uM(s.el))} ${t('m')} · ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)} · <span class="pill" style="background:${ST[s.st][2]};color:${ST[s.st][3]}">${esc(t(ST[s.st][0]))}</span></p>
     <div class="kpis">
       <div class="kpi"><span>${t('k_score')}</span><strong style="color:${col(sc.v)}">${r1(sc.v)}/10</strong><em>${best?esc(t('best',day(best.d)+' '+r1(best.v))):''}</em></div>
-      <div class="kpi"><span>${t('k_snow')}</span><strong>${r0(sf.depth)} ${t('cm')}</strong><em>${t('new48',r0(sf.fresh48))}</em></div>
-      <div class="kpi"><span>${t('k_temp')}</span><strong>${r1(h.temperature_2m[i])}°</strong><em>${t('fzl',r0(h.freezing_level_height[i]))}</em></div>
-      <div class="kpi"><span>${t('k_wind')}</span><strong>${r0(h.wind_speed_10m[i])}/${r0(h.wind_gusts_10m[i])}</strong><em>${t('kmh')}</em></div>
+      <div class="kpi"><span>${t('k_snow')}</span><strong>${r0(uCm(sf.depth))} ${t('cm')}</strong><em>${t('new48',r0(uCm(sf.fresh48)))}</em></div>
+      <div class="kpi"><span>${t('k_temp')}</span><strong>${r1(uT(h.temperature_2m[i]))}°</strong><em>${t('fzl',r0(uM(h.freezing_level_height[i])))}</em></div>
+      <div class="kpi"><span>${t('k_wind')}</span><strong>${r0(uKmh(h.wind_speed_10m[i]))}/${r0(uKmh(h.wind_gusts_10m[i]))}</strong><em>${t('kmh')}</em></div>
       <div class="kpi"><span>${t('k_wx')}</span><strong class="txt" style="font-size:20px">${esc(WC[h.weather_code[i]]||'–')}</strong><em>${t('cloud',r0(h.cloud_cover[i]))}</em></div>
     </div>
     <div class="surface"><b>${esc(sf.t)}</b><br>${esc(sf.d)}</div>
@@ -978,7 +1006,7 @@ function drawChart(h,now,dl){
       const wd=isT?t('today_s'):DAYS[dt.getDay()];
       o+=`<text x="${cx}" y="11" font-size="10" text-anchor="middle" font-weight="${isT?700:600}" fill="${isT?'var(--ice)':'var(--mut)'}">${isT?wd:wd+' '+dt.getDate()}</text>`;
       if(dk!=null){o+=`<text x="${cx}" y="29" font-size="${cw<34?13:16}" text-anchor="middle">${ICO(dl.weather_code[dk])}</text>`;
-        o+=`<text x="${cx}" y="43" font-size="9.5" text-anchor="middle" fill="var(--mut)"><tspan fill="#ff6a13" font-weight="700">${r0(dl.temperature_2m_max[dk])}°</tspan>${cw<34?'':'/'}${cw<34?'':r0(dl.temperature_2m_min[dk])+'°'}</text>`}});
+        o+=`<text x="${cx}" y="43" font-size="9.5" text-anchor="middle" fill="var(--mut)"><tspan fill="#ff6a13" font-weight="700">${r0(uT(dl.temperature_2m_max[dk]))}°</tspan>${cw<34?'':'/'}${cw<34?'':r0(dl.temperature_2m_min[dk])+'°'}</text>`}});
     // снежна покривка
     const dp=dep.map((v,k)=>[x(k),yd(v)]);
     o+=`<g class="ch-rise" style="transform-origin:0 ${top+ih}px"><path d="${smooth(dp)} L${x(n-1)},${top+ih} L${x(0)},${top+ih} Z" fill="url(#gSnow)"/><path d="${smooth(dp)}" fill="none" stroke="#7fb8ee" stroke-width="1.4"/></g>`;
@@ -995,13 +1023,13 @@ function drawChart(h,now,dl){
     o+=`<path d="${smooth(tp)}" fill="none" stroke="var(--card)" stroke-width="5.5" stroke-linecap="round" opacity=".9"/><path class="ch-draw" pathLength="1" d="${smooth(tp)}" fill="none" stroke="url(#gTemp)" stroke-width="2.8" stroke-linecap="round"/>`;
     // мин/макс на температурата в бъдещето
     let ki=now,ka=now;for(let k=now;k<n;k++){if(TT[k]!=null&&TT[k]<TT[ki])ki=k;if(TT[k]!=null&&TT[k]>TT[ka])ka=k}
-    [[ka,-8,'#ff6a13'],[ki,14,'#5b2fd6']].forEach(([k,dy,c])=>{if(TT[k]==null)return;o+=`<circle cx="${x(k)}" cy="${yt(TT[k])}" r="3" fill="${c}"/><text x="${Math.min(W-pr-10,Math.max(pl+10,x(k)))}" y="${yt(TT[k])+dy}" font-size="10" font-weight="700" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="3">${r0(TT[k])}°</text>`});
+    [[ka,-8,'#ff6a13'],[ki,14,'#5b2fd6']].forEach(([k,dy,c])=>{if(TT[k]==null)return;o+=`<circle cx="${x(k)}" cy="${yt(TT[k])}" r="3" fill="${c}"/><text x="${Math.min(W-pr-10,Math.max(pl+10,x(k)))}" y="${yt(TT[k])+dy}" font-size="10" font-weight="700" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="3">${r0(uT(TT[k]))}°</text>`});
     // лента за вятъра (пориви)
     for(let k=0;k<n;k+=3){const g=Math.max(...G.slice(k,k+3).map(v=>v||0));o+=`<rect x="${x(k).toFixed(1)}" y="${H-pb+6}" width="${(x(Math.min(n-1,k+3))-x(k)+.5).toFixed(1)}" height="6" fill="${gCol(g)}" opacity=".85"/>`}
     o+=`<text x="${pl-4}" y="${H-pb+12}" font-size="9" text-anchor="end" fill="var(--mut)">💨</text>`;
     // оси: см вляво, ° вдясно
     [0,.5,1].forEach(f=>{if(f)o+=`<text x="${pl-4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--ice)" text-anchor="end">${r0(dmax*f)}</text>`;
-      const tv=tmin+(tmax-tmin)*f;o+=`<text x="${W-pr+4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--mut)">${r0(tv)}°</text>`});
+      const tv=tmin+(tmax-tmin)*f;o+=`<text x="${W-pr+4}" y="${top+ih-f*ih+4}" font-size="9.5" fill="var(--mut)">${r0(uT(tv))}°</text>`});
     o+=`<text x="${pl-4}" y="${top-6}" font-size="9" text-anchor="end" fill="var(--ice)">${t('cm')}</text>`;
     // сега
     o+=`<line x1="${x(now)}" x2="${x(now)}" y1="${top}" y2="${top+ih}" stroke="var(--ink)" stroke-width="1.5"/><rect x="${x(now)-17}" y="${top+ih-15}" width="34" height="14" rx="7" fill="var(--ink)"/><text x="${x(now)}" y="${top+ih-5}" font-size="9" font-weight="700" text-anchor="middle" fill="var(--card)">${t('now_s')}</text>`;
@@ -1016,7 +1044,7 @@ function drawChart(h,now,dl){
     const ct=svg.querySelector('#chct'),cd=svg.querySelector('#chcd');
     if(TT[k]!=null){ct.setAttribute('cx',X);ct.setAttribute('cy',geo.yt(TT[k]))}cd.setAttribute('cx',X);cd.setAttribute('cy',geo.yd(dep[k]));
     const dt=new Date(h.time[k]),wc=h.weather_code?h.weather_code[k]:null,sf=h.snowfall[k]||0;
-    tip.innerHTML=`<b>${DAYS[dt.getDay()]} ${dt.getDate()}.${dt.getMonth()+1}, ${h.time[k].slice(11,16)}</b> ${ICO(wc)}<br>🌡️ ${r0(TT[k])}° · ❄️ ${r0(dep[k])} ${t('cm')}${sf>0.05?` · +${r1(sf)} ${t('cm')}/${t('hrs')}`:''}<br>💨 ${r0(G[k]||0)} ${t('kmh')}${wc!=null&&WC[wc]?' · '+esc(WC[wc]):''}`;
+    tip.innerHTML=`<b>${DAYS[dt.getDay()]} ${dt.getDate()}.${dt.getMonth()+1}, ${h.time[k].slice(11,16)}</b> ${ICO(wc)}<br>🌡️ ${r0(uT(TT[k]))}° · ❄️ ${r0(uCm(dep[k]))} ${t('cm')}${sf>0.05?` · +${r1(uCm(sf))} ${t('cm')}/${t('hrs')}`:''}<br>💨 ${r0(uKmh(G[k]||0))} ${t('kmh')}${wc!=null&&WC[wc]?' · '+esc(WC[wc]):''}`;
     tip.classList.add('on');const tw=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(geo.W-tw-4,X-tw/2))+'px';
   };
   const hide=()=>{tip.classList.remove('on');const c=svg.querySelector('#chcur');if(c)c.style.display='none'};
@@ -1063,15 +1091,15 @@ const fmtDur=s=>{if(s==null)return'–';const h=Math.floor(s/3600),m=Math.floor(
 function profSVG(pr){if(pr.length<2)return'';const W=320,H=90,x0=pr[0][0],x1=pr[pr.length-1][0]||1,es=pr.map(p=>p[1]),lo=Math.min(...es),hi=Math.max(...es),rg=Math.max(hi-lo,20);
   const step=Math.max(1,Math.floor(pr.length/300)),pp=pr.filter((p,i)=>i%step===0||i===pr.length-1).map(p=>[((p[0]-x0)/(x1-x0||1))*W,H-6-((p[1]-lo)/rg)*(H-18)]);
   const d='M'+pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(t('st_prof'))}" style="display:block;margin-top:6px"><path d="${d}L${W},${H}L0,${H}Z" fill="#8ccdf5" opacity=".55"/><path d="${d}" fill="none" stroke="#081a2e" stroke-width="2"/><text x="4" y="12" font-size="11" fill="#3b5168">${hi} ${t('m')}</text><text x="4" y="${H-8}" font-size="11" fill="#3b5168">${lo} ${t('m')}</text></svg>`}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(t('st_prof'))}" style="display:block;margin-top:6px"><path d="${d}L${W},${H}L0,${H}Z" fill="#8ccdf5" opacity=".55"/><path d="${d}" fill="none" stroke="#081a2e" stroke-width="2"/><text x="4" y="12" font-size="11" fill="#3b5168">${r0(uM(hi))} ${t('m')}</text><text x="4" y="${H-8}" font-size="11" fill="#3b5168">${r0(uM(lo))} ${t('m')}</text></svg>`}
 function statsHTML(r){const st=routeStats(r.pts),c=(k,v)=>`<div class="stc"><span>${esc(t(k))}</span><b>${v}</b></div>`;
-  return `<div class="stgrid">${c('st_dist',r1(st.d/1000)+' '+t('km'))}${c('st_time',fmtDur(st.dur))}${c('st_move',fmtDur(st.move))}${c('st_vmax',st.vmax?r0(st.vmax)+' '+t('kmh'):'–')}${c('st_vavg',st.vavg?r0(st.vavg)+' '+t('kmh'):'–')}${c('st_up',r0(st.up)+' '+t('m'))}${c('st_down',r0(st.down)+' '+t('m'))}${c('st_emax',st.emax!=null?r0(st.emax)+' '+t('m'):'–')}</div>${profSVG(st.prof)}${st.dur==null?`<p class="mut" style="font-size:12px;margin:6px 0 0">${esc(t('st_note'))}</p>`:''}`}
+  return `<div class="stgrid">${c('st_dist',r1(uKm(st.d/1000))+' '+t('km'))}${c('st_time',fmtDur(st.dur))}${c('st_move',fmtDur(st.move))}${c('st_vmax',st.vmax?r0(uKmh(st.vmax))+' '+t('kmh'):'–')}${c('st_vavg',st.vavg?r0(uKmh(st.vavg))+' '+t('kmh'):'–')}${c('st_up',r0(uM(st.up))+' '+t('m'))}${c('st_down',r0(uM(st.down))+' '+t('m'))}${c('st_emax',st.emax!=null?r0(uM(st.emax))+' '+t('m'):'–')}</div>${profSVG(st.prof)}${st.dur==null?`<p class="mut" style="font-size:12px;margin:6px 0 0">${esc(t('st_note'))}</p>`:''}`}
 let liveT=null;
 function recLive(){const el=$('#reclive');if(!el)return;if(!rec.on){el.style.display='none';clearInterval(liveT);liveT=null;return}
   el.style.display='block';const st=routeStats(rec.pts),p=rec.pts,last=p[p.length-1];let vnow=null;
   if(p.length>2&&last[3]){let k=p.length-1;while(k>0&&last[3]-p[k-1][3]<15)k--;const dt=last[3]-p[k][3];if(dt>0){let dd=0;for(let i=k+1;i<p.length;i++)dd+=hav(p[i-1],p[i]);vnow=dd/dt*3.6}}
   const since=p.length&&p[0][3]?Math.round(Date.now()/1000)-p[0][3]:0;
-  el.innerHTML=`<div class="stgrid live"><div class="stc"><span>${esc(t('st_dist'))}</span><b>${r1(st.d/1000)} ${t('km')}</b></div><div class="stc"><span>${esc(t('st_time'))}</span><b>${fmtDur(since)}</b></div><div class="stc"><span>${esc(t('st_now'))}</span><b>${vnow!=null?r0(vnow):'–'} ${t('kmh')}</b></div><div class="stc"><span>${esc(t('st_up'))}</span><b>${r0(st.up)} ${t('m')}</b></div></div>`;
+  el.innerHTML=`<div class="stgrid live"><div class="stc"><span>${esc(t('st_dist'))}</span><b>${r1(uKm(st.d/1000))} ${t('km')}</b></div><div class="stc"><span>${esc(t('st_time'))}</span><b>${fmtDur(since)}</b></div><div class="stc"><span>${esc(t('st_now'))}</span><b>${vnow!=null?r0(uKmh(vnow)):'–'} ${t('kmh')}</b></div><div class="stc"><span>${esc(t('st_up'))}</span><b>${r0(st.up)} ${t('m')}</b></div></div>`;
   if(!liveT)liveT=setInterval(recLive,15000)}
 function listRoutes(){
   $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(rName(r))}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(routeLen(r.pts)),r.pts.length,r.date||''))}</span></span>
@@ -1151,7 +1179,23 @@ function setLang(l){
   if(Object.keys(DATA).length){render();checkAlerts(false)}
   saveSettingsForSW();
 }
-$('#langbtn').onclick=$('#langbtn2').onclick=()=>setLang(LANG==='bg'?'en':'bg');
+$('#langbtn').onclick=$('#langbtn2').onclick=()=>{store.set('lang_set',true);setLang(LANG==='bg'?'en':'bg')};
+/* ---------- избор на регион ---------- */
+function setRegion(r){REGION=r;store.set('region',r);radarSel=null;RZ=1;RPX=0;RPY=0;drawMarkers.fit=true;applyStatic();if(Object.keys(DATA).length){render();checkAlerts(false)}saveSettingsForSW()}
+function regionPicker(first){return new Promise(res=>{const o=document.createElement('div');o.id='onb';o.className='rgp';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');const box=document.createElement('div');box.id='rgp';o.appendChild(box);document.body.appendChild(o);
+  const close=r=>{if(r){if(r!=='eu'&&LANG!=='en'&&!store.get('lang_set',false))setLang('en');setRegion(r)}o.remove();res(r)};
+  const draw=(msg)=>{const cur=REGION;box.innerHTML=`<div class="otop"><img src="icon-192.png" alt=""><button id="rgl">${LANG==='bg'?'EN':'BG'}</button></div><div class="ob"><h2>${esc(t('rg_h'))}</h2><p>${esc(t('rg_p'))}</p>
+    <div class="rgbtns"><button class="rgme" id="rgme">${esc(t('rg_me'))}</button>${['eu','us','ca'].map(r=>`<button data-rg="${r}" class="${cur===r?'on':''}">${esc(t('rg_'+r))}</button>`).join('')}${first?'':`<button data-rg="" class="o2">✕</button>`}</div><p class="rgmsg" aria-live="polite">${esc(msg||'')}</p></div>`;
+    $('#rgl').onclick=()=>{store.set('lang_set',true);setLang(LANG==='bg'?'en':'bg');draw()};
+    box.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{haptic();close(b.dataset.rg||null)});
+    $('#rgme').onclick=()=>{haptic();if(!navigator.geolocation){draw(t('rg_unknown'));return}draw(t('rg_finding'));
+      navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(4),lo=+p.coords.longitude.toFixed(4);myPos=[la,lo];store.set('mypos',myPos);const r=regionFromPos(la,lo);
+        if(!r){draw(t('rg_unknown'));return}
+        if(r==='eu'&&!store.get('lang_set',false)){const nl=(navigator.language||'').toLowerCase().slice(0,2);if(I18N[nl]&&nl!==LANG)setLang(nl)}
+        close(r)},()=>draw(t('rg_unknown')),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})}};
+  draw()})}
+$('#regbtn').onclick=$('#regbtn2').onclick=()=>regionPicker(false);
+
 
 /* ---------- навигация между изгледи ---------- */
 function route(){let v=(location.hash||'#radar').slice(1);document.body.dataset.v=v;if(v==='cams'){v='more';setTimeout(()=>{const c=$('#cams-box');c&&c.scrollIntoView({behavior:'smooth'})},60)}const ok=['radar','map','koga','sravni','more','list','routes','alerts'].includes(v)?v:'radar';const navv=['list','routes','alerts'].includes(ok)?'more':ok;
@@ -1175,7 +1219,7 @@ const RAD=Math.PI/180;
 function distKm(a,b,c,d){const x=Math.sin((c-a)*RAD/2)**2+Math.cos(a*RAD)*Math.cos(c*RAD)*Math.sin((d-b)*RAD/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function bearing(a,b,c,d){const y=Math.sin((d-b)*RAD)*Math.cos(c*RAD),x=Math.cos(a*RAD)*Math.sin(c*RAD)-Math.sin(a*RAD)*Math.cos(c*RAD)*Math.cos((d-b)*RAD);return Math.atan2(y,x)}
 let myPos=store.get('mypos',null);
-function radarCenter(){return myPos?{lat:myPos[0],lon:myPos[1],me:true}:{lat:42.6977,lon:23.3219,me:false}}
+function radarCenter(){if(myPos&&regionFromPos(myPos[0],myPos[1])===(REGION||'eu'))return{lat:myPos[0],lon:myPos[1],me:true};const c=RG().center;return{lat:c[0],lon:c[1],me:false}}
 
 /* --- карта на място (за радара) --- */
 function spotCard(id,more=true){
@@ -1184,8 +1228,8 @@ function spotCard(id,more=true){
   const h=d.hourly,i=idxNow(h),sc=score(h,i),WC=t('wc');
   const gmaps=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`,waze=`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
   return `<div class="scard"><div class="scard-top"><span class="sring" style="background:${hex(sc.v)};color:${fg(sc.v)}"><b>${r1(sc.v)}</b><small>${t('of10')}</small></span>
-    <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${s.el} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st))}</span></p></div></div>
-    <div class="sstats"><span><b>${r0(sc.s.depth)} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#1f7fd1">+${r0(sc.s.fresh48)} ${t('cm')}</b>${t('fresh_s')}</span><span><b style="color:#5b3fd6">${r0(h.temperature_2m[i])}°</b>${t('now_s')}</span><span><b>${r0(h.wind_gusts_10m[i])}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
+    <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${r0(uM(s.el))} ${t('m')} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st))}</span></p></div></div>
+    <div class="sstats"><span><b>${r0(uCm(sc.s.depth))} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#1f7fd1">+${r0(uCm(sc.s.fresh48))} ${t('cm')}</b>${t('fresh_s')}</span><span><b style="color:#5b3fd6">${r0(uT(h.temperature_2m[i]))}°</b>${t('now_s')}</span><span><b>${r0(uKmh(h.wind_gusts_10m[i]))}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
     <div class="sacts"><button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button>${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}</div>
     <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>`;
 }
@@ -1210,14 +1254,14 @@ function renderRadar(list){
   const best=list.find(x=>x.s.st!=='no');
   BZ=RZ;BX=RPX;BY=RPY;const cx=50-BX*BZ,cy=50-BY*BZ;
   const ring=[1/12,1/6,1/3,2/3,1].map(f=>{const d=Math.max(1,Math.round(R*f*f));const w=f*94*BZ;
-    return `<span class="rring${f<1/3?' fine':''}" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span><span class="rkm${f<1/3?' fine':''}" style="left:${cx+1}%;top:${cy-f*47*BZ}%">${d} ${t('km')}</span>`}).join('');
+    return `<span class="rring${f<1/3?' fine':''}" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span><span class="rkm${f<1/3?' fine':''}" style="left:${cx+1}%;top:${cy-f*47*BZ}%">${r0(uKm(d))} ${t('km')}</span>`}).join('');
   const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x=50+(r*Math.sin(p.br)-BX)*BZ,y=50+(-r*Math.cos(p.br)-BY)*BZ;if(Math.hypot(x-50,y-50)>90)return'';const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
     const lab=`<span class="rlab${x>55?' left':''}${(on||isBest)?' keep':''}" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`;
-    return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(p.dk)} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
-  box.innerHTML=`<div class="rdisc"><div id="rworld" class="rworld">${ring}<span class="rx" style="top:${cy}%"></span><span class="ry" style="left:${cx}%"></span><span class="rme" style="left:${cx}%;top:${cy}%" title="${esc(c.me?t('you'):t('sofia'))}"></span>${dots}</div><div class="rsweep"></div></div><div class="rN">${t('north')}</div><div class="rzoom"><button class="rzb" data-rz="in" aria-label="${esc(t('zoom_in'))}">+</button><button class="rzb" data-rz="out" aria-label="${esc(t('zoom_out'))}">−</button><button class="rzb" id="rzreset" data-rz="reset" aria-label="${esc(t('zoom_reset'))}">⟲</button></div>`;
+    return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(uKm(p.dk))} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
+  box.innerHTML=`<div class="rdisc"><div id="rworld" class="rworld">${ring}<span class="rx" style="top:${cy}%"></span><span class="ry" style="left:${cx}%"></span><span class="rme" style="left:${cx}%;top:${cy}%" title="${esc(c.me?t('you'):t(RG().ck))}"></span>${dots}</div><div class="rsweep"></div></div><div class="rN">${t('north')}</div><div class="rzoom"><button class="rzb" data-rz="in" aria-label="${esc(t('zoom_in'))}">+</button><button class="rzb" data-rz="out" aria-label="${esc(t('zoom_out'))}">−</button><button class="rzb" id="rzreset" data-rz="reset" aria-label="${esc(t('zoom_reset'))}">⟲</button></div>`;
   applyRT();
-  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_sofia'))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button><br><span class="rhint">${esc(t('r_hint'))}</span>`;
-  $('#radar-card').innerHTML=radarSel?spotCard(radarSel):`<p class="mut">${esc(t('no_spots'))}</p>`;
+  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_c',t(RG().ck)))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button><br><span class="rhint">${esc(t('r_hint'))}</span>`;
+  $('#radar-card').innerHTML=radarSel?spotCard(radarSel):`<p class="${SPOTS.some(x=>spotRegion(x)===(REGION||'eu'))?'mut':'rgsoon'}">${esc(SPOTS.some(x=>spotRegion(x)===(REGION||'eu'))?t('no_spots'):t('rg_soon'))}</p>`;
 }
 // Мащабиране около точка от екрана (px,py), като точката под пръстите остава под пръстите.
 function zoomAt(nz,px,py){const box=$('#radarbox');const r=box.getBoundingClientRect();const mx=(px-r.left)/r.width*100-50,my=(py-r.top)/r.height*100-50;
@@ -1259,11 +1303,11 @@ function renderKoga(){
   if(!s||!d){el.innerHTML=spotSelect('kogapick',kogaId)+`<p class="mut">${esc(t('no_wx'))}</p>`;return}
   const h=d.hourly,dl=d.daily,ns=noonScores(h),WC=t('wc');const best=[...ns].sort((a,b)=>b.v-a.v)[0];
   const rows=ns.map(n=>{const k=dl.time.indexOf(n.d);const isT=n.d===today(),isB=best&&n.d===best.d;
-    const txt=k>=0?`${WC[dl.weather_code[k]]||''}, ${r0(dl.temperature_2m_min[k])}°/${r0(dl.temperature_2m_max[k])}°${dl.snowfall_sum[k]>=1?' · +'+r0(dl.snowfall_sum[k])+' '+t('cm'):''}`:'';
+    const txt=k>=0?`${WC[dl.weather_code[k]]||''}, ${r0(uT(dl.temperature_2m_min[k]))}°/${r0(uT(dl.temperature_2m_max[k]))}°${dl.snowfall_sum[k]>=1?' · +'+r0(uCm(dl.snowfall_sum[k]))+' '+t('cm'):''}`:'';
     const lbl=isT?t('today_s'):`${day(n.d)} ${new Date(n.d+'T12:00').getDate()}`;
-    if(isB)return `<div class="kband best"><div class="kb-row"><span class="kd">${esc(lbl)}</span><span class="kt">${esc(t('best_day'))}</span><span class="ks big">${r1(n.v)}</span></div><div class="kb-sub">${r0(n.s.depth)} ${t('cm')} ${t('k_snow').toLowerCase()} · ${esc(txt)}</div></div>`;
+    if(isB)return `<div class="kband best"><div class="kb-row"><span class="kd">${esc(lbl)}</span><span class="kt">${esc(t('best_day'))}</span><span class="ks big">${r1(n.v)}</span></div><div class="kb-sub">${r0(uCm(n.s.depth))} ${t('cm')} ${t('k_snow').toLowerCase()} · ${esc(txt)}</div></div>`;
     return `<div class="kband" style="background:${n.v>=6.5?'#ffd23f':n.v>=4.5?'rgba(255,255,255,.75)':'rgba(255,255,255,.5)'}"><span class="kd">${esc(lbl)}</span><span class="kt">${esc(txt)}</span><span class="ks">${r1(n.v)}</span></div>`}).join('');
-  el.innerHTML=`${spotSelect('kogapick',kogaId)}<p class="kintro">${best?esc(t('koga_best',day(best.d),r1(best.v),r0(best.s.depth))):''}</p><div class="kbands">${rows}</div>`;
+  el.innerHTML=`${spotSelect('kogapick',kogaId)}<p class="kintro">${best?esc(t('koga_best',day(best.d),r1(best.v),r0(uCm(best.s.depth)),t('cm'))):''}</p><div class="kbands">${rows}</div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='kogapick'){kogaId=e.target.value;renderKoga()}
   if(e.target.id==='cmpA'){cmpA=e.target.value;renderSravni()}if(e.target.id==='cmpB'){cmpB=e.target.value;renderSravni()}});
@@ -1279,15 +1323,15 @@ function renderSravni(){
   const A=one(cmpA),B=one(cmpB);
   if(!A||!B){el.innerHTML=`<p class="mut">${esc(t('no_wx'))}</p>`;return}
   const win=A.sc.v>=B.sc.v?'A':'B';
-  const card=(X,k)=>`<div class="ccard${win===k?' win':''}">${win===k?`<span class="cwin">${esc(t('better_today'))}</span>`:'<span class="cwin ghost"></span>'}<b class="cnum">${r1(X.sc.v)}</b><div class="cname">${esc(loc(X.s,'n'))}</div><div class="cmeta">${esc(loc(X.s,'m'))} · ${X.s.el} ${t('m')}</div><label class="chg"><span>${esc(t('change_spot'))} ▾</span>${spotSelect('cmp'+k,X.s.id)}</label></div>`;
+  const card=(X,k)=>`<div class="ccard${win===k?' win':''}">${win===k?`<span class="cwin">${esc(t('better_today'))}</span>`:'<span class="cwin ghost"></span>'}<b class="cnum">${r1(X.sc.v)}</b><div class="cname">${esc(loc(X.s,'n'))}</div><div class="cmeta">${esc(loc(X.s,'m'))} · ${r0(uM(X.s.el))} ${t('m')}</div><label class="chg"><span>${esc(t('change_spot'))} ▾</span>${spotSelect('cmp'+k,X.s.id)}</label></div>`;
   const bar=(lab,a,b,ta,tb,lowBetter)=>{const m=Math.max(a,b)||1;const wa=Math.round(a/m*100),wb=Math.round(b/m*100);
     return `<div class="crow"><div class="cvals"><span>${ta}</span><span class="clab">${esc(lab)}</span><span class="cb">${tb}</span></div><div class="cbars"><div class="ca"><i style="width:${wa}%"></i></div><div class="cbb"><i style="width:${wb}%"></i></div></div></div>`};
   const gA=A.h.wind_gusts_10m[A.i]||0,gB=B.h.wind_gusts_10m[B.i]||0;
   let full='';
   if(cmpFull){const dsA=A.ns,dsB=B.ns;full=`<div class="box"><h3>${esc(t('full_fc'))}</h3><div class="scroll"><table><thead><tr><th>${esc(t('day_h'))}</th><th>${esc(loc(A.s,'n').split(' – ')[0])}</th><th>${esc(loc(B.s,'n').split(' – ')[0])}</th></tr></thead><tbody>${dsA.map((n,k)=>{const m=dsB.find(x=>x.d===n.d);
-      return `<tr><td>${n.d===today()?esc(t('today_s')):day(n.d)+' '+new Date(n.d+'T12:00').getDate()}</td><td><span class="pill" style="background:${hex(n.v)};color:${fg(n.v)}">${r1(n.v)}</span> ${r0(n.s.depth)} ${t('cm')}</td><td>${m?`<span class="pill" style="background:${hex(m.v)};color:${fg(m.v)}">${r1(m.v)}</span> ${r0(m.s.depth)} ${t('cm')}`:'–'}</td></tr>`}).join('')}</tbody></table></div></div>`}
+      return `<tr><td>${n.d===today()?esc(t('today_s')):day(n.d)+' '+new Date(n.d+'T12:00').getDate()}</td><td><span class="pill" style="background:${hex(n.v)};color:${fg(n.v)}">${r1(n.v)}</span> ${r0(uCm(n.s.depth))} ${t('cm')}</td><td>${m?`<span class="pill" style="background:${hex(m.v)};color:${fg(m.v)}">${r1(m.v)}</span> ${r0(uCm(m.s.depth))} ${t('cm')}`:'–'}</td></tr>`}).join('')}</tbody></table></div></div>`}
   el.innerHTML=`<div class="ccards">${card(A,'A')}<span class="cvs">VS</span>${card(B,'B')}</div>
-    <div class="cbox">${bar(t('k_snow'),A.sc.s.depth,B.sc.s.depth,r0(A.sc.s.depth)+' '+t('cm'),r0(B.sc.s.depth)+' '+t('cm'))}
+    <div class="cbox">${bar(t('k_snow'),A.sc.s.depth,B.sc.s.depth,r0(uCm(A.sc.s.depth))+' '+t('cm'),r0(uCm(B.sc.s.depth))+' '+t('cm'))}
     ${bar(t('why_surf'),A.sc.parts.surf,B.sc.parts.surf,esc(A.sc.s.t),esc(B.sc.s.t))}
     ${bar(t('gusts'),gA,gB,r0(gA)+' '+t('kmh'),r0(gB)+' '+t('kmh'))}
     <div class="cvals cbest"><span>${A.b?day(A.b.d)+' · '+r1(A.b.v):'–'}</span><span class="clab">${esc(t('best_day'))}</span><span class="cb">${B.b?day(B.b.d)+' · '+r1(B.b.v):'–'}</span></div>
@@ -1327,8 +1371,8 @@ function onboarding(){if(store.get('onb',false))return;let i=0;const o=document.
     $('#onbs').onclick=()=>{if(i===0)return done();i++;i>2?done():draw()};
     $('#onbn').onclick=async()=>{haptic();if(i===1)await askLoc();if(i===2){await askNotif();return done()}i++;draw()}};
   draw()}
-onboarding();
-window.SR={rec,recLive,show,scored,get DATA(){return DATA}}; // за автоматичните проверки на екраните
+(async()=>{if(!REGION)await regionPicker(true);onboarding()})();
+window.SR={rec,recLive,show,scored,get DATA(){return DATA},get REGION(){return REGION},get LANG(){return LANG},setRegion,regionFromPos}; // за автоматичните проверки на екраните
 // „Изпрати къде съм“: координати + линк към карта през менюто за споделяне. Без обхват: Viber/WhatsApp пазят съобщението, ние пазим точката.
 function sosShowPend(){const pd=store.get('sospend',null),el=$('#sospend');if(!el)return;if(!pd){el.hidden=true;return}
   el.hidden=false;el.innerHTML=`${esc(t('sos_pend',new Date(pd.ts).toLocaleTimeString(LANG==='en'?'en-GB':'bg-BG',{hour:'2-digit',minute:'2-digit'})))}<button id="sosagain">${esc(t('sos_again'))}</button>`;

@@ -7,7 +7,7 @@ const root = join(here, '..');
 const www = join(here, 'www');
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www);
-for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'LICENSE', 'privacy.html', 'support.html', 'tracks']) {
+for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'LICENSE', 'privacy.html', 'support.html', 'tracks', 'lib']) {
   const src = join(root, f);
   if (existsSync(src)) cpSync(src, join(www, f), { recursive: true });
 }

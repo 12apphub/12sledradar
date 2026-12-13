@@ -1,5 +1,8 @@
 // 12 SledRadar – service worker: офлайн обвивка + фонова проверка за сняг (Android Chrome, periodic sync).
-const SHELL='sr-shell-v30';
+const SHELL='sr-shell-v31';
+const TILES='sr-tiles-v1',TILE_HOSTS=/(^|\.)(tile\.opentopomap\.org|basemaps\.cartocdn\.com|server\.arcgisonline\.com)$/,TILE_MAX=3000;
+let tileN=0;
+async function trimTiles(){const c=await caches.open(TILES);const ks=await c.keys();for(let i=0;i<ks.length-TILE_MAX;i++)await c.delete(ks[i])}
 const FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','favicon-32.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
@@ -8,6 +11,8 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 // Собствените файлове: първо мрежата, при липса – кеша. Чуждите (карти, времето) минават директно.
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
+  // Плочките на картата, които човек е разглеждал, се пазят, за да работят без интернет (най-много TILE_MAX).
+  if(e.request.method==='GET'&&TILE_HOSTS.test(u.hostname)){e.respondWith(caches.open(TILES).then(c=>c.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok||r.type==='opaque'){c.put(e.request,r.clone());if(++tileN%200===0)trimTiles()}return r}))));return}
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{const cp=r.clone();caches.open(SHELL).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))));
 });

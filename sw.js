@@ -25,7 +25,7 @@ async function snowCheck(){
   const res=await fetch('https://api.open-meteo.com/v1/forecast?'+q);if(!res.ok)return;
   let js=await res.json();if(!Array.isArray(js))js=[js];
   const hits=[];
-  const txt=lang==='en'?(n=>n+' cm of new snow within 3 days'):(n=>n+' см нов сняг до 3 дни');
+  const txt=lang==='bg'?(n=>n+' см нов сняг до 3 дни'):(n=>n+' cm of new snow within 3 days');
   js.forEach((d,k)=>{const snow=(d.daily.snowfall_sum||[]).reduce((s,v)=>s+(v||0),0);if(snow>=A.snow)hits.push(spots[k].n.split(' – ')[0]+': '+txt(Math.round(snow)))});
   if(hits.length)await self.registration.showNotification(app||'12 SledRadar',{body:hits.slice(0,4).join('\n'),icon:'icon-192.png',tag:'snow'});
 }

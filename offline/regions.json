@@ -145,6 +145,110 @@
    ]
   },
   {
+   "id": "us-ut",
+   "r": "us",
+   "c": "UT",
+   "en": "Utah (north: Logan Canyon, Monte Cristo)",
+   "bg": "Юта (север: Логан Каньон, Монте Кристо)",
+   "bbox": [
+    -112.2,
+    41.1,
+    -110.9,
+    42.3
+   ]
+  },
+  {
+   "id": "us-ak",
+   "r": "us",
+   "c": "AK",
+   "en": "Alaska (Hatcher Pass, Mat-Su)",
+   "bg": "Аляска (Хачър Пас, Мат-Су)",
+   "bbox": [
+    -150.2,
+    61.3,
+    -148.6,
+    62.2
+   ]
+  },
+  {
+   "id": "us-wa",
+   "r": "us",
+   "c": "WA",
+   "en": "Washington (Stevens Pass, Lake Wenatchee)",
+   "bg": "Вашингтон (Стивънс Пас, езеро Уеначи)",
+   "bbox": [
+    -121.4,
+    47.4,
+    -120.3,
+    48.2
+   ]
+  },
+  {
+   "id": "us-or",
+   "r": "us",
+   "c": "OR",
+   "en": "Oregon (Bend, Cascade Lakes)",
+   "bg": "Орегон (Бенд, Каскадните езера)",
+   "bbox": [
+    -122.1,
+    43.6,
+    -121.1,
+    44.3
+   ]
+  },
+  {
+   "id": "us-ca",
+   "r": "us",
+   "c": "CA",
+   "en": "California (Lake Tahoe, Truckee)",
+   "bg": "Калифорния (езеро Тахо, Тръки)",
+   "bbox": [
+    -120.8,
+    38.8,
+    -119.8,
+    39.8
+   ]
+  },
+  {
+   "id": "us-sd",
+   "r": "us",
+   "c": "SD",
+   "en": "South Dakota (Black Hills)",
+   "bg": "Южна Дакота (Блек Хилс)",
+   "bbox": [
+    -104.06,
+    43.5,
+    -103.2,
+    44.7
+   ]
+  },
+  {
+   "id": "us-nd",
+   "r": "us",
+   "c": "ND",
+   "en": "North Dakota (Turtle Mountains)",
+   "bg": "Северна Дакота (Търтъл Маунтинс)",
+   "bbox": [
+    -100.9,
+    48.6,
+    -99.5,
+    49.0
+   ]
+  },
+  {
+   "id": "us-pa",
+   "r": "us",
+   "c": "PA",
+   "en": "Pennsylvania (Allegheny National Forest)",
+   "bg": "Пенсилвания (Алегени)",
+   "bbox": [
+    -79.6,
+    41.3,
+    -78.4,
+    42.0
+   ]
+  },
+  {
    "id": "ca-bc",
    "r": "ca",
    "c": "BC",
@@ -194,6 +298,71 @@
     44.99,
     -64.0,
     50.5
+   ]
+  },
+  {
+   "id": "ca-sk",
+   "r": "ca",
+   "c": "SK",
+   "en": "Saskatchewan (Hudson Bay, Pasquia Hills)",
+   "bg": "Саскачеван (Хъдсън Бей)",
+   "bbox": [
+    -103.4,
+    52.3,
+    -101.7,
+    53.4
+   ]
+  },
+  {
+   "id": "ca-mb",
+   "r": "ca",
+   "c": "MB",
+   "en": "Manitoba (Duck Mountain, Swan River)",
+   "bg": "Манитоба (Дък Маунтин)",
+   "bbox": [
+    -101.5,
+    51.0,
+    -100.2,
+    52.3
+   ]
+  },
+  {
+   "id": "ca-ns",
+   "r": "ca",
+   "c": "NS",
+   "en": "Nova Scotia (Cape Breton)",
+   "bg": "Нова Скотия (Кейп Бретон)",
+   "bbox": [
+    -61.6,
+    45.9,
+    -59.7,
+    47.05
+   ]
+  },
+  {
+   "id": "ca-nl",
+   "r": "ca",
+   "c": "NL",
+   "en": "Newfoundland (Corner Brook, Long Range Mts)",
+   "bg": "Нюфаундленд (Корнър Брук)",
+   "bbox": [
+    -58.6,
+    48.4,
+    -56.8,
+    50.0
+   ]
+  },
+  {
+   "id": "ca-yt",
+   "r": "ca",
+   "c": "YT",
+   "en": "Yukon (Whitehorse)",
+   "bg": "Юкон (Уайтхорс)",
+   "bbox": [
+    -135.8,
+    60.3,
+    -134.3,
+    61.2
    ]
   },
   {

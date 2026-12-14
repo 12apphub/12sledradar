@@ -64,6 +64,9 @@ jobs:
               s.write('| region | MB |\n|---|---|\n')
               for r in out: s.write(f"| {r['id']} | {r['bytes']/1e6:.0f} |\n")
               s.write(f"| **total** | **{sum(r['bytes'] for r in out)/1e6:.0f}** |\n")
+          # Stay inside the free 10 GB of Cloudflare R2: stop before uploading if the maps grow too big.
+          tot=sum(r['bytes'] for r in out)
+          if tot>9.6e9: raise SystemExit(f"Total {tot/1e9:.2f} GB is over the 9.6 GB limit (R2 free tier is 10 GB). Make some regions smaller.")
           PY
           cat out/index.json | head -c 600
       - name: Upload to Cloudflare R2

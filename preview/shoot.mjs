@@ -18,7 +18,8 @@ for(const [n,c,z,p,be,u] of P){
   await pg.waitForTimeout(4000);
   try{await pg.screenshot({path:`preview/out/A-${n}.png`,timeout:120000})}catch(e){console.log('shot fail',n,e.message)}
 }
-// MapTiler Outdoor – their public map viewer
+// MapTiler Outdoor – their public map viewer (desktop size, the phone view hides the map)
+await pg.setViewportSize({width:1440,height:900});
 const M=[
  ['revelstoke','11.6/51.03/-118.12/40/68'],
  ['togwotee','12/43.76/-110.07/-30/65'],
@@ -27,7 +28,7 @@ const M=[
  ['winter','12/51.03/-118.12'],
 ];
 for(const [n,pos] of M){
-  const style=n==='winter'?'winter-v2':'outdoor-v2';
+  const style=n==='winter'?'winter':'outdoor';
   const url=`https://www.maptiler.com/maps/#style=${style}&lang=auto&mode=${pos.split('/').length>3?'3d':'2d'}&position=${pos}`;
   await pg.goto(url);await pg.waitForTimeout(15000);
   for(const t of ['Accept all','Accept','Allow all','Reject all','Decline']){const x=pg.getByRole('button',{name:t});if(await x.count()){await x.first().click().catch(()=>{});break}}

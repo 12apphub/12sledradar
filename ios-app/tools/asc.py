@@ -165,6 +165,7 @@ def listing():
     def availability():
         terr = []; url = '/territories?limit=200'
         terr = [t['id'] for t in call('GET', url)['data']]
+        terr = [t for t in terr if t != 'CHN']
         inc = [{'type': 'territoryAvailabilities', 'id': f'${{t{i}}}', 'attributes': {'available': True}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for i, t in enumerate(terr)]
         req = urllib.request.Request('https://api.appstoreconnect.apple.com/v2/appAvailabilities', method='POST', data=json.dumps({'data': {'type': 'appAvailabilities',
             'attributes': {'availableInNewTerritories': True}, 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}},
@@ -174,7 +175,8 @@ def listing():
             urllib.request.urlopen(req).read()
         except urllib.error.HTTPError as e:
             body = e.read().decode()[:600]
-            if e.code == 409 and 'already' in body.lower(): return
+            if e.code == 409 and 'already' in body.lower():
+                drop_china(app_id); return
             raise Exception(f'{e.code} {body}')
         print('  territories:', len(terr))
     step('availability: all countries', availability)
@@ -199,5 +201,167 @@ def listing():
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 
+def testflight():
+    """Internal TestFlight group with the account holder, so the owner can install the build on his iPhone."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    users = call('GET', '/users?limit=50')['data']
+    for u in users: print('  user roles', u['attributes'].get('roles'))
+    holder = [u for u in users if 'ACCOUNT_HOLDER' in (u['attributes'].get('roles') or [])] or users
+    u = holder[0]['attributes']
+    groups = call('GET', f'/apps/{app_id}/betaGroups')['data']
+    g = [x for x in groups if x['attributes'].get('isInternalGroup')]
+    if g:
+        gid = g[0]['id']
+    else:
+        gid = call('POST', '/betaGroups', {'data': {'type': 'betaGroups', 'attributes': {'name': 'Owner', 'isInternalGroup': True, 'hasAccessToAllBuilds': True},
+              'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+        print('  created internal group')
+    have = call('GET', f'/betaGroups/{gid}/betaTesters')['data']
+    if have:
+        print('  testers already in group:', len(have)); return
+    call('POST', '/betaTesters', {'data': {'type': 'betaTesters', 'attributes': {'email': u['username'], 'firstName': u.get('firstName') or '', 'lastName': u.get('lastName') or ''},
+          'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}})
+    print('  added owner as internal tester; TestFlight invite e-mail is on its way')
+
+def attach_video():
+    """Uploads ios-app/store/review/*.mp4|mov as App Review attachments (replacing old ones)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    ver_id = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]['id']
+    det = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail')['data']['id']
+    for old in call('GET', f'/appStoreReviewDetails/{det}/appStoreReviewAttachments')['data']:
+        call('DELETE', f'/appStoreReviewAttachments/{old["id"]}'); print('  removed old', old['attributes'].get('fileName'))
+    files = sorted(glob.glob(os.path.join(here, '..', 'store', 'review-video', '*.mp4')) + glob.glob(os.path.join(here, '..', 'store', 'review-video', '*.mov')))
+    for f in files:
+        b = open(f, 'rb').read()
+        r = call('POST', '/appStoreReviewAttachments', {'data': {'type': 'appStoreReviewAttachments', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(b)},
+            'relationships': {'appStoreReviewDetail': {'data': {'type': 'appStoreReviewDetails', 'id': det}}}}})['data']
+        for op in r['attributes']['uploadOperations']:
+            req = urllib.request.Request(op['url'], data=b[op['offset']:op['offset'] + op['length']], method=op['method'], headers={h['name']: h['value'] for h in op['requestHeaders']})
+            urllib.request.urlopen(req).read()
+        call('PATCH', f'/appStoreReviewAttachments/{r["id"]}', {'data': {'type': 'appStoreReviewAttachments', 'id': r['id'], 'attributes': {
+            'uploaded': True, 'sourceFileChecksum': hashlib.md5(b).hexdigest()}}})
+        print('  attached', os.path.basename(f), len(b), 'bytes')
+    if not files: print('  no video file found')
+
+def drop_china(app_id):
+    """China mainland needs an ICP filing and extra Apple declarations; this app is not offered there."""
+    av = call('GET', f'/apps/{app_id}/appAvailabilityV2')['data']['id']
+    url = f'https://api.appstoreconnect.apple.com/v2/appAvailabilities/{av}/territoryAvailabilities?limit=200&include=territory'
+    while url:
+        req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token()})
+        d = json.loads(urllib.request.urlopen(req).read())
+        for t in d['data']:
+            terr = (t.get('relationships', {}).get('territory', {}).get('data') or {}).get('id')
+            if terr == 'CHN':
+                print('  CHN available:', t['attributes'].get('available'))
+                if t['attributes'].get('available'):
+                    call('PATCH', f'/territoryAvailabilities/{t["id"]}', {'data': {'type': 'territoryAvailabilities', 'id': t['id'], 'attributes': {'available': False}}})
+                    print('  CHN turned off')
+                return
+        url = d.get('links', {}).get('next')
+    print('  CHN not found in availability list')
+
+def submit(ver=None):
+    """Sends the prepared version for App Review (only after the owner's explicit yes)."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    ver = ver or call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
+    print('version', ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
+    drop_china(app_id)
+    b = call('GET', f'/appStoreVersions/{ver_id}/build')
+    print('attached build:', (b.get('data') or {}).get('attributes', {}).get('version'))
+    if not b.get('data'):
+        raise SystemExit('No build attached')
+    subs = call('GET', f'/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10')['data']
+    for x in subs: print('  existing submission', x['id'], x['attributes'].get('state'))
+    open_s = [x for x in subs if x['attributes'].get('state') in ('READY_FOR_REVIEW', 'UNRESOLVED_ISSUES')]
+    if open_s:
+        sid = open_s[0]['id']
+    else:
+        sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+              'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+    items = call('GET', f'/reviewSubmissions/{sid}/items')['data']
+    for it in items:
+        print('  item', it['id'], it['attributes'].get('state'))
+        if it['attributes'].get('state') == 'REJECTED':
+            try:
+                call('PATCH', f'/reviewSubmissionItems/{it["id"]}', {'data': {'type': 'reviewSubmissionItems', 'id': it['id'], 'attributes': {'resolved': True}}})
+                print('  item marked resolved')
+            except Exception:
+                print('  resolve failed; cancelling old submission and starting a new one')
+                call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}})
+                time.sleep(20)
+                sid = call('POST', '/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+                      'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+                items = []
+                break
+    if not items:
+        call('POST', '/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+              'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+                                'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})
+    r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
+    print('SUBMITTED state:', r['data']['attributes'].get('state'))
+
+def update():
+    """App update (owner said yes): version UPDATE_VERSION with What's New, waits for its build, attaches it and submits.
+    Releases automatically after approval."""
+    vs = os.environ.get('UPDATE_VERSION', '1.0.1')
+    whats = os.environ.get('WHATS_NEW', 'Fixed: the Radar screen scrolls all the way down again, and the bottom menu no longer covers the spot card.')
+    L = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store', 'listing.json'), encoding='utf-8'))
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    found = [v for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&filter[versionString]={vs}')['data']]
+    if found:
+        ver = found[0]
+    else:
+        ver = call('POST', '/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': vs,
+              'copyright': L['copyright'], 'releaseType': 'AFTER_APPROVAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']
+    ver_id = ver['id']
+    print('version', vs, ver['attributes'].get('appStoreState'))
+    call('PATCH', f'/appStoreVersions/{ver_id}', {'data': {'type': 'appStoreVersions', 'id': ver_id, 'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
+    locs = call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations')['data']
+    for loc in locs:
+        call('PATCH', f'/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'whatsNew': whats}}})
+        print('  whatsNew set', loc['attributes']['locale'])
+    ex = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail')
+    attrs = {'contactFirstName': L['contactFirstName'], 'contactLastName': L['contactLastName'], 'demoAccountRequired': False, 'notes': L['reviewNotes']}
+    if ex.get('data'):
+        call('PATCH', f'/appStoreReviewDetails/{ex["data"]["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': ex['data']['id'], 'attributes': attrs}})
+    else:
+        call('POST', '/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+            'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})
+    print('  review notes set')
+    for i in range(80):
+        b = call('GET', f'/builds?filter[app]={app_id}&filter[preReleaseVersion.version]={vs}&sort=-uploadedDate&limit=3')['data']
+        st = [(x['attributes'].get('version'), x['attributes'].get('processingState')) for x in b]
+        print('  builds', st)
+        ok = [x for x in b if x['attributes'].get('processingState') == 'VALID']
+        if ok: break
+        time.sleep(30)
+    else:
+        raise SystemExit('No processed build for ' + vs)
+    call('PATCH', f'/appStoreVersions/{ver_id}/relationships/build', {'data': {'type': 'builds', 'id': ok[0]['id']}})
+    print('  attached build', ok[0]['attributes'].get('version'))
+    time.sleep(10)
+    submit(ver)
+
+def status():
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
+        print('STATUS', v['attributes'].get('versionString'), v['attributes'].get('appStoreState'), v['attributes'].get('appVersionState'), v['attributes'].get('releaseType'))
+    for x in call('GET', f'/reviewSubmissions?filter[app]={app_id}&limit=5')['data']:
+        print('STATUS submission', x['attributes'].get('state'), x['attributes'].get('submittedDate'))
+
+def release():
+    """Releases an approved version (state PENDING_DEVELOPER_RELEASE). Only after the owner's yes."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    v = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]
+    print('STATUS before', v['attributes'].get('appStoreState'))
+    print('STATUS appVersionState', v['attributes'].get('appVersionState'))
+    if 'PENDING_DEVELOPER_RELEASE' not in (v['attributes'].get('appStoreState'), v['attributes'].get('appVersionState')):
+        raise SystemExit('Not waiting for release')
+    call('POST', '/appStoreVersionReleaseRequests', {'data': {'type': 'appStoreVersionReleaseRequests',
+          'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
+    print('RELEASED')
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update}[sys.argv[1]]()

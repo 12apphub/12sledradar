@@ -13,10 +13,11 @@ async function scene(name, { lang = 'en', region = 'us', geo, locale = 'en-US', 
     localStorage.setItem('sr_lang', JSON.stringify(lang)); localStorage.setItem('sr_lang_set', 'true');
     localStorage.setItem('sr_region', JSON.stringify(region)); localStorage.setItem('sr_onb', 'true');
     for (const k in ls) localStorage.setItem('sr_' + k, JSON.stringify(ls[k])); } catch (e) {} }, { lang, region, ls });
+  await new Promise(r => setTimeout(r, 15000));
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('pageerror', name, e.message));
   const snap = async (n, wait = 1800) => { await page.waitForTimeout(wait); await page.screenshot({ path: `${out}/${name}-${n}.png` }); console.log('shot', name, n); };
-  const ready = async () => page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 3, null, { timeout: 60000 }).catch(() => console.log('data wait timeout', name));
+  const ready = async () => { for (let i = 0; i < 3; i++) { const ok = await page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 3, null, { timeout: 40000 }).then(() => true).catch(() => false); if (ok) return; console.log('data wait timeout, retry', name); await page.waitForTimeout(30000); await page.reload(); } };
   try { await fn(page, snap, ready); } catch (e) { console.log('scene failed', name, e.message); }
   await ctx.close();
 }
@@ -52,8 +53,12 @@ await scene('e-offline', { region: 'us', geo: { latitude: 44.47, longitude: -73.
   await page.evaluate(() => document.querySelector('[data-off-x]')?.click());
   await page.goto(URL + '#map'); await ready();
   await page.context().setOffline(true);
-  await page.evaluate(() => { const m = window.SR.map; m.eachLayer(l => { if (l._url) m.removeLayer(l); }); window.SR.OFFL.addTo(m); m.setView([44.47, -72.75], 11); });
-  await snap('3-map-offline', 5000);
+  await page.evaluate(() => { const m = window.SR.map; m.eachLayer(l => { if (l._url) m.removeLayer(l); }); window.SR.OFFL.addTo(m); });
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window.SR.map.setView([44.42, -72.9], 11));
+  await snap('3-map-offline', 6000);
+  await page.evaluate(() => window.SR.map.setView([44.48, -73.2], 13));
+  await snap('4-map-offline-town', 6000);
 });
 
 await scene('f-se', { region: 'eu', locale: 'sv-SE', lang: 'sv', tz: 'Europe/Stockholm', ls: { cty: 'SE' }, geo: { latitude: 63.83, longitude: 20.26 } }, async (page, snap, ready) => {

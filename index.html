@@ -1418,7 +1418,10 @@ const fmtH=v=>v<1?'<1 '+t('h_s'):r0(v)+' '+t('h_s');
 function drawHrs(){const el=$('#hrs');if(!el)return;const cur=store.get('hrs',0),me=hasMe();
   el.innerHTML=`<span class="hrsl">🚗 ${esc(t('hrs_lbl'))}</span>`+HRS.map(h=>`<button class="hchip${cur===h?' on':''}" data-h="${h}" aria-pressed="${cur===h}">${esc(h?t('hrs_upto',h):t('hrs_all'))}</button>`).join('')+(cur&&!me?`<span class="hrsn">${esc(t('hrs_need'))}</span>`:'')}
 document.addEventListener('click',e=>{const b=e.target.closest('.hchip');if(!b)return;store.set('hrs',+b.dataset.h);radarSel=null;drawMarkers.fit=true;render()});
-function radarCenter(){if(myPos&&regionFromPos(myPos[0],myPos[1])===(REGION||'eu'))return{lat:myPos[0],lon:myPos[1],me:true};const c=RG().center;return{lat:c[0],lon:c[1],me:false}}
+function radarCenter(){if(myPos&&regionFromPos(myPos[0],myPos[1])===(REGION||'eu'))return{lat:myPos[0],lon:myPos[1],me:true};
+  if((REGION||'eu')==='eu'&&CSEL&&CSEL!=='BG'&&CSEL!=='all'&&window.CTY&&CTY[CSEL]){const ss=SPOTS.filter(s=>spotRegion(s)==='eu'&&s.c===CSEL&&s.id!=='svalbard');if(ss.length){let nm=LANG==='bg'?CTY[CSEL].bg:CTY[CSEL].en;if(LANG!=='bg'&&CSEL!=='BALK')try{nm=new Intl.DisplayNames([LANG],{type:'region'}).of(CSEL)}catch(e){}
+    return{lat:ss.reduce((a,s)=>a+s.lat,0)/ss.length,lon:ss.reduce((a,s)=>a+s.lon,0)/ss.length,me:false,name:nm}}}
+  const c=RG().center;return{lat:c[0],lon:c[1],me:false}}
 
 /* --- карта на място (за радара) --- */
 function safeLine(s,d,h,i){const out=[];const ss=d.daily&&d.daily.sunset;if(ss){const td=(h.time[i]||'').slice(0,10);const k=d.daily.time.indexOf(td);const v=ss[k>=0?k:0];if(v){const hm=v.slice(11,16);const [H,M]=hm.split(':').map(Number);const b=H*60+M-45;out.push('🌅 '+esc(t('sunset_l',hm,String(Math.floor(b/60)).padStart(2,'0')+':'+String(b%60).padStart(2,'0'))))}}
@@ -1467,7 +1470,7 @@ function renderRadar(list){
     return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(uKm(p.dk))} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
   box.innerHTML=`<div class="rdisc"><div id="rworld" class="rworld">${ring}<span class="rx" style="top:${cy}%"></span><span class="ry" style="left:${cx}%"></span><span class="rme" style="left:${cx}%;top:${cy}%" title="${esc(c.me?t('you'):t(RG().ck))}"></span>${dots}</div><div class="rsweep"></div></div><div class="rN">${t('north')}</div><div class="rzoom"><button class="rzb" data-rz="in" aria-label="${esc(t('zoom_in'))}">+</button><button class="rzb" data-rz="out" aria-label="${esc(t('zoom_out'))}">−</button><button class="rzb" id="rzreset" data-rz="reset" aria-label="${esc(t('zoom_reset'))}">⟲</button></div>`;
   applyRT();
-  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_c',t(RG().ck)))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button><br><span class="rhint">${esc(t('r_hint'))}</span>`;
+  $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_c',c.name||t(RG().ck)))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button><br><span class="rhint">${esc(t('r_hint'))}</span>`;
   $('#radar-card').innerHTML=radarSel?spotCard(radarSel):`<p class="${SPOTS.some(x=>spotRegion(x)===(REGION||'eu'))?'mut':'rgsoon'}">${esc(SPOTS.some(x=>spotRegion(x)===(REGION||'eu'))?t('no_spots'):t('rg_soon'))}</p>`;
 }
 // Мащабиране около точка от екрана (px,py), като точката под пръстите остава под пръстите.

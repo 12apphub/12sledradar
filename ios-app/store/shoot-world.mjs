@@ -1,0 +1,63 @@
+// App Store screenshots for version 1.1 (USA, Canada, Europe, offline maps). iPhone 6.9": 1320x2868.
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+const URL = process.env.APP_URL || 'http://localhost:8080/';
+const out = process.env.OUT || 'shots-world';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+async function scene(name, { lang = 'en', region = 'us', geo, locale = 'en-US', tz = 'America/Chicago', ls = {}, fresh = false }, fn) {
+  const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+    locale, timezoneId: tz, userAgent: UA, geolocation: geo, permissions: geo ? ['geolocation'] : [], serviceWorkers: 'block' });
+  if (!fresh) await ctx.addInitScript(({ lang, region, ls }) => { try {
+    localStorage.setItem('sr_lang', JSON.stringify(lang)); localStorage.setItem('sr_lang_set', 'true');
+    localStorage.setItem('sr_region', JSON.stringify(region)); localStorage.setItem('sr_onb', 'true');
+    for (const k in ls) localStorage.setItem('sr_' + k, JSON.stringify(ls[k])); } catch (e) {} }, { lang, region, ls });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => console.log('pageerror', name, e.message));
+  const snap = async (n, wait = 1800) => { await page.waitForTimeout(wait); await page.screenshot({ path: `${out}/${name}-${n}.png` }); console.log('shot', name, n); };
+  const ready = async () => page.waitForFunction(() => window.SR && Object.keys(window.SR.DATA).length > 3, null, { timeout: 60000 }).catch(() => console.log('data wait timeout', name));
+  try { await fn(page, snap, ready); } catch (e) { console.log('scene failed', name, e.message); }
+  await ctx.close();
+}
+const top = page => page.evaluate(() => { try { return window.SR.scored()[0].s.id; } catch (e) { return null; } });
+
+await scene('a-picker', { fresh: true, locale: 'en-US' }, async (page, snap) => { await page.goto(URL); await snap('1'); });
+
+await scene('b-us', { region: 'us', geo: { latitude: 44.98, longitude: -93.27 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
+  const id = await top(page); if (id) { await page.evaluate(id => window.SR.show(id), id); await snap('2-spot');
+    await page.evaluate(() => window.scrollBy(0, 700)); await snap('3-spot-chart'); }
+  await page.goto(URL + '#map'); await ready(); await snap('4-map', 4000);
+  await page.goto(URL + '#koga'); await snap('5-when');
+  await page.goto(URL + '#sravni'); await snap('6-compare');
+});
+
+await scene('c-ca-fr', { lang: 'fr', region: 'ca', locale: 'fr-CA', tz: 'America/Toronto', geo: { latitude: 45.50, longitude: -73.57 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
+  const id = await top(page); if (id) { await page.evaluate(id => window.SR.show(id), id); await snap('2-spot'); }
+});
+
+await scene('d-ca-en', { region: 'ca', locale: 'en-CA', tz: 'America/Edmonton', geo: { latitude: 51.05, longitude: -114.07 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
+  await page.goto(URL + '#map'); await ready(); await snap('2-map', 4000);
+});
+
+await scene('e-offline', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#more'); await ready();
+  await page.click('#offbtn'); await snap('1-list', 3000);
+  await page.evaluate(async () => { const ix = await window.SR.offFetchIdx(); const p = ix.regions.find(r => r.id === 'us-vt'); await window.SR.offGet(p); });
+  await page.waitForFunction(() => window.SR.offPacks['us-vt'] && window.SR.offPacks['us-vt'].done, null, { timeout: 180000 });
+  await snap('2-list-done', 800);
+  await page.evaluate(() => document.querySelector('[data-off-x]')?.click());
+  await page.goto(URL + '#map'); await ready();
+  await page.context().setOffline(true);
+  await page.evaluate(() => { const m = window.SR.map; m.eachLayer(l => { if (l._url) m.removeLayer(l); }); window.SR.OFFL.addTo(m); m.setView([44.47, -72.75], 11); });
+  await snap('3-map-offline', 5000);
+});
+
+await scene('f-se', { region: 'eu', locale: 'sv-SE', lang: 'sv', tz: 'Europe/Stockholm', ls: { cty: 'SE' }, geo: { latitude: 63.83, longitude: 20.26 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
+});
+
+await browser.close();

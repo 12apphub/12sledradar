@@ -1,0 +1,33 @@
+# App Store screenshots for 1.1 (USA, Canada, Europe, offline maps), saved to ios-app/store/shots-world.
+name: Screenshots 1.1
+on:
+  workflow_dispatch:
+  push:
+    branches: [world-ios]
+    paths: ["ios-app/store/shoot-world.mjs", ".github/workflows/shots-world.yml"]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Take screenshots
+        working-directory: ios-app/store
+        run: |
+          npm init -y >/dev/null
+          npm i playwright@1 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          (cd ../.. && python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2
+          rm -rf shots-world && OUT=shots-world node shoot-world.mjs
+          rm -rf node_modules package.json package-lock.json
+      - name: Save to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add ios-app/store/shots-world
+          git commit -m "Screenshots 1.1 [skip ci]" || exit 0
+          git pull --rebase && git push

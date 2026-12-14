@@ -16,7 +16,7 @@ for(const [n,c,z,p,be,u] of P){
   await pg.goto(`http://localhost:8765/preview/free3d.html?c=${c}&z=${z}&p=${p}&b=${be}&u=${u}`);
   try{await pg.waitForFunction(()=>window.READY,null,{timeout:90000})}catch(e){console.log('timeout',n)}
   await pg.waitForTimeout(4000);
-  await pg.screenshot({path:`preview/out/A-${n}.png`});
+  try{await pg.screenshot({path:`preview/out/A-${n}.png`,timeout:120000})}catch(e){console.log('shot fail',n,e.message)}
 }
 // MapTiler Outdoor – their public map viewer
 const M=[
@@ -32,6 +32,6 @@ for(const [n,pos] of M){
   await pg.goto(url);await pg.waitForTimeout(15000);
   for(const t of ['Accept all','Accept','Allow all','Reject all','Decline']){const x=pg.getByRole('button',{name:t});if(await x.count()){await x.first().click().catch(()=>{});break}}
   await pg.waitForTimeout(6000);
-  await pg.screenshot({path:`preview/out/B-${n}.png`});
+  try{await pg.screenshot({path:`preview/out/B-${n}.png`,timeout:120000})}catch(e){console.log('shot fail',n,e.message)}
 }
 await b.close();

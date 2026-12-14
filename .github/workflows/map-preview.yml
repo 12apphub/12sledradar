@@ -15,6 +15,7 @@ jobs:
       - run: |
           (python3 -m http.server 8765 &) ; sleep 2
           node preview/shoot.mjs
-      - run: |
+      - if: always()
+        run: |
           git config user.name "github-actions[bot]"; git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
           git add preview/out && git commit -m "Map preview shots [skip ci]" && git push || echo nothing

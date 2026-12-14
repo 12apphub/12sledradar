@@ -1,9 +1,9 @@
 // 12 SledRadar – service worker: офлайн обвивка + фонова проверка за сняг (Android Chrome, periodic sync).
-const SHELL='sr-shell-v32';
+const SHELL='sr-shell-v33';
 const TILES='sr-tiles-v1',TILE_HOSTS=/(^|\.)(tile\.opentopomap\.org|basemaps\.cartocdn\.com|server\.arcgisonline\.com)$/,TILE_MAX=3000;
 let tileN=0;
 async function trimTiles(){const c=await caches.open(TILES);const ks=await c.keys();for(let i=0;i<ks.length-TILE_MAX;i++)await c.delete(ks[i])}
-const FILES=['./','index.html','lib/pmtiles.js','lib/protomaps-leaflet.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','favicon-32.png'];
+const FILES=['./','index.html','lib/pmtiles.js','lib/protomaps-leaflet.js','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/leaflet-maplibre-gl.js','lib/maplibre-contour.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','favicon-32.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('sr-shell')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

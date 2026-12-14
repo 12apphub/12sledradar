@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 const URL = process.env.APP_URL || 'http://localhost:8080/';
 const out = process.env.OUT || 'shots-world';
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 async function scene(name, { lang = 'en', region = 'us', geo, locale = 'en-US', tz = 'America/Chicago', ls = {}, fresh = false }, fn) {
   const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
@@ -53,7 +53,7 @@ await scene('e-offline', { region: 'us', geo: { latitude: 44.47, longitude: -73.
   await page.evaluate(() => document.querySelector('[data-off-x]')?.click());
   await page.goto(URL + '#map'); await ready();
   await page.context().setOffline(true);
-  await page.evaluate(() => { const m = window.SR.map; m.eachLayer(l => { if (l._url) m.removeLayer(l); }); window.SR.OFFL.addTo(m); });
+  await page.evaluate(() => { const m = window.SR.map; m.eachLayer(l => { if (l._url || l.getMaplibreMap) m.removeLayer(l); }); window.SR.OFFL.addTo(m); });
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.SR.map.setView([44.42, -72.9], 11));
   await snap('3-map-offline', 6000);
@@ -64,5 +64,16 @@ await scene('e-offline', { region: 'us', geo: { latitude: 44.47, longitude: -73.
 await scene('f-se', { region: 'eu', locale: 'sv-SE', lang: 'sv', tz: 'Europe/Stockholm', ls: { cty: 'SE' }, geo: { latitude: 63.83, longitude: 20.26 } }, async (page, snap, ready) => {
   await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
 });
+
+const mod3d = (name, opt, center2d, z2d, cam) => scene(name, opt, async (page, snap, ready) => {
+  await page.goto(URL + '#map'); await ready(); await page.waitForTimeout(3000);
+  await page.evaluate(([c, z]) => window.SR.map.setView(c, z), [center2d, z2d]); await snap('1-map-modern', 9000);
+  await page.click('#v3d'); await page.waitForTimeout(2000);
+  await page.evaluate(c => window.SR.v3d.jumpTo(c), cam);
+  await page.waitForFunction(() => window.SR.v3d && window.SR.v3d.loaded() && window.SR.v3d.areTilesLoaded(), null, { timeout: 60000 }).catch(() => {});
+  await snap('2-3d', 8000);
+});
+await mod3d('g-3d-us', { region: 'us', geo: { latitude: 43.6, longitude: -110.5 } }, [43.76, -110.07], 12, { center: [-110.07, 43.74], zoom: 11.6, pitch: 66, bearing: -25 });
+await mod3d('h-3d-ca', { region: 'ca', locale: 'en-CA', tz: 'America/Vancouver', geo: { latitude: 51.0, longitude: -118.2 } }, [51.03, -118.15], 11, { center: [-118.12, 51.05], zoom: 11.4, pitch: 70, bearing: 35 });
 
 await browser.close();

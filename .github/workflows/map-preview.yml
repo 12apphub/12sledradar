@@ -1,0 +1,20 @@
+name: Map preview
+on:
+  push:
+    branches: [map-preview]
+    paths: ['preview/free3d.html','preview/shoot.mjs','.github/workflows/map-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          (python3 -m http.server 8765 &) ; sleep 2
+          node preview/shoot.mjs
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git add preview/out && git commit -m "Map preview shots [skip ci]" && git push || echo nothing

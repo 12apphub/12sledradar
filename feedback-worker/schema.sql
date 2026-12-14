@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS fb(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT UNIQUE NOT NULL,
+  at INTEGER NOT NULL,
+  topic TEXT, text TEXT NOT NULL, email TEXT,
+  region TEXT, lang TEXT, ver TEXT, ctx TEXT, iph TEXT,
+  reply TEXT, reply_at INTEGER, done INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS fb_iph_at ON fb(iph, at);

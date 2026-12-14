@@ -1,0 +1,44 @@
+name: Feedback server (Cloudflare)
+# Deploys feedback-worker/ to Cloudflare: Worker at api.12apphub.com + D1 database "sledradar-feedback".
+# Needs GitHub secrets: CLOUDFLARE_API_TOKEN, R2_ACCOUNT_ID (the Cloudflare account id), FB_ADMIN_KEY, FB_NOTIFY_TO.
+on:
+  push:
+    paths: ['feedback-worker/**', '.github/workflows/feedback-worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: feedback-worker
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      FB_ADMIN_KEY: ${{ secrets.FB_ADMIN_KEY }}
+      FB_NOTIFY_TO: ${{ secrets.FB_NOTIFY_TO }}
+    defaults:
+      run:
+        working-directory: feedback-worker
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN is not set yet – nothing deployed."; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+      - name: Database
+        if: env.SKIP != '1'
+        run: |
+          npm i -g wrangler@4 >/dev/null
+          ID=$(wrangler d1 list --json | jq -r '.[]|select(.name=="sledradar-feedback")|.uuid')
+          if [ -z "$ID" ]; then wrangler d1 create sledradar-feedback; ID=$(wrangler d1 list --json | jq -r '.[]|select(.name=="sledradar-feedback")|.uuid'); fi
+          test -n "$ID"; sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          wrangler d1 execute sledradar-feedback --remote --file=schema.sql
+      - name: Deploy
+        if: env.SKIP != '1'
+        run: |
+          wrangler deploy
+          if [ -n "$FB_ADMIN_KEY" ]; then printf '%s' "$FB_ADMIN_KEY" | wrangler secret put ADMIN_KEY; fi
+          if [ -n "$FB_NOTIFY_TO" ]; then printf '%s' "$FB_NOTIFY_TO" | wrangler secret put NOTIFY_TO; fi
+      - name: Smoke test
+        if: env.SKIP != '1'
+        run: |
+          sleep 20; curl -fsS https://api.12apphub.com/ && echo && curl -fsS "https://api.12apphub.com/api/fb/replies?keys=" && echo

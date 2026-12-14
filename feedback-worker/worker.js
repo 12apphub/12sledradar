@@ -1,0 +1,105 @@
+// 12 SledRadar – ideas & feedback from the app.
+// POST /api/fb            new message from the app -> saved in D1, e-mail to the owner
+// GET  /api/fb/replies    the app asks for team replies to its own messages (by secret keys kept on the phone)
+// GET  /admin             owner page (password = ADMIN_KEY secret) to read and answer
+import { EmailMessage } from 'cloudflare:email';
+
+const TOPICS = ['area', 'idea', 'easier', 'bug', 'other'];
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Admin', 'Access-Control-Max-Age': '86400' };
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
+const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); }
+function same(a, b) { if (!a || !b || a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+
+async function notify(env, row) {
+  if (!env.MAILER || !env.NOTIFY_TO) return;
+  const from = env.NOTIFY_FROM || 'feedback@12apphub.com';
+  const subj = `12 SledRadar: ${row.topic} (${row.region || '?'}/${row.lang || '?'}) #${row.id}`;
+  const body = `${row.text}\n\n---\nTopic: ${row.topic}\nRegion: ${row.region}  Language: ${row.lang}  App: ${row.ver}\nContext: ${row.ctx || '-'}\nE-mail: ${row.email || '(none)'}\n\nAnswer in the app: https://api.12apphub.com/admin#${row.id}\n`;
+  const raw = [`From: 12 SledRadar <${from}>`, `To: ${env.NOTIFY_TO}`, row.email ? `Reply-To: ${row.email}` : null, `Subject: =?UTF-8?B?${b64(subj)}?=`,
+    `Message-ID: <fb${row.id}.${rnd(6)}@12apphub.com>`, `Date: ${new Date().toUTCString()}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(body).replace(/.{76}/g, '$&\r\n')].filter(x => x !== null).join('\r\n');
+  try { await env.MAILER.send(new EmailMessage(from, env.NOTIFY_TO, raw)); } catch (e) { console.log('mail failed', e.message); }
+}
+
+async function newMsg(req, env, ctx) {
+  let d; try { d = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  if (d.hp) return json({ ok: true, key: rnd(16) }); // honeypot field filled by bots
+  const text = clip(d.text, 4000); if (text.length < 3) return json({ error: 'empty' }, 400);
+  const topic = TOPICS.includes(d.topic) ? d.topic : 'other';
+  let email = clip(d.email, 200); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) email = '';
+  const iph = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.ADMIN_KEY || ''));
+  const day = Date.now() - 864e5;
+  const n = await env.DB.prepare('SELECT COUNT(*) c FROM fb WHERE iph=? AND at>?').bind(iph, day).first('c');
+  if (n >= 20) return json({ error: 'too many' }, 429);
+  const key = clip(d.key, 64).replace(/[^a-f0-9]/g, '') || rnd(16);
+  const row = { key, at: Date.now(), topic, text, email, region: clip(d.region, 8), lang: clip(d.lang, 8), ver: clip(d.ver, 16), ctx: clip(d.ctx, 300), iph };
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO fb(key,at,topic,text,email,region,lang,ver,ctx,iph) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .bind(row.key, row.at, row.topic, row.text, row.email, row.region, row.lang, row.ver, row.ctx, row.iph).run();
+  if (r.meta.changes) { row.id = r.meta.last_row_id; ctx.waitUntil(notify(env, row)); }
+  return json({ ok: true, key });
+}
+
+async function replies(url, env) {
+  const keys = (url.searchParams.get('keys') || '').split(',').map(k => k.replace(/[^a-f0-9]/g, '')).filter(k => k.length >= 16).slice(0, 50);
+  if (!keys.length) return json({ replies: [] });
+  const q = await env.DB.prepare(`SELECT key, reply, reply_at FROM fb WHERE reply IS NOT NULL AND key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all();
+  return json({ replies: q.results || [] });
+}
+
+async function admin(req, url, env) {
+  if (!same(req.headers.get('X-Admin') || '', env.ADMIN_KEY || '')) return json({ error: 'no' }, 401);
+  if (url.pathname === '/api/admin/list') {
+    const show = url.searchParams.get('show') || 'open';
+    const q = await env.DB.prepare(`SELECT id,at,topic,text,email,region,lang,ver,ctx,reply,reply_at,done FROM fb ${show === 'all' ? '' : 'WHERE done=0'} ORDER BY id DESC LIMIT 300`).all();
+    return json({ items: q.results || [] });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/admin/reply') {
+    const d = await req.json(); const reply = clip(d.reply, 4000);
+    await env.DB.prepare('UPDATE fb SET reply=?, reply_at=? WHERE id=?').bind(reply || null, reply ? Date.now() : null, +d.id).run();
+    return json({ ok: true });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/admin/done') {
+    const d = await req.json(); await env.DB.prepare('UPDATE fb SET done=? WHERE id=?').bind(d.done ? 1 : 0, +d.id).run(); return json({ ok: true });
+  }
+  return json({ error: 'not found' }, 404);
+}
+
+const ADMIN_HTML = `<!DOCTYPE html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>12 SledRadar – писма</title><style>
+body{font:15px/1.45 -apple-system,system-ui,sans-serif;margin:0;background:#eef6fd;color:#0B1B2B}header{background:#1B86E8;color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;flex:1}button,select{font:inherit;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}main{max-width:760px;margin:0 auto;padding:12px}
+.c{background:#fff;border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}.c.done{opacity:.55}.m{font-size:12px;color:#557}.t{white-space:pre-wrap;margin:8px 0}
+.tp{display:inline-block;background:#e3f1fd;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:6px}textarea{width:100%;box-sizing:border-box;min-height:70px;border:1px solid #cfe0ef;border-radius:10px;padding:8px;font:inherit}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.ok{background:#1a8a4a;color:#fff}.g{background:#e7eef5}.rep{background:#f1f8ee;border-radius:10px;padding:8px;margin-top:8px;white-space:pre-wrap}
+#login{max-width:340px;margin:60px auto}#login input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #cfe0ef;font:inherit;margin:8px 0}</style></head><body>
+<div id="login" class="c"><b>12 SledRadar – писма</b><p>Въведи паролата си:</p><input id="pw" type="password" autocomplete="current-password"><button class="ok" id="go">Влез</button><p id="err" style="color:#c62828"></p></div>
+<div id="app" hidden><header><b>💡 Писма от хората</b><select id="show"><option value="open">Неотметнати</option><option value="all">Всички</option></select><button class="g" id="ref">↻</button><button class="g" id="out">Изход</button></header><main id="list"></main></div>
+<script>
+const T={area:'📍 Моят район',idea:'✨ Идея',easier:'👍 По-удобно',bug:'🐞 Не работи',other:'💬 Друго'};
+let K=sessionStorage.getItem('k')||'';const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Admin':K,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401)throw 401;return r.json()}
+async function load(){let d;try{d=await api('/api/admin/list?show='+$('#show').value)}catch(e){$('#app').hidden=true;$('#login').hidden=false;$('#err').textContent=e===401?'Грешна парола':'Няма връзка';return}
+ $('#login').hidden=true;$('#app').hidden=false;sessionStorage.setItem('k',K);
+ $('#list').innerHTML=d.items.length?d.items.map(x=>'<div class="c'+(x.done?' done':'')+'" id="m'+x.id+'"><span class="tp">'+(T[x.topic]||x.topic)+'</span><span class="m">#'+x.id+' · '+new Date(x.at).toLocaleString('bg')+' · '+esc(x.region)+' · '+esc(x.lang)+' · v'+esc(x.ver)+(x.email?' · ✉️ <a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'')+'</span>'+(x.ctx?'<div class="m">'+esc(x.ctx)+'</div>':'')+'<div class="t">'+esc(x.text)+'</div>'+(x.reply?'<div class="rep"><b>Твоят отговор:</b> '+esc(x.reply)+'</div>':'')+'<textarea placeholder="Отговор (на езика на човека). Той ще го види в приложението.">'+esc(x.reply||'')+'</textarea><div class="row"><button class="ok" data-r="'+x.id+'">Изпрати отговор</button><button class="g" data-d="'+x.id+'" data-v="'+(x.done?0:1)+'">'+(x.done?'Върни':'✓ Готово')+'</button></div></div>').join(''):'<p>Няма писма.</p>';
+ if(location.hash){const e=document.getElementById('m'+location.hash.slice(1));e&&e.scrollIntoView()}}
+$('#go').onclick=()=>{K=$('#pw').value;load()};$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};$('#ref').onclick=load;$('#show').onchange=load;$('#out').onclick=()=>{sessionStorage.removeItem('k');K='';location.reload()};
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const t=b.closest('.c').querySelector('textarea').value;await api('/api/admin/reply',{id:+b.dataset.r,reply:t});load()}if(b.dataset.d){await api('/api/admin/done',{id:+b.dataset.d,done:+b.dataset.v});load()}};
+if(K)load();
+</script></body></html>`;
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    try {
+      if (req.method === 'POST' && url.pathname === '/api/fb') return await newMsg(req, env, ctx);
+      if (req.method === 'GET' && url.pathname === '/api/fb/replies') return await replies(url, env);
+      if (url.pathname.startsWith('/api/admin/')) return await admin(req, url, env);
+      if (url.pathname === '/admin') return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store' } });
+      if (url.pathname === '/') return new Response('12 SledRadar API', { headers: CORS });
+      return json({ error: 'not found' }, 404);
+    } catch (e) { console.log(e.stack); return json({ error: 'server' }, 500); }
+  },
+};

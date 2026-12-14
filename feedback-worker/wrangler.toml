@@ -1,0 +1,14 @@
+name = "sledradar-feedback"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "api.12apphub.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sledradar-feedback"
+database_id = "__D1_ID__"
+
+# E-mail to the owner for every new message (Cloudflare Email Routing; the address is a verified destination).
+[[send_email]]
+name = "MAILER"

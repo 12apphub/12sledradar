@@ -310,24 +310,36 @@ def sync_locales(app_id, ver_id, L):
     if not locs_cfg: return
     infos = call('GET', f'/apps/{app_id}/appInfos')['data']
     info = ([i for i in infos if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')] or infos)[0]
-    have_i = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appInfos/{info["id"]}/appInfoLocalizations')['data']}
-    have_v = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations')['data']}
+    have_i = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appInfos/{info["id"]}/appInfoLocalizations?limit=200')['data']}
+    print('  appInfo', info['id'], info['attributes'].get('state') or info['attributes'].get('appStoreState'), 'locales', sorted(have_i))
+    have_v = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations?limit=200')['data']}
+    print('  version locales', sorted(have_v))
     for loc, c in locs_cfg.items():
         ia = {'name': L['name'], 'subtitle': c['subtitle'], 'privacyPolicyUrl': L['privacyPolicyUrl']}
         va = {'description': c['description'], 'keywords': c['keywords'], 'promotionalText': c['promotionalText'],
               'supportUrl': L['supportUrl'], 'marketingUrl': L['marketingUrl']}
         def one():
-            if loc in have_i:
-                call('PATCH', f'/appInfoLocalizations/{have_i[loc]}', {'data': {'type': 'appInfoLocalizations', 'id': have_i[loc], 'attributes': ia}})
-            else:
-                call('POST', '/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc),
-                     'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
-            if loc in have_v:
-                vid = have_v[loc]
-                call('PATCH', f'/appStoreVersionLocalizations/{vid}', {'data': {'type': 'appStoreVersionLocalizations', 'id': vid, 'attributes': va}})
-            else:
-                vid = call('POST', '/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(va, locale=loc),
-                     'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})['data']['id']
+            iid = have_i.get(loc)
+            if not iid:
+                try:
+                    iid = call('POST', '/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc),
+                         'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})['data']['id']
+                except Exception:
+                    for i2 in infos:
+                        for x in call('GET', f'/appInfos/{i2["id"]}/appInfoLocalizations?limit=200')['data']:
+                            if x['attributes']['locale'] == loc and i2['id'] == info['id']: iid = x['id']
+                    print('  appInfo', loc, 'existed ->', iid)
+            if iid:
+                call('PATCH', f'/appInfoLocalizations/{iid}', {'data': {'type': 'appInfoLocalizations', 'id': iid, 'attributes': ia}})
+            vid = have_v.get(loc)
+            if not vid:
+                try:
+                    vid = call('POST', '/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(va, locale=loc),
+                         'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})['data']['id']
+                except Exception:
+                    vid = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations?limit=200')['data']}.get(loc)
+                    print('  version loc', loc, 'existed ->', vid)
+            call('PATCH', f'/appStoreVersionLocalizations/{vid}', {'data': {'type': 'appStoreVersionLocalizations', 'id': vid, 'attributes': va}})
             if c.get('whatsNew'):
                 try:
                     call('PATCH', f'/appStoreVersionLocalizations/{vid}', {'data': {'type': 'appStoreVersionLocalizations', 'id': vid, 'attributes': {'whatsNew': c['whatsNew']}}})

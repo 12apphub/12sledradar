@@ -54,6 +54,8 @@ async function replies(url, env) {
 // ---------- "Rode here today" rider reports ----------
 const SURF = ['powder', 'packed', 'crust', 'wet', 'deep', 'drift', 'thin', 'water', 'fog', 'closed'];
 const ipHash = (req, env) => sha((req.headers.get('CF-Connecting-IP') || '') + (env.ADMIN_KEY || ''));
+let devOK = false;
+async function devCol(env) { if (devOK) return; try { await env.DB.prepare('ALTER TABLE rr ADD COLUMN dev TEXT').run(); } catch (e) { } devOK = true; }
 async function rrNew(req, env) {
   let d; try { d = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
   const spot = clip(d.spot, 40); if (!/^[a-z0-9_-]{2,40}$/.test(spot)) return json({ error: 'spot' }, 400);
@@ -61,20 +63,28 @@ async function rrNew(req, env) {
   if (!surf || vote === null) return json({ error: 'choice' }, 400);
   const key = clip(d.key, 64).replace(/[^a-f0-9]/g, ''); if (key.length < 16) return json({ error: 'key' }, 400);
   const iph = await ipHash(req, env), now = Date.now();
+  // Many riders can share one IP (hotel Wi-Fi, mobile carrier), so the per-IP cap is generous; one report per phone per spot per 6 h.
   const n = await env.DB.prepare('SELECT COUNT(*) c FROM rr WHERE iph=? AND at>?').bind(iph, now - 864e5).first('c');
-  if (n >= 10) return json({ error: 'too many' }, 429);
-  const dup = await env.DB.prepare('SELECT id FROM rr WHERE iph=? AND spot=? AND at>?').bind(iph, spot, now - 6 * 3600e3).first('id');
+  if (n >= 80) return json({ error: 'too many' }, 429);
+  await devCol(env);
+  const dev = await sha('dev' + (clip(d.dev, 64).replace(/[^a-f0-9]/g, '') || key));
+  const dup = await env.DB.prepare('SELECT id FROM rr WHERE dev=? AND spot=? AND at>?').bind(dev, spot, now - 6 * 3600e3).first('id');
   if (dup) return json({ error: 'already' }, 429);
-  const r = await env.DB.prepare('INSERT OR IGNORE INTO rr(key,spot,at,surf,vote,lang,iph) VALUES(?,?,?,?,?,?,?)').bind(key, spot, now, surf, vote, clip(d.lang, 8), iph).run();
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO rr(key,spot,at,surf,vote,lang,iph,dev) VALUES(?,?,?,?,?,?,?,?)').bind(key, spot, now, surf, vote, clip(d.lang, 8), iph, dev).run();
   return json({ ok: true, id: r.meta.last_row_id, at: now });
 }
 async function rrList(url, env) {
   const spots = (url.searchParams.get('spots') || '').split(',').filter(x => /^[a-z0-9_-]{2,40}$/.test(x)).slice(0, 80);
   if (!spots.length) return json({ spots: {} });
-  const q = await env.DB.prepare(`SELECT id,spot,at,surf,vote FROM rr WHERE hidden=0 AND at>? AND spot IN (${spots.map(() => '?').join(',')}) ORDER BY at DESC LIMIT 800`)
+  const q = await env.DB.prepare(`SELECT id,spot,at,surf,vote FROM rr WHERE hidden=0 AND at>? AND spot IN (${spots.map(() => '?').join(',')}) ORDER BY at DESC LIMIT 3000`)
     .bind(Date.now() - 48 * 3600e3, ...spots).all();
-  const o = {}; for (const x of q.results || []) { (o[x.spot] = o[x.spot] || []).length < 20 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote }); }
-  return new Response(JSON.stringify({ spots: o }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=60', ...CORS } });
+  const o = {}, tot = {};
+  for (const x of q.results || []) {
+    const T = tot[x.spot] = tot[x.spot] || { n: 0, up: 0, dn: 0, tags: {} }; T.n++; if (x.vote > 0) T.up++; if (x.vote < 0) T.dn++;
+    for (const k of String(x.surf).split(',')) T.tags[k] = (T.tags[k] || 0) + 1;
+    (o[x.spot] = o[x.spot] || []).length < 30 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote });
+  }
+  return new Response(JSON.stringify({ spots: o, totals: tot }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=60', ...CORS } });
 }
 async function rrCounts(env) {
   const q = await env.DB.prepare('SELECT spot, COUNT(*) n FROM rr WHERE hidden=0 AND at>? GROUP BY spot').bind(Date.now() - 48 * 3600e3).all();

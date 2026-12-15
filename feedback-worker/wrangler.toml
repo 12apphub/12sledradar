@@ -12,3 +12,6 @@ database_id = "__D1_ID__"
 # E-mail to the owner for every new message (Cloudflare Email Routing; the address is a verified destination).
 [[send_email]]
 name = "MAILER"
+
+[triggers]
+crons = ["17 3 * * *"]

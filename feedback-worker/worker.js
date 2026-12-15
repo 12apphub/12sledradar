@@ -63,6 +63,9 @@ async function admin(req, url, env) {
   if (req.method === 'POST' && url.pathname === '/api/admin/done') {
     const d = await req.json(); await env.DB.prepare('UPDATE fb SET done=? WHERE id=?').bind(d.done ? 1 : 0, +d.id).run(); return json({ ok: true });
   }
+  if (req.method === 'POST' && url.pathname === '/api/admin/delete') {
+    const d = await req.json(); await env.DB.prepare('DELETE FROM fb WHERE id=?').bind(+d.id).run(); return json({ ok: true });
+  }
   return json({ error: 'not found' }, 404);
 }
 
@@ -82,10 +85,10 @@ let K=sessionStorage.getItem('k')||'';const $=s=>document.querySelector(s);const
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Admin':K,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401)throw 401;return r.json()}
 async function load(){let d;try{d=await api('/api/admin/list?show='+$('#show').value)}catch(e){$('#app').hidden=true;$('#login').hidden=false;$('#err').textContent=e===401?'Грешна парола':'Няма връзка';return}
  $('#login').hidden=true;$('#app').hidden=false;sessionStorage.setItem('k',K);
- $('#list').innerHTML=d.items.length?d.items.map(x=>'<div class="c'+(x.done?' done':'')+'" id="m'+x.id+'"><span class="tp">'+(T[x.topic]||x.topic)+'</span><span class="m">#'+x.id+' · '+new Date(x.at).toLocaleString('bg')+' · '+esc(x.region)+' · '+esc(x.lang)+' · v'+esc(x.ver)+(x.email?' · ✉️ <a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'')+'</span>'+(x.ctx?'<div class="m">'+esc(x.ctx)+'</div>':'')+'<div class="t">'+esc(x.text)+'</div>'+(x.reply?'<div class="rep"><b>Твоят отговор:</b> '+esc(x.reply)+'</div>':'')+'<textarea placeholder="Отговор (на езика на човека). Той ще го види в приложението.">'+esc(x.reply||'')+'</textarea><div class="row"><button class="ok" data-r="'+x.id+'">Изпрати отговор</button><button class="g" data-d="'+x.id+'" data-v="'+(x.done?0:1)+'">'+(x.done?'Върни':'✓ Готово')+'</button></div></div>').join(''):'<p>Няма писма.</p>';
+ $('#list').innerHTML=d.items.length?d.items.map(x=>'<div class="c'+(x.done?' done':'')+'" id="m'+x.id+'"><span class="tp">'+(T[x.topic]||x.topic)+'</span><span class="m">#'+x.id+' · '+new Date(x.at).toLocaleString('bg')+' · '+esc(x.region)+' · '+esc(x.lang)+' · v'+esc(x.ver)+(x.email?' · ✉️ <a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'')+'</span>'+(x.ctx?'<div class="m">'+esc(x.ctx)+'</div>':'')+'<div class="t">'+esc(x.text)+'</div>'+(x.reply?'<div class="rep"><b>Твоят отговор:</b> '+esc(x.reply)+'</div>':'')+'<textarea placeholder="Отговор (на езика на човека). Той ще го види в приложението.">'+esc(x.reply||'')+'</textarea><div class="row"><button class="ok" data-r="'+x.id+'">Изпрати отговор</button><button class="g" data-d="'+x.id+'" data-v="'+(x.done?0:1)+'">'+(x.done?'Върни':'✓ Готово')+'</button><button data-x="'+x.id+'">🗑 Изтрий</button></div></div>').join(''):'<p>Няма писма.</p>';
  if(location.hash){const e=document.getElementById('m'+location.hash.slice(1));e&&e.scrollIntoView()}}
 $('#go').onclick=()=>{K=$('#pw').value;load()};$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};$('#ref').onclick=load;$('#show').onchange=load;$('#out').onclick=()=>{sessionStorage.removeItem('k');K='';location.reload()};
-$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const t=b.closest('.c').querySelector('textarea').value;await api('/api/admin/reply',{id:+b.dataset.r,reply:t});load()}if(b.dataset.d){await api('/api/admin/done',{id:+b.dataset.d,done:+b.dataset.v});load()}};
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const t=b.closest('.c').querySelector('textarea').value;await api('/api/admin/reply',{id:+b.dataset.r,reply:t});load()}if(b.dataset.d){await api('/api/admin/done',{id:+b.dataset.d,done:+b.dataset.v});load()}if(b.dataset.x){if(!confirm('Да изтрия ли съобщение #'+b.dataset.x+' завинаги?'))return;await api('/api/admin/delete',{id:+b.dataset.x});load()}};
 if(K)load();
 </script></body></html>`;
 
@@ -101,5 +104,10 @@ export default {
       if (url.pathname === '/') return new Response('12 SledRadar API', { headers: CORS });
       return json({ error: 'not found' }, 404);
     } catch (e) { console.log(e.stack); return json({ error: 'server' }, 500); }
+  },
+  // Every night: forget IP fingerprints older than a day and delete messages older than 12 months.
+  async scheduled(event, env) {
+    await env.DB.prepare('UPDATE fb SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
+    await env.DB.prepare('DELETE FROM fb WHERE at<?').bind(Date.now() - 365 * 864e5).run();
   },
 };

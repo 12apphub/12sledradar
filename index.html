@@ -99,6 +99,7 @@ header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03
 .mapbtns .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .fbcard{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;margin:12px 0;padding:16px 18px;border:0;border-radius:24px;background:linear-gradient(135deg,#1B86E8,#46ACF5);color:#fff;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(27,134,232,.3)}.fbcard b{font-size:18px}.fbcard span{font-size:14px;opacity:.95}.fbdot{position:absolute;right:16px;top:16px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
 #rrdlg h3{margin:0 0 6px}#rrdlg .rrq{font-weight:700;margin:8px 0 6px;font-size:14px}#rrdlg .fbtops button{font-size:13px;padding:7px 10px}
+.rrb{position:absolute;right:-9px;top:-11px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#fff;color:#0B1B2B;border:2px solid #0B1B2B;font:800 10px/13px -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;z-index:2}.rrmk{background:none;border:0}.rrmk .rrb{position:static;display:block}
 .rrsum{font-weight:700;margin:0 0 6px}.rrsent{background:#e3f6e8;color:#1a6b38;border-radius:12px;padding:8px 12px;font-weight:700;margin:0 0 10px}#rrbox{transition:box-shadow .4s}#rrbox.rrflash{box-shadow:0 0 0 4px #2fbf6b}.rrl{list-style:none;margin:0 0 10px;padding:0}.rrl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px}.rrl li span{flex:1}.rrl button{border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12px;cursor:pointer;padding:6px}
 #fbbox h3{margin:0 0 6px}#fbbox p{margin:0 0 10px;font-size:14px}.fbtops{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.fbtops button{border:0;border-radius:16px;padding:7px 11px;background:#e9f3fc;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}.fbtops button.on{background:var(--ink);color:#fff}
 #fbbox textarea,#fbbox input{width:100%;box-sizing:border-box;border:1px solid #cfe0ef;border-radius:12px;padding:10px;font:inherit;font-size:15px;margin:0 0 8px;background:#fff;color:var(--ink)}#fbbox textarea{min-height:110px;resize:vertical}.fbrow{display:flex;gap:8px;justify-content:flex-end}.fbpriv{font-size:12px!important;opacity:.7}.fbmine{margin-top:14px;border-top:1px solid #e6eff7;padding-top:10px}.fbm{font-size:13px;margin:0 0 10px}.fbm q{display:block;quotes:none;opacity:.8;white-space:pre-wrap}.fbm .fbr{background:#eaf7ee;border-radius:10px;padding:8px;margin-top:4px;white-space:pre-wrap}.fbm .fbw{opacity:.6;font-size:12px}
@@ -244,7 +245,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">52</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">53</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1390,6 +1391,8 @@ function drawMarkers(list){
     const m=L.circleMarker([s.lat,s.lon],{radius:s.id===sel?10:6,color:'#fff',weight:1.5,fillColor:v==null?'#8a97a6':hex(v),fillOpacity:v==null?.75:.6}).addTo(map);
     m.bindTooltip(t('oth_tip',esc(loc(s,'n'))+' ('+esc(loc(s,'m'))+(spotRegion(s)!==(REGION||'eu')?', '+t('rg_'+spotRegion(s)):'')+')'));m.on('click',()=>showOther(s.id));m._oth=1;markers[s.id]=m});
   list.forEach(({s})=>markers[s.id]&&markers[s.id].bringToFront());
+  if(drawMarkers.rr)drawMarkers.rr.remove();drawMarkers.rr=L.layerGroup(Object.keys(RR.n).filter(id=>markers[id]).map(id=>{const s=SPOTS.find(x=>x.id===id);
+    return L.marker([s.lat,s.lon],{icon:L.divIcon({className:'rrmk',html:rrBadge(id),iconSize:[18,18],iconAnchor:[-3,20]}),interactive:false,keyboard:false})})).addTo(map);
   if(!drawMarkers.fit&&list.length&&$('#map').offsetWidth){const b=window.L.latLngBounds(list.map(x=>[x.s.lat,x.s.lon]));map.fitBounds(b,{padding:[30,30],maxZoom:7});drawMarkers.fit=true}
 }
 $('#locate').onclick=()=>{
@@ -1459,7 +1462,11 @@ const RV=(()=>{const day=new Date().toISOString().slice(0,10);const r=store.get(
 /* ---------- 🛷 „Карах тук днес“: кратки сигнали от карачи (само готови избори, без свободен текст), видими 48 ч ---------- */
 const RR_SURF=['powder','packed','crust','wet','deep','drift','thin','water','fog','closed'],RR_ICON={powder:'❄️',packed:'🛷',crust:'🧊',wet:'💧',deep:'📏',drift:'🌬️',thin:'🪨',water:'🌊',fog:'🌫️',closed:'⛔'};
 const rrTags=x=>String(x.surf||'').split(',').filter(k=>RR_ICON[k]);
-const RR={c:{},mine:store.get('rr_mine',[])};
+const RR={c:{},mine:store.get('rr_mine',[]),n:{}};
+// Брой пресни сигнали за всички места (за малкото бяло кръгче с число на картата и радара).
+async function rrCounts(){if(!navigator.onLine)return;try{const r=await fetch(FB_API+'/api/rr/counts');const d=await r.json();const n=d.counts||{};if(JSON.stringify(n)!==JSON.stringify(RR.n)){RR.n=n;try{render()}catch(_){}}}catch(e){}}
+setTimeout(rrCounts,1500);setInterval(rrCounts,10*60e3);
+const rrBadge=id=>RR.n[id]?`<b class="rrb" aria-label="${esc(t('rr_n',RR.n[id]))}">${RR.n[id]>9?'9+':RR.n[id]}</b>`:'';
 const rrSave=()=>store.set('rr_mine',RR.mine.filter(m=>Date.now()-m.at<48*3600e3));
 async function rrLoad(id,force){const c=RR.c[id];if(!force&&c&&Date.now()-c.t<5*60e3)return;if(!navigator.onLine)return;
   try{const r=await fetch(FB_API+'/api/rr?spots='+encodeURIComponent(id));const d=await r.json();RR.c[id]={t:Date.now(),items:(d.spots||{})[id]||[]};if(sel===id)rrPaint(id)}catch(e){}}
@@ -1491,7 +1498,7 @@ function rrOpen(id){const s=SPOTS.find(x=>x.id===id);if(!s)return;
       go.disabled=!(surf.length&&vote!=null);
       if(b===go&&!go.disabled){go.disabled=true;const key=fbKey();
         try{const r=await fetch(FB_API+'/api/rr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,spot:id,surf:surf.join(','),vote,lang:LANG})});const d=await r.json();
-          if(d.ok){RR.mine.push({id:d.id,key,at:d.at});rrSave();const c=RR.c[id]=RR.c[id]||{t:Date.now(),items:[]};c.items.unshift({id:d.id,at:d.at,surf:surf.join(','),vote});o.remove();RR.sent=id;rrPaint(id);alertMsg(t('rr_ok'));const bx=$('#rrbox');if(bx){bx.scrollIntoView({behavior:'smooth',block:'center'});bx.classList.add('rrflash');setTimeout(()=>bx.classList.remove('rrflash'),2500)}}
+          if(d.ok){RR.mine.push({id:d.id,key,at:d.at});rrSave();const c=RR.c[id]=RR.c[id]||{t:Date.now(),items:[]};c.items.unshift({id:d.id,at:d.at,surf:surf.join(','),vote});RR.n[id]=(RR.n[id]||0)+1;try{render()}catch(_){}o.remove();RR.sent=id;rrPaint(id);alertMsg(t('rr_ok'));const bx=$('#rrbox');if(bx){bx.scrollIntoView({behavior:'smooth',block:'center'});bx.classList.add('rrflash');setTimeout(()=>bx.classList.remove('rrflash'),2500)}}
           else{alertMsg(t(d.error==='already'?'rr_already':'rr_err'));go.disabled=false}}catch(_){alertMsg(t('rr_err'));go.disabled=false}}})})}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rrbox button');if(!b)return;const id=sel;
   if(b.id==='rrbtn')return rrOpen(id);
@@ -1904,7 +1911,7 @@ function renderRadar(list){
     return `<span class="rring${f<1/3?' fine':''}" style="width:${w}%;height:${w}%;left:${cx}%;top:${cy}%"></span><span class="rkm${f<1/3?' fine':''}" style="left:${cx+1}%;top:${cy-f*47*BZ}%">${niceN(uKm(d))} ${t('km')}</span>`}).join('');
   const dots=pts.map(p=>{const r=Math.sqrt(Math.min(1,p.dk/R))*47,x=50+(r*Math.sin(p.br)-BX)*BZ,y=50+(-r*Math.cos(p.br)-BY)*BZ;if(Math.hypot(x-50,y-50)>90)return'';const on=p.s.id===radarSel,isBest=best&&p.s.id===best.s.id;
     const lab=`<span class="rlab${x>55?' left':''}${(on||isBest)?' keep':''}" style="background:${hex(p.sc.v)};color:${fg(p.sc.v)}">${esc(loc(p.s,'n').split(' – ')[0])} ${r1(p.sc.v)}</span>`;
-    return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(uKm(p.dk))} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}</button>`}).join('');
+    return `<button class="rdot${on?' on':''}${p.s.st==='no'?' no':''}" data-rid="${p.s.id}" style="left:${x}%;top:${y}%;--c:${hex(p.sc.v)}" aria-label="${esc(loc(p.s,'n'))}: ${r1(p.sc.v)} ${t('of10')}, ${r0(uKm(p.dk))} ${t('km')}">${isBest?'<i class="rping"></i>':''}${lab}${rrBadge(p.s.id)}</button>`}).join('');
   box.innerHTML=`<div class="rdisc"><div id="rworld" class="rworld">${ring}<span class="rx" style="top:${cy}%"></span><span class="ry" style="left:${cx}%"></span><span class="rme" style="left:${cx}%;top:${cy}%" title="${esc(c.me?t('you'):t(RG().ck))}"></span>${dots}</div><div class="rsweep"></div></div><div class="rN">${t('north')}</div><div class="rzoom"><button class="rzb" data-rz="in" aria-label="${esc(t('zoom_in'))}">+</button><button class="rzb" data-rz="out" aria-label="${esc(t('zoom_out'))}">−</button><button class="rzb" id="rzreset" data-rz="reset" aria-label="${esc(t('zoom_reset'))}">⟲</button></div>`;
   applyRT();
   $('#radar-from').innerHTML=`${esc(c.me?t('r_from_me'):t('r_from_c',c.name||t(RG().ck)))} · <button class="linkbtn" id="radar-me">${esc(c.me?t('r_update'):t('r_use_me'))}</button><br><span class="rhint">${esc(t('r_hint'))}</span>`;

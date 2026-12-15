@@ -76,6 +76,11 @@ async function rrList(url, env) {
   const o = {}; for (const x of q.results || []) { (o[x.spot] = o[x.spot] || []).length < 20 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote }); }
   return new Response(JSON.stringify({ spots: o }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=60', ...CORS } });
 }
+async function rrCounts(env) {
+  const q = await env.DB.prepare('SELECT spot, COUNT(*) n FROM rr WHERE hidden=0 AND at>? GROUP BY spot').bind(Date.now() - 48 * 3600e3).all();
+  const o = {}; for (const x of q.results || []) o[x.spot] = x.n;
+  return new Response(JSON.stringify({ counts: o }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=120', ...CORS } });
+}
 async function rrFlag(req, env) {
   const d = await req.json().catch(() => ({})); const id = +d.id; if (!id) return json({ error: 'id' }, 400);
   const iph = await ipHash(req, env);
@@ -162,6 +167,7 @@ export default {
       if (req.method === 'GET' && url.pathname === '/api/fb/replies') return await replies(url, env);
       if (req.method === 'POST' && url.pathname === '/api/rr') return await rrNew(req, env);
       if (req.method === 'GET' && url.pathname === '/api/rr') return await rrList(url, env);
+      if (req.method === 'GET' && url.pathname === '/api/rr/counts') return await rrCounts(env);
       if (req.method === 'POST' && url.pathname === '/api/rr/flag') return await rrFlag(req, env);
       if (req.method === 'POST' && url.pathname === '/api/rr/delete') return await rrDelete(req, env);
       if (url.pathname.startsWith('/api/admin/')) return await admin(req, url, env);

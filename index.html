@@ -99,7 +99,7 @@ header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03
 .mapbtns .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .fbcard{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;margin:12px 0;padding:16px 18px;border:0;border-radius:24px;background:linear-gradient(135deg,#1B86E8,#46ACF5);color:#fff;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(27,134,232,.3)}.fbcard b{font-size:18px}.fbcard span{font-size:14px;opacity:.95}.fbdot{position:absolute;right:16px;top:16px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
 #rrdlg h3{margin:0 0 6px}#rrdlg .rrq{font-weight:700;margin:8px 0 6px;font-size:14px}#rrdlg .fbtops button{font-size:13px;padding:7px 10px}
-.rrb{position:absolute;right:-9px;top:-11px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#fff;color:#0B1B2B;border:2px solid #0B1B2B;font:800 10px/13px -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;z-index:2}.rrmk{background:none;border:0}.rrmk .rrb{position:static;display:block}
+.rrb{position:absolute;right:-9px;top:-11px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#fff;color:#0B1B2B;border:2px solid #0B1B2B;font:800 10px/13px -apple-system,system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}.rrmk{background:none;border:0}.rrmk .rrb{position:static;display:inline-block}
 .rrline{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 12px;border:0;border-radius:14px;background:#eef5fc;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}.rrline .rrb{position:static;flex:none}
 .rrmore{display:block;margin:-4px 0 10px;border:0;background:none;color:#1f7fd1;font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:4px 0}
 .rrsum{font-weight:700;margin:0 0 6px}.rrsent{background:#e3f6e8;color:#1a6b38;border-radius:12px;padding:8px 12px;font-weight:700;margin:0 0 10px}#rrbox{transition:box-shadow .4s}#rrbox.rrflash{box-shadow:0 0 0 4px #2fbf6b}.rrl{list-style:none;margin:0 0 10px;padding:0}.rrl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px}.rrl li span{flex:1}.rrl button{border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12px;cursor:pointer;padding:6px}
@@ -247,7 +247,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">55</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">56</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1470,7 +1470,7 @@ const RR={c:{},mine:store.get('rr_mine',[]),n:{}};
 // Брой пресни сигнали за всички места (за малкото бяло кръгче с число на картата и радара).
 async function rrCounts(){if(!navigator.onLine)return;try{const r=await fetch(FB_API+'/api/rr/counts');const d=await r.json();const n=d.counts||{};if(JSON.stringify(n)!==JSON.stringify(RR.n)){RR.n=n;try{render()}catch(_){}}}catch(e){}}
 setTimeout(rrCounts,1500);setInterval(rrCounts,10*60e3);
-const rrBadge=id=>RR.n[id]?`<b class="rrb" aria-label="${esc(t('rr_n',RR.n[id]))}">${RR.n[id]>9?'9+':RR.n[id]}</b>`:'';
+const rrBadge=id=>RR.n[id]?`<b class="rrb" aria-label="${esc(t('rr_n',RR.n[id]))}">${RR.n[id]}</b>`:'';
 const rrDev=()=>{let d=store.get('rr_dev','');if(!d){d=fbKey();store.set('rr_dev',d)}return d};
 const rrSave=()=>store.set('rr_mine',RR.mine.filter(m=>Date.now()-m.at<48*3600e3));
 async function rrLoad(id,force){const c=RR.c[id];if(!force&&c&&Date.now()-c.t<5*60e3)return;if(!navigator.onLine)return;
@@ -1886,7 +1886,7 @@ function spotCard(id,more=true){
     <div><h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(loc(s,'m'))} · ${r0(uM(s.el))} ${t('m')}${hasMe()?' · 🚗 ~'+fmtH(driveH(s)):''} · <span style="color:${ST[s.st][1]};font-weight:700">${esc(t('sh_'+s.st+(s.r&&s.st==='ok'?'_na':'')))}</span></p></div></div>
     <div class="sstats"><span><b>${r0(uCm(sc.s.depth))} ${t('cm')}</b>${t('k_snow')}</span><span><b style="color:#1f7fd1">+${r0(uCm(sc.s.fresh48))} ${t('cm')}</b>${t('fresh_s')}</span><span><b style="color:#5b3fd6">${r0(uT(h.temperature_2m[i]))}°</b>${t('now_s')}</span><span><b>${r0(uKmh(h.wind_gusts_10m[i]))}</b>${t('gusts_kmh')}</span><span><b>${esc(WC[h.weather_code[i]]||'–')}</b>${t('k_wx')}</span></div>
     ${safeLine(s,d,h,i)}
-    ${RR.n[id]?`<button class="rrline" data-rrgo="${id}"><b class="rrb">${RR.n[id]>9?'9+':RR.n[id]}</b> ${esc(t('rr_n',RR.n[id]))} · ${esc(t('rr_see'))}</button>`:''}
+    ${RR.n[id]?`<button class="rrline" data-rrgo="${id}"><b class="rrb">${RR.n[id]}</b> ${esc(t('rr_n',RR.n[id]))} · ${esc(t('rr_see'))}</button>`:''}
     <div class="sacts">${s.c==='GL'?`<span class="mut" style="align-self:center;font-size:13px">✈ ${esc(t('no_road'))}</span>`:`<button class="btn pri" data-navpick aria-expanded="false">${t('nav_short')}</button>`}${more?`<button class="btn" data-detail="${s.id}">${t('details')}</button>`:''}<button class="btn" data-share="${s.id}" aria-label="${esc(t('share_plan'))}">📤</button></div>
     <div class="navpick" hidden><a class="btn navg" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a><a class="btn navw" href="${waze}" target="_blank" rel="noopener">Waze</a></div></div>`;
 }

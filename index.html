@@ -709,11 +709,20 @@ window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C
    OR:R('Oregon (TripCheck)','https://tripcheck.com/'),CA:R('California (Caltrans QuickMap)','https://quickmap.dot.ca.gov/'),PA:R('511PA','https://www.511pa.com/'),ND:R('North Dakota (NDDOT)','https://travel.dot.nd.gov/')},
   ca:{BC:R('British Columbia (DriveBC)','https://www.drivebc.ca/'),AB:R('511 Alberta','https://511.alberta.ca/'),ON:R('Ontario 511','https://511on.ca/'),QC:R('Québec 511','https://www.quebec511.info/en/Carte/Default.aspx'),
    SK:R('Saskatchewan Highway Hotline','https://hotline.gov.sk.ca/'),MB:R('Manitoba 511','https://www.manitoba511.ca/'),NB:R('New Brunswick 511','https://511.gnb.ca/'),NS:R('511 Nova Scotia','https://511.novascotia.ca/'),NL:R('511 Newfoundland and Labrador','https://511nl.ca/'),YT:R('511 Yukon','https://511yukon.ca/')},
-  eu:{SE:R('Sverige (Trafikverket)','https://www.trafikverket.se/trafikinformation/vag/?TrafficType=personalTraffic&Layers=Cameras%2B'),FI:R('Suomi (Fintraffic)','https://liikennetilanne.fintraffic.fi/kelikamerat/')}};
+  eu:{NO:R('Norge (Statens vegvesen)','https://www.vegvesen.no/trafikkinformasjon/reiseinformasjon/'),IS:R('Ísland (Umferðin – Vegagerðin)','https://umferdin.is/en'),SE:R('Sverige (Trafikverket)','https://www.trafikverket.se/trafikinformation/vag/?TrafficType=personalTraffic&Layers=Cameras%2B'),FI:R('Suomi (Fintraffic)','https://liikennetilanne.fintraffic.fi/kelikamerat/')}};
  const ONE={gudauri:[['Гудаури – камера на живо','Gudauri – live webcam','https://www.skiresort.com/en/ski-resort/gudauri/webcams/']],
   grauroig:[['Гранвалира – камери (вкл. Грау Рой)','Grandvalira webcams (incl. Grau Roig)','https://www.skiresort.com/en/ski-resort/grandvalira-pas-de-la-casa-grau-roig-soldeu-el-tarter-canillo-encamp/webcams/']],
-  queenstown:[['Куинстаун – камери','Queenstown webcams','https://www.skiresort.com/en/ski-resort/the-remarkables/webcams/']]};
- (window.SPOTS||[]).forEach(s=>{const r=s.r||'eu',c=(BY[r]||{})[s.c];const L=[...(CAMS[s.id]||[]),...(ONE[s.id]||[])];if(c)L.push(c);if(L.length)CAMS[s.id]=L})})();
+  queenstown:[['Куинстаун – камери','Queenstown webcams','https://www.skiresort.com/en/ski-resort/the-remarkables/webcams/']],
+  sisimiut:[['Сисимиут – летището, на живо','Sisimiut airport – live webcam','https://www.skylinewebcams.com/webcam/greenland/qeqqata/sisimiut/airport.html']],
+  tasiilaq:[['Тасийлак – камера на живо','Tasiilaq – live webcam','https://www.feratel.com/en/webcams/greenland/east-greenland/tasiilaq-the-red-house']],
+  sapporo:[['Пътни камери – Сапоро–Отару (NEXCO)','Road cameras – Sapporo–Otaru (NEXCO)','https://www.driveplaza.com/traffic/camera/hokkaido_sassondo.html']],
+  niki:[['Пътни камери – Ширибеши / Йоичи (NEXCO)','Road cameras – Shiribeshi / Yoichi (NEXCO)','https://www.driveplaza.com/traffic/camera/hokkaido_shiribeshido.html']],
+  ushuaia:[['Серо Кастор – камери','Cerro Castor webcams','https://www.onthesnow.com/argentina/cerro-castor/webcams']],
+  chapelco:[['Чапелко – камери','Chapelco webcams','https://www.onthesnow.com/argentina/chapelco/webcams']],
+  tsaghkadzor:[['Цахкадзор – писта, на живо','Tsaghkadzor slopes – live webcam','https://liveworldwebcams.com/tsakhkadzor-armenia-live-webcam/']],
+  karakol:[['Каракол – писта, на живо','Karakol ski base – live webcam','https://webcams.org.ru/eng-live-karakol.html']],
+  mzaar:[['Мзаар – камера на курорта','Mzaar resort webcam','https://www.skimzaar.com/mzaar-kfardebian/ski-resort/mzaar-webcam.asp']]};
+ (window.SPOTS||[]).forEach(s=>{const r=s.r||'eu',c=s.id==='svalbard'?null:(BY[r]||{})[s.c];const L=[...(CAMS[s.id]||[]),...(ONE[s.id]||[])];if(c)L.push(c);if(L.length)CAMS[s.id]=L})})();
 </script>
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */

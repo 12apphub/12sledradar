@@ -367,5 +367,16 @@ def release():
           'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
     print('RELEASED')
 
+def cancel():
+    """Take the waiting submission out of Apple review (back to editable)."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    for x in call('GET', f'/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10')['data']:
+        st = x['attributes'].get('state')
+        print('  submission', x['id'], st)
+        if st in ('WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'):
+            call('PATCH', f"/reviewSubmissions/{x['id']}", {'data': {'type': 'reviewSubmissions', 'id': x['id'], 'attributes': {'canceled': True}}})
+            print('  CANCELED', x['id'])
+
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update, 'prepare': lambda: update(False)}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update, 'prepare': lambda: update(False), 'cancel': cancel}[sys.argv[1]]()

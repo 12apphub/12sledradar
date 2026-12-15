@@ -1,6 +1,8 @@
 // 12 SledRadar – ideas & feedback from the app.
 // POST /api/fb            new message from the app -> saved in D1, e-mail to the owner
 // GET  /api/fb/replies    the app asks for team replies to its own messages (by secret keys kept on the phone)
+// POST /api/rr            "Rode here today" report (preset choices only) · GET /api/rr?spots=… last 48 h
+// POST /api/rr/flag       anyone can flag a wrong report (3 flags hide it) · POST /api/rr/delete  author deletes by secret key
 // GET  /admin             owner page (password = ADMIN_KEY secret) to read and answer
 import { EmailMessage } from 'cloudflare:email';
 
@@ -48,6 +50,45 @@ async function replies(url, env) {
   return json({ replies: q.results || [] });
 }
 
+
+// ---------- "Rode here today" rider reports ----------
+const SURF = ['powder', 'packed', 'crust', 'wet', 'thin'];
+const ipHash = (req, env) => sha((req.headers.get('CF-Connecting-IP') || '') + (env.ADMIN_KEY || ''));
+async function rrNew(req, env) {
+  let d; try { d = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  const spot = clip(d.spot, 40); if (!/^[a-z0-9_-]{2,40}$/.test(spot)) return json({ error: 'spot' }, 400);
+  const surf = SURF.includes(d.surf) ? d.surf : null; const vote = [-1, 0, 1].includes(d.vote) ? d.vote : null;
+  if (!surf || vote === null) return json({ error: 'choice' }, 400);
+  const key = clip(d.key, 64).replace(/[^a-f0-9]/g, ''); if (key.length < 16) return json({ error: 'key' }, 400);
+  const iph = await ipHash(req, env), now = Date.now();
+  const n = await env.DB.prepare('SELECT COUNT(*) c FROM rr WHERE iph=? AND at>?').bind(iph, now - 864e5).first('c');
+  if (n >= 10) return json({ error: 'too many' }, 429);
+  const dup = await env.DB.prepare('SELECT id FROM rr WHERE iph=? AND spot=? AND at>?').bind(iph, spot, now - 6 * 3600e3).first('id');
+  if (dup) return json({ error: 'already' }, 429);
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO rr(key,spot,at,surf,vote,lang,iph) VALUES(?,?,?,?,?,?,?)').bind(key, spot, now, surf, vote, clip(d.lang, 8), iph).run();
+  return json({ ok: true, id: r.meta.last_row_id, at: now });
+}
+async function rrList(url, env) {
+  const spots = (url.searchParams.get('spots') || '').split(',').filter(x => /^[a-z0-9_-]{2,40}$/.test(x)).slice(0, 80);
+  if (!spots.length) return json({ spots: {} });
+  const q = await env.DB.prepare(`SELECT id,spot,at,surf,vote FROM rr WHERE hidden=0 AND at>? AND spot IN (${spots.map(() => '?').join(',')}) ORDER BY at DESC LIMIT 800`)
+    .bind(Date.now() - 48 * 3600e3, ...spots).all();
+  const o = {}; for (const x of q.results || []) { (o[x.spot] = o[x.spot] || []).length < 20 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote }); }
+  return new Response(JSON.stringify({ spots: o }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=60', ...CORS } });
+}
+async function rrFlag(req, env) {
+  const d = await req.json().catch(() => ({})); const id = +d.id; if (!id) return json({ error: 'id' }, 400);
+  const iph = await ipHash(req, env);
+  await env.DB.prepare('INSERT OR IGNORE INTO rrflag(rid,iph) VALUES(?,?)').bind(id, iph).run();
+  await env.DB.prepare('UPDATE rr SET flags=(SELECT COUNT(*) FROM rrflag WHERE rid=?), hidden=CASE WHEN (SELECT COUNT(*) FROM rrflag WHERE rid=?)>=3 THEN 1 ELSE hidden END WHERE id=?').bind(id, id, id).run();
+  return json({ ok: true });
+}
+async function rrDelete(req, env) {
+  const d = await req.json().catch(() => ({})); const key = clip(d.key, 64).replace(/[^a-f0-9]/g, '');
+  if (key.length < 16) return json({ error: 'key' }, 400);
+  await env.DB.prepare('DELETE FROM rr WHERE key=?').bind(key).run(); return json({ ok: true });
+}
+
 async function admin(req, url, env) {
   if (!same(req.headers.get('X-Admin') || '', env.ADMIN_KEY || '')) return json({ error: 'no' }, 401);
   if (url.pathname === '/api/admin/list') {
@@ -66,6 +107,13 @@ async function admin(req, url, env) {
   if (req.method === 'POST' && url.pathname === '/api/admin/delete') {
     const d = await req.json(); await env.DB.prepare('DELETE FROM fb WHERE id=?').bind(+d.id).run(); return json({ ok: true });
   }
+  if (url.pathname === '/api/admin/rr') {
+    const q = await env.DB.prepare('SELECT id,spot,at,surf,vote,lang,flags,hidden FROM rr ORDER BY id DESC LIMIT 300').all();
+    return json({ items: q.results || [] });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/admin/rrdel') {
+    const d = await req.json(); await env.DB.prepare('DELETE FROM rr WHERE id=?').bind(+d.id).run(); return json({ ok: true });
+  }
   return json({ error: 'not found' }, 404);
 }
 
@@ -78,17 +126,18 @@ header b{font-size:18px;flex:1}button,select{font:inherit;border:0;border-radius
 .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.ok{background:#1a8a4a;color:#fff}.g{background:#e7eef5}.rep{background:#f1f8ee;border-radius:10px;padding:8px;margin-top:8px;white-space:pre-wrap}
 #login{max-width:340px;margin:60px auto}#login input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #cfe0ef;font:inherit;margin:8px 0}</style></head><body>
 <div id="login" class="c"><b>12 SledRadar – писма</b><p>Въведи паролата си:</p><input id="pw" type="password" autocomplete="current-password"><button class="ok" id="go">Влез</button><p id="err" style="color:#c62828"></p></div>
-<div id="app" hidden><header><b>💡 Писма от хората</b><select id="show"><option value="open">Неотметнати</option><option value="all">Всички</option></select><button class="g" id="ref">↻</button><button class="g" id="out">Изход</button></header><main id="list"></main></div>
+<div id="app" hidden><header><b>💡 Писма от хората</b><select id="show"><option value="open">Неотметнати</option><option value="all">Всички</option><option value="rr">🛷 Сигнали от карачи</option></select><button class="g" id="ref">↻</button><button class="g" id="out">Изход</button></header><main id="list"></main></div>
 <script>
 const T={area:'📍 Моят район',idea:'✨ Идея',easier:'👍 По-удобно',bug:'🐞 Не работи',other:'💬 Друго'};
 let K=sessionStorage.getItem('k')||'';const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'X-Admin':K,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401)throw 401;return r.json()}
-async function load(){let d;try{d=await api('/api/admin/list?show='+$('#show').value)}catch(e){$('#app').hidden=true;$('#login').hidden=false;$('#err').textContent=e===401?'Грешна парола':'Няма връзка';return}
+async function load(){let d;const RR=$('#show').value==='rr';try{d=await api(RR?'/api/admin/rr':'/api/admin/list?show='+$('#show').value)}catch(e){$('#app').hidden=true;$('#login').hidden=false;$('#err').textContent=e===401?'Грешна парола':'Няма връзка';return}
  $('#login').hidden=true;$('#app').hidden=false;sessionStorage.setItem('k',K);
+ if(RR){$('#list').innerHTML=d.items.length?d.items.map(x=>'<div class="c'+(x.hidden?' done':'')+'"><span class="tp">'+esc(x.spot)+'</span><span class="m">#'+x.id+' · '+new Date(x.at).toLocaleString('bg')+' · '+esc(x.lang)+' · сигнали за грешка: '+x.flags+(x.hidden?' (скрит)':'')+'</span><div class="t">'+esc(x.surf)+' · '+(x.vote>0?'👍':x.vote<0?'👎':'👌')+'</div><div class="row"><button data-rx="'+x.id+'">🗑 Изтрий</button></div></div>').join(''):'<p>Няма сигнали.</p>';return}
  $('#list').innerHTML=d.items.length?d.items.map(x=>'<div class="c'+(x.done?' done':'')+'" id="m'+x.id+'"><span class="tp">'+(T[x.topic]||x.topic)+'</span><span class="m">#'+x.id+' · '+new Date(x.at).toLocaleString('bg')+' · '+esc(x.region)+' · '+esc(x.lang)+' · v'+esc(x.ver)+(x.email?' · ✉️ <a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'')+'</span>'+(x.ctx?'<div class="m">'+esc(x.ctx)+'</div>':'')+'<div class="t">'+esc(x.text)+'</div>'+(x.reply?'<div class="rep"><b>Твоят отговор:</b> '+esc(x.reply)+'</div>':'')+'<textarea placeholder="Отговор (на езика на човека). Той ще го види в приложението.">'+esc(x.reply||'')+'</textarea><div class="row"><button class="ok" data-r="'+x.id+'">Изпрати отговор</button><button class="g" data-d="'+x.id+'" data-v="'+(x.done?0:1)+'">'+(x.done?'Върни':'✓ Готово')+'</button><button data-x="'+x.id+'">🗑 Изтрий</button></div></div>').join(''):'<p>Няма писма.</p>';
  if(location.hash){const e=document.getElementById('m'+location.hash.slice(1));e&&e.scrollIntoView()}}
 $('#go').onclick=()=>{K=$('#pw').value;load()};$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};$('#ref').onclick=load;$('#show').onchange=load;$('#out').onclick=()=>{sessionStorage.removeItem('k');K='';location.reload()};
-$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const t=b.closest('.c').querySelector('textarea').value;await api('/api/admin/reply',{id:+b.dataset.r,reply:t});load()}if(b.dataset.d){await api('/api/admin/done',{id:+b.dataset.d,done:+b.dataset.v});load()}if(b.dataset.x){if(!confirm('Да изтрия ли съобщение #'+b.dataset.x+' завинаги?'))return;await api('/api/admin/delete',{id:+b.dataset.x});load()}};
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const t=b.closest('.c').querySelector('textarea').value;await api('/api/admin/reply',{id:+b.dataset.r,reply:t});load()}if(b.dataset.d){await api('/api/admin/done',{id:+b.dataset.d,done:+b.dataset.v});load()}if(b.dataset.rx){await api('/api/admin/rrdel',{id:+b.dataset.rx});load()}if(b.dataset.x){if(!confirm('Да изтрия ли съобщение #'+b.dataset.x+' завинаги?'))return;await api('/api/admin/delete',{id:+b.dataset.x});load()}};
 if(K)load();
 </script></body></html>`;
 
@@ -97,6 +146,9 @@ async function cleanup(env) {
   try {
     await env.DB.prepare('UPDATE fb SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
     await env.DB.prepare('DELETE FROM fb WHERE at<?').bind(Date.now() - 365 * 864e5).run();
+    await env.DB.prepare('DELETE FROM rr WHERE at<?').bind(Date.now() - 7 * 864e5).run();
+    await env.DB.prepare('UPDATE rr SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
+    await env.DB.prepare('DELETE FROM rrflag WHERE rid NOT IN (SELECT id FROM rr)').run();
   } catch (e) { console.log('cleanup', e.message); }
 }
 
@@ -108,6 +160,10 @@ export default {
     try {
       if (req.method === 'POST' && url.pathname === '/api/fb') return await newMsg(req, env, ctx);
       if (req.method === 'GET' && url.pathname === '/api/fb/replies') return await replies(url, env);
+      if (req.method === 'POST' && url.pathname === '/api/rr') return await rrNew(req, env);
+      if (req.method === 'GET' && url.pathname === '/api/rr') return await rrList(url, env);
+      if (req.method === 'POST' && url.pathname === '/api/rr/flag') return await rrFlag(req, env);
+      if (req.method === 'POST' && url.pathname === '/api/rr/delete') return await rrDelete(req, env);
       if (url.pathname.startsWith('/api/admin/')) return await admin(req, url, env);
       if (url.pathname === '/admin') return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store' } });
       if (url.pathname === '/') return new Response('12 SledRadar API', { headers: CORS });

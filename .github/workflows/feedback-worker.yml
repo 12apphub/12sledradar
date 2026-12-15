@@ -3,6 +3,7 @@ name: Feedback server (Cloudflare)
 # Needs GitHub secrets: CLOUDFLARE_API_TOKEN, R2_ACCOUNT_ID (the Cloudflare account id), FB_ADMIN_KEY, FB_NOTIFY_TO.
 on:
   push:
+    branches: [main]   # world-ios changes go live only by a manual run (after the owner's yes)
     paths: ['feedback-worker/**', '.github/workflows/feedback-worker.yml']
   workflow_dispatch:
 permissions:

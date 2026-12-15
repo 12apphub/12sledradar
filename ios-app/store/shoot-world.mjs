@@ -76,4 +76,20 @@ const mod3d = (name, opt, center2d, z2d, cam) => scene(name, opt, async (page, s
 await mod3d('g-3d-us', { region: 'us', geo: { latitude: 43.6, longitude: -110.5 } }, [43.76, -110.07], 12, { center: [-110.07, 43.74], zoom: 11.6, pitch: 66, bearing: -25 });
 await mod3d('h-3d-ca', { region: 'ca', locale: 'en-CA', tz: 'America/Vancouver', geo: { latitude: 51.0, longitude: -118.2 } }, [51.03, -118.15], 11, { center: [-118.12, 51.05], zoom: 11.4, pitch: 70, bearing: 35 });
 
+await scene('i-world', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#map'); await ready(); await page.waitForTimeout(3000);
+  await page.evaluate(() => window.SR.map.setView([50, -45], 3)); await snap('1-all-spots', 9000);
+  const id = await page.evaluate(() => Object.entries(window.SR.markers).find(([k, m]) => m._oth && /Whitehorse/i.test(m.getTooltip().getContent()))?.[0]);
+  if (id) { await page.evaluate(id => window.SR.showOther(id), id); await page.waitForTimeout(2500);
+    await page.evaluate(() => document.querySelector('.othnote')?.scrollIntoView({ block: 'start' })); await page.evaluate(() => window.scrollBy(0, -20)); await snap('2-other-spot'); }
+});
+
+await scene('j-feedback', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#more'); await ready();
+  await page.evaluate(() => document.querySelector('#fbbtn')?.scrollIntoView({ block: 'center' })); await snap('1-card');
+  await page.click('#fbbtn'); await page.waitForTimeout(500);
+  await page.click('[data-fbt="area"]'); await page.fill('#fbtext', 'Please add the Tug Hill east trails near Lowville, NY. Great snow there every January!');
+  await snap('2-form');
+});
+
 await browser.close();

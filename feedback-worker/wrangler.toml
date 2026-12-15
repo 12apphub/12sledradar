@@ -13,5 +13,3 @@ database_id = "__D1_ID__"
 [[send_email]]
 name = "MAILER"
 
-[triggers]
-crons = ["17 3 * * *"]

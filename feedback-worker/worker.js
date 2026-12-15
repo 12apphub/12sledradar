@@ -92,10 +92,19 @@ $('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(
 if(K)load();
 </script></body></html>`;
 
+// Cleanup on every request (no cron needed): forget IP fingerprints older than a day, delete messages older than 12 months.
+async function cleanup(env) {
+  try {
+    await env.DB.prepare('UPDATE fb SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
+    await env.DB.prepare('DELETE FROM fb WHERE at<?').bind(Date.now() - 365 * 864e5).run();
+  } catch (e) { console.log('cleanup', e.message); }
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (url.pathname.startsWith('/api/')) ctx.waitUntil(cleanup(env));
     try {
       if (req.method === 'POST' && url.pathname === '/api/fb') return await newMsg(req, env, ctx);
       if (req.method === 'GET' && url.pathname === '/api/fb/replies') return await replies(url, env);
@@ -104,10 +113,5 @@ export default {
       if (url.pathname === '/') return new Response('12 SledRadar API', { headers: CORS });
       return json({ error: 'not found' }, 404);
     } catch (e) { console.log(e.stack); return json({ error: 'server' }, 500); }
-  },
-  // Every night: forget IP fingerprints older than a day and delete messages older than 12 months.
-  async scheduled(event, env) {
-    await env.DB.prepare('UPDATE fb SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
-    await env.DB.prepare('DELETE FROM fb WHERE at<?').bind(Date.now() - 365 * 864e5).run();
   },
 };

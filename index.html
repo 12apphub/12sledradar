@@ -1771,9 +1771,13 @@ function spotSelect(idAttr,cur){
   const groups={};RSP().forEach(x=>{const g=loc(x,'m');(groups[g]=groups[g]||[]).push(x)});
   return `<select id="${idAttr}" class="bigsel">${Object.entries(groups).map(([g,xs])=>`<optgroup label="${esc(g)}">${xs.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${esc(loc(x,'n'))}${x.st==='no'?' ⛔':''}</option>`).join('')}</optgroup>`).join('')}</select>`;
 }
-let kogaId=null;
+let kogaId=null,kogaSig=null;
+// Избраната страна/щат/филтър на картата важи и за „Кога“ и „Сравни“: щом филтърът се смени,
+// избраното място, което вече не е в него, се сменя с най-добре оценено място от новия филтър.
+const fSig=()=>[REGION,CSEL,MTN,store.get(naKey(),'all'),store.get('hrs',0)].join('|');
 function renderKoga(){
-  const el=$('#kogabox');if(!el)return;if(!kogaId){const L=scored();kogaId=radarSel||(L.find(x=>x.s.st!=='no')||L[0])?.s.id}const s=SPOTS.find(x=>x.id===kogaId),d=DATA[kogaId];
+  const el=$('#kogabox');if(!el)return;{const L=scored(),sg=fSig();if(kogaSig!==sg){if(L.length&&!L.find(x=>x.s.id===kogaId))kogaId=null;kogaSig=sg}
+  if(!kogaId)kogaId=(radarSel&&L.find(x=>x.s.id===radarSel)?radarSel:null)||(L.find(x=>x.s.st!=='no')||L[0])?.s.id}const s=SPOTS.find(x=>x.id===kogaId),d=DATA[kogaId];
   if(!s||!d){el.innerHTML=spotSelect('kogapick',kogaId)+`<p class="mut">${esc(t('no_wx'))}</p>`;return}
   const h=d.hourly,dl=d.daily,ns=noonScores(h),WC=t('wc');const best=[...ns].sort((a,b)=>b.v-a.v)[0];
   const rows=ns.map(n=>{const k=dl.time.indexOf(n.d);const isT=n.d===today(),isB=best&&n.d===best.d;
@@ -1787,12 +1791,14 @@ document.addEventListener('change',e=>{if(e.target.id==='kogapick'){kogaId=e.tar
   if(e.target.id==='cmpA'){cmpA=e.target.value;renderSravni()}if(e.target.id==='cmpB'){cmpB=e.target.value;renderSravni()}});
 
 /* --- СРАВНИ --- */
-let cmpA=null,cmpB=null,cmpFull=false;
+let cmpA=null,cmpB=null,cmpFull=false,cmpSig=null;
 const AVA={Рила:'https://report.avalanche.bg/',Пирин:'https://report.avalanche.bg/',Витоша:'https://report.avalanche.bg/','Стара планина':'https://www.pss-bg.bg/mountain/'};
 function avaHTML(s){const u=AVA[s.m];return u?`<a href="${u}" target="_blank" rel="noopener">${esc(t('ava_open'))}</a>`:`<span class="mut">${esc(t('ava_none'))}</span>`}
 function renderSravni(){
   const el=$('#sravnibox');if(!el)return;const list=scored();
-  const legal=list.filter(x=>x.s.st!=='no');cmpA=cmpA||(legal[0]||list[0])?.s.id;cmpB=cmpB||(legal.find(x=>x.s.id!==cmpA)||list.find(x=>x.s.id!==cmpA))?.s.id;
+  const legal=list.filter(x=>x.s.st!=='no');{const sg=fSig();if(cmpSig!==sg){if(list.length){const inF=id=>list.some(x=>x.s.id===id);if(!inF(cmpA))cmpA=null;if(!inF(cmpB))cmpB=null;if(!cmpA&&cmpB){cmpA=cmpB;cmpB=null}}cmpSig=sg}}cmpA=cmpA||(legal[0]||list[0])?.s.id;cmpB=cmpB||(legal.find(x=>x.s.id!==cmpA)||list.find(x=>x.s.id!==cmpA))?.s.id;
+  // само едно място в избраната страна: сравни го с най-близкото място от региона
+  if(cmpA&&!cmpB){const a=SPOTS.find(x=>x.id===cmpA);let bd=1e9;if(a)RSP().forEach(x=>{if(x.id===cmpA||!DATA[x.id]||x.st==='no')return;const d=distKm(a.lat,a.lon,x.lat,x.lon);if(d<bd){bd=d;cmpB=x.id}})}
   const one=id=>{const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s||!d)return null;const h=d.hourly,i=idxNow(h),sc=score(h,i),ns=noonScores(h),b=[...ns].sort((x,y)=>y.v-x.v)[0];return{s,h,i,sc,ns,b,dl:d.daily}};
   const A=one(cmpA),B=one(cmpB);
   if(!A||!B){el.innerHTML=`<p class="mut">${esc(t('no_wx'))}</p>`;return}

@@ -296,7 +296,7 @@ header .ttl{width:100%;justify-content:space-between}
 .mapchips{padding-bottom:0}
 #mapwrap{position:relative;margin:0 14px;border-radius:24px;overflow:hidden;box-shadow:0 12px 30px rgba(8,26,46,.18)}
 #map{height:52vh;height:52dvh}
-.mapfirst{position:absolute;left:10px;right:10px;top:10px;z-index:1200;background:rgba(8,26,46,.88);color:#fff;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}.mapfirst[hidden]{display:none}
+.mapfirst{position:absolute;left:10px;right:10px;top:10px;z-index:1200;background:rgba(8,26,46,.88);color:#fff;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}.mapfirst[hidden]{display:none}
 @media(min-width:900px){#mapwrap{margin:0 0 0 14px}#map{height:calc(100dvh - 210px)}}
 #detail{padding:14px}
 .box{border:0;border-radius:22px;background:#fff;box-shadow:0 8px 22px rgba(8,26,46,.08)}
@@ -1718,10 +1718,10 @@ function route(){let v=(location.hash||'#radar').slice(1);document.body.dataset.
 window.addEventListener('hashchange',route);
 // Първо зареждане на картата в даден регион: кратко съобщение, докато се заредят плочките.
 function mapFirstNote(){const el=$('#mapfirst');if(!el||!map)return;const k='mapok_'+(REGION||'eu');if(store.get(k,false)){el.hidden=true;return}
-  el.textContent=t('map_first');el.hidden=false;let done=false;const t0=Date.now();const ok=()=>{if(done)return;done=true;store.set(k,true);setTimeout(()=>{el.hidden=true},Math.max(600,4000-(Date.now()-t0)))};
+  el.textContent=t('map_first');el.hidden=false;let done=false;const t0=Date.now();const ok=()=>{if(done)return;done=true;store.set(k,true);setTimeout(()=>{el.hidden=true},Math.max(600,12000-(Date.now()-t0)))};
   try{const ml=LAYERS.vec&&LAYERS.vec.getMaplibreMap&&LAYERS.vec.getMaplibreMap();if(ml&&map.hasLayer(LAYERS.vec)){if(ml.loaded()&&ml.areTilesLoaded())ok();else ml.once('idle',ok)}}catch(e){}
   Object.values(LAYERS).forEach(l=>{if(l&&l.once&&map.hasLayer(l)&&l instanceof L.TileLayer)l.once('load',ok)});
-  setTimeout(()=>{if(!done)el.hidden=true},25000)}
+  el.onclick=()=>{el.hidden=true};setTimeout(()=>{if(!done)el.hidden=true},30000)}
 // Легнал телефон в таба с картата: картата заема екрана, останалите данни са под нея.
 matchMedia('(orientation:landscape) and (max-height:520px)').addEventListener('change',e=>{if(document.body.dataset.v!=='map'||!map)return;setTimeout(()=>{map.invalidateSize();if(e.matches)$('#mapwrap').scrollIntoView({block:'start'});else window.scrollTo(0,0)},250)});
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)show(b.dataset.id)});

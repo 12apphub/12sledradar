@@ -97,4 +97,13 @@ await scene('k-eu-en', { region: 'eu', locale: 'en-GB', lang: 'en', tz: 'Europe/
   const id = await top(page); if (id) { await page.evaluate(id => window.SR.show(id), id); await snap('2-spot'); }
 });
 
+const demoRoute = (() => { const pts = []; const t0 = Math.round(Date.now() / 1000) - 3 * 3600;
+  for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2; pts.push([+(44.812 + 0.03 * Math.sin(a) + 0.004 * Math.sin(a * 7)).toFixed(6), +(-71.885 + 0.05 * (1 - Math.cos(a)) + 0.005 * Math.cos(a * 5)).toFixed(6), Math.round(380 + 120 * Math.sin(a * 3) + 60 * Math.sin(a * 1.7)), t0 + i * 25]); }
+  return [{ name: 'Island Pond loop', pts, date: new Date().toLocaleDateString('sv-SE'), ts: Date.now() - 3 * 3600e3 }]; })();
+await scene('l-menus', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 }, ls: { routes: demoRoute } }, async (page, snap, ready) => {
+  await page.goto(URL + '#routes'); await ready(); await page.click('[data-st="0"]'); await snap('1-routes');
+  await page.goto(URL + '#more'); await page.waitForTimeout(800);
+  await page.evaluate(() => { document.querySelector('.safety').scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); }); await snap('2-safety');
+});
+
 await browser.close();

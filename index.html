@@ -37,6 +37,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .view{display:none}.view.on{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* съобщения (вместо да се презаписва реда със статуса) */
+#offbadge{position:absolute;left:58px;top:12px;z-index:900;padding:5px 10px;border-radius:99px;background:#081a2e;color:#fff;font-size:13px;font-weight:700;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}#offbadge[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2000;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none}
 #toast.on{display:block}
 /* легенда на картата */
@@ -1184,7 +1185,7 @@ function initMap(){
   map=L.map('map',{layers:LAYERS.vec?[]:[LAYERS.topo],zoomControl:true,minZoom:2,maxZoom:19}).setView([42.4,24.0],7);
   POI={fuel:L.layerGroup(),food:L.layerGroup(),park:L.layerGroup(),trail:L.layerGroup()};
   mapLayerControl();offLayer();
-  L.control.scale({imperial:true}).addTo(map);
+  L.control.scale({imperial:true,position:'topleft'}).addTo(map);
   map.on('overlayadd overlayremove moveend',()=>{clearTimeout(poiT);poiT=setTimeout(loadPOI,700)});
 }
 let POI={},poiT=null,poiBusy=false,poiKey='';
@@ -1336,9 +1337,12 @@ function offLayer(){if(!map||!LAYERS||!window.protomapsL||!window.pmtiles)return
   const done=Object.values(offPacks).filter(p=>p.done);
   OFFL=done.length?L.layerGroup(done.map(p=>protomapsL.leafletLayer({url:new pmtiles.PMTiles(new OffSource(p)),flavor:'light',lang:LANG,maxDataZoom:p.maxzoom||14,maxZoom:18,
     bounds:L.latLngBounds([p.bbox[1],p.bbox[0]],[p.bbox[3],p.bbox[2]]),attribution:'© OpenStreetMap · Protomaps'}))):null;
-  LAYERS.off=OFFL;mapLayerControl();
+  LAYERS.off=OFFL;mapLayerControl();if(!map._offbadgeHook){map._offbadgeHook=1;map.on('layeradd layerremove',()=>setTimeout(offBadge,0))}offBadge();
   if(OFFL&&(was||!navigator.onLine))offUse(!was)}
-function offUse(say){if(!OFFL||!map)return;['vec','topo','street','sat'].forEach(k=>LAYERS[k]&&map.removeLayer(LAYERS[k]));OFFL.addTo(map);if(say)alertMsg(t('off_auto'))}
+function offBadge(){if(!map)return;let b=document.getElementById('offbadge');const on=!!(OFFL&&map.hasLayer(OFFL));
+  if(!b){b=document.createElement('div');b.id='offbadge';b.className='offbadge';map.getContainer().appendChild(b)}
+  b.textContent=t('l_off');b.hidden=!on}
+function offUse(say){if(!OFFL||!map)return;['vec','topo','street','sat'].forEach(k=>LAYERS[k]&&map.removeLayer(LAYERS[k]));OFFL.addTo(map);offBadge();if(say)alertMsg(t('off_auto'))}
 addEventListener('offline',()=>offUse(true));
 function offRow(p){const st=offPacks[p.id],bz=offBusy[p.id];let right;
   if(bz){const pc=st?Math.floor(100*st.got*OFF_CH/p.bytes):0;right=`<span class="offpc">${Math.min(99,pc)}%</span><button data-off-stop="${p.id}">${esc(t('off_stop'))}</button>`}

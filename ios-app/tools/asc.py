@@ -41,6 +41,10 @@ def setup():
         print('Registered bundle ID', BUNDLE)
     else:
         print('Bundle ID exists', BUNDLE)
+    wid = BUNDLE + '.SledWidget'  # home-screen widget extension (1.3)
+    if not [x for x in call('GET', f'/bundleIds?filter[identifier]={wid}&limit=5').get('data', []) if x['attributes']['identifier'] == wid]:
+        call('POST', '/bundleIds', {'data': {'type': 'bundleIds', 'attributes': {'identifier': wid, 'name': 'SledRadarWidget', 'platform': 'IOS'}}})
+        print('Registered bundle ID', wid)
     a = call('GET', f'/apps?filter[bundleId]={BUNDLE}')
     has = bool(a.get('data'))
     out('has_app', 'true' if has else 'false')

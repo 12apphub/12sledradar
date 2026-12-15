@@ -1718,7 +1718,7 @@ function route(){let v=(location.hash||'#radar').slice(1);document.body.dataset.
 window.addEventListener('hashchange',route);
 // Първо зареждане на картата в даден регион: кратко съобщение, докато се заредят плочките.
 function mapFirstNote(){const el=$('#mapfirst');if(!el||!map)return;const k='mapok_'+(REGION||'eu');if(store.get(k,false)){el.hidden=true;return}
-  el.textContent=t('map_first');el.hidden=false;let done=false;const ok=()=>{if(done)return;done=true;store.set(k,true);setTimeout(()=>{el.hidden=true},600)};
+  el.textContent=t('map_first');el.hidden=false;let done=false;const t0=Date.now();const ok=()=>{if(done)return;done=true;store.set(k,true);setTimeout(()=>{el.hidden=true},Math.max(600,4000-(Date.now()-t0)))};
   try{const ml=LAYERS.vec&&LAYERS.vec.getMaplibreMap&&LAYERS.vec.getMaplibreMap();if(ml&&map.hasLayer(LAYERS.vec)){if(ml.loaded()&&ml.areTilesLoaded())ok();else ml.once('idle',ok)}}catch(e){}
   Object.values(LAYERS).forEach(l=>{if(l&&l.once&&map.hasLayer(l)&&l instanceof L.TileLayer)l.once('load',ok)});
   setTimeout(()=>{if(!done)el.hidden=true},25000)}

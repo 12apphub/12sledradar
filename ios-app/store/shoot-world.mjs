@@ -78,10 +78,10 @@ await mod3d('h-3d-ca', { region: 'ca', locale: 'en-CA', tz: 'America/Vancouver',
 
 await scene('i-world', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 } }, async (page, snap, ready) => {
   await page.goto(URL + '#map'); await ready(); await page.waitForTimeout(3000);
-  await page.evaluate(() => window.SR.map.setView([50, -45], 3)); await snap('1-all-spots', 9000);
-  const id = await page.evaluate(() => Object.entries(window.SR.markers).find(([k, m]) => m._oth && /Whitehorse/i.test(m.getTooltip().getContent()))?.[0]);
+  await page.evaluate(() => window.SR.map.setView([52, -38], 2)); await snap('1-all-spots', 9000);
+  const id = await page.evaluate(() => Object.entries(window.SR.markers).find(([k, m]) => m._oth && /Kittelfj|Rovaniemi|Kilpis/i.test(m.getTooltip().getContent()))?.[0]);
   if (id) { await page.evaluate(id => window.SR.showOther(id), id); await page.waitForTimeout(2500);
-    await page.evaluate(() => document.querySelector('.othnote')?.scrollIntoView({ block: 'start' })); await page.evaluate(() => window.scrollBy(0, -20)); await snap('2-other-spot'); }
+    await page.evaluate(() => document.querySelector('.othnote')?.scrollIntoView({ block: 'start' })); await page.evaluate(() => window.scrollBy(0, -150)); await snap('2-other-spot'); }
 });
 
 await scene('j-feedback', { region: 'us', geo: { latitude: 44.47, longitude: -73.2 } }, async (page, snap, ready) => {

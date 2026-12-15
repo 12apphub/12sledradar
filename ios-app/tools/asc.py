@@ -59,12 +59,12 @@ def step(name, fn):
         print('FAIL', name, '-', e); FAILS.append(name)
 FAILS = []
 
-def listing():
+def listing(ver=None):
     here = os.path.dirname(os.path.abspath(__file__))
     L = json.load(open(os.path.join(here, '..', 'store', 'listing.json'), encoding='utf-8'))
     app = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]; app_id = app['id']
     info = [i for i in call('GET', f'/apps/{app_id}/appInfos')['data']][0]; info_id = info['id']
-    ver = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
+    ver = ver or call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
     print('app', app_id, 'info', info_id, 'version', ver_id, ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
 
     def info_loc():
@@ -302,11 +302,11 @@ def submit(ver=None):
     r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
     print('SUBMITTED state:', r['data']['attributes'].get('state'))
 
-def update():
+def update(do_submit=True):
     """App update (owner said yes): version UPDATE_VERSION with What's New, waits for its build, attaches it and submits.
     Releases automatically after approval."""
-    vs = os.environ.get('UPDATE_VERSION', '1.0.1')
-    whats = os.environ.get('WHATS_NEW', 'Fixed: the Radar screen scrolls all the way down again, and the bottom menu no longer covers the spot card.')
+    vs = os.environ.get('UPDATE_VERSION') or '1.0.1'
+    whats = os.environ.get('WHATS_NEW') or ('Fixed: the Radar screen scrolls all the way down again, and the bottom menu no longer covers the spot card.')
     L = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store', 'listing.json'), encoding='utf-8'))
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     found = [v for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&filter[versionString]={vs}')['data']]
@@ -341,6 +341,10 @@ def update():
         raise SystemExit('No processed build for ' + vs)
     call('PATCH', f'/appStoreVersions/{ver_id}/relationships/build', {'data': {'type': 'builds', 'id': ok[0]['id']}})
     print('  attached build', ok[0]['attributes'].get('version'))
+    if os.environ.get('WITH_LISTING') == '1':
+        listing(ver)
+    if not do_submit:
+        print('PREPARED (not submitted)'); return
     time.sleep(10)
     submit(ver)
 
@@ -364,4 +368,4 @@ def release():
     print('RELEASED')
 
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update, 'prepare': lambda: update(False)}[sys.argv[1]]()

@@ -4,8 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: listing, submit, testflight or video
+        description: listing, submit, testflight, video, prepare or update
         default: listing
+      version:
+        description: Version for prepare/update (e.g. 1.1)
+        default: ""
+      whats_new:
+        description: What's New text for prepare/update
+        default: ""
+      with_listing:
+        description: Also upload texts and screenshots to that version (1 = yes)
+        default: "0"
   push:
     branches: [ios]
     paths: ["ios-app/store/listing.json", "ios-app/store/upload/**", ".github/workflows/listing.yml"]
@@ -16,6 +25,9 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      UPDATE_VERSION: ${{ inputs.version }}
+      WHATS_NEW: ${{ inputs.whats_new }}
+      WITH_LISTING: ${{ inputs.with_listing }}
     steps:
       - uses: actions/checkout@v4
       - run: |

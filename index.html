@@ -1282,7 +1282,7 @@ $('#locate').onclick=()=>{
   meWatch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];myPos=[+ll[0].toFixed(4),+ll[1].toFixed(4)];store.set('mypos',myPos);
     if(!meMarker){meMarker=window.L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1b5fa8',fillOpacity:1}).addTo(map);map.setView(ll,14)}else{meMarker.setLatLng(ll)}
     meMarker.bindTooltip(`${t('you')} · ${r0(uM(p.coords.altitude))} ${t('m')} · ±${r0(uM(p.coords.accuracy))} ${t('m')}`);
-    if(rec.on&&!BGL)recPoint(p);
+    if(rec.on&&!BGL&&!(p.coords.accuracy>60))recPoint(p);
   },e=>{alertMsg(t('gps_err',e.message));$('#locate').textContent=t('me');meWatch=null},{enableHighAccuracy:true,maximumAge:5000});
 };
 let trackCount=0;
@@ -1477,7 +1477,7 @@ let bgWatch=null;
 async function bgStart(){if(!BGL||bgWatch)return;try{bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
     if(err){if(err.code==='NOT_AUTHORIZED'&&window.confirm(t('bg_perm')))BGL.openSettings();return}
     if(!loc||!rec.on||(loc.accuracy!=null&&loc.accuracy>60))return;
-    recPoint({timestamp:loc.time,coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy}})})}catch(e){bgWatch=null}}
+    recPoint({timestamp:loc.time,coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy,speed:loc.speed}})})}catch(e){bgWatch=null}}
 function bgStop(){if(BGL&&bgWatch){BGL.removeWatcher({id:bgWatch}).catch(()=>{});bgWatch=null}}
 function recSave(force){if(force||rec.pts.length%5===0)store.set('rec',rec.on?{on:true,pts:rec.pts}:null)}
 function saveRoutes(){store.set('routes',routes);listRoutes()}
@@ -1494,15 +1494,29 @@ function renameRoute(k,isNew){const r=routes[k];const cur=rName(r);
 function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];const R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;d+=2*R*Math.asin(Math.sqrt(x))}return d}
 // Статистика на маршрут: разстояние, време, скорост, изкачване, профил.
 function hav(a,b){const R=6371000,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+// Точка: [шир, дълж, височина, време (s), скорост от GPS (m/s, Доплер), точност (m)].
+// Скоростта от GPS чипа е много по-точна от разстояние/време, затова я ползваме, когато я има.
 function routeStats(pts){const st={d:0,up:0,down:0,emax:null,dur:null,move:null,vmax:null,vavg:null,prof:[]};if(!pts||pts.length<2)return st;
-  let ref=null,mv=0,vmax=0,hasT=pts.every(p=>p[3]);
-  for(let i=0;i<pts.length;i++){const p=pts[i];if(i){const sd=hav(pts[i-1],p);st.d+=sd;
-      if(hasT){const dt=p[3]-pts[i-1][3];if(dt>0&&dt<120&&sd/dt>0.8)mv+=dt}}
-    if(p[2]!=null){st.emax=st.emax==null?p[2]:Math.max(st.emax,p[2]);if(ref==null)ref=p[2];else if(p[2]-ref>=4){st.up+=p[2]-ref;ref=p[2]}else if(ref-p[2]>=4){st.down+=ref-p[2];ref=p[2]}st.prof.push([st.d,p[2]])}}
+  let ref=null,mv=0,vmax=0;const hasT=pts.every(p=>p[3]),spd=p=>(p[4]!=null&&p[4]>=0&&(p[5]==null||p[5]<=30))?p[4]:null;
+  // височина: изглаждаме шума на GPS (средно от 9 съседни точки), иначе изкачването се надува
+  const el=pts.map((p,i)=>{if(p[2]==null)return null;let a=0,c=0;for(let k=Math.max(0,i-4);k<=Math.min(pts.length-1,i+4);k++)if(pts[k][2]!=null){a+=pts[k][2];c++}return a/c});
+  let an=0;
+  for(let i=0;i<pts.length;i++){const p=pts[i];if(i){const q=pts[i-1];let sd=hav(q,p),dt=hasT?p[3]-q[3]:0,v=dt>0?sd/dt:0;
+      const s0=spd(q),s1=spd(p),dop=s0!=null&&s1!=null?(s0+s1)/2:null;
+      if(dop!=null){if(dop<0.5&&sd<25)sd=0}  // стоиш на място: GPS „подскача“ с няколко метра – не е изминато
+      else{const da=hav(pts[an],p);         // без GPS скорост: броим само когато си се отдалечил на 12+ m
+        if(da<12){sd=0;dt=0}else{sd=da;dt=hasT?p[3]-pts[an][3]:0;v=dt>0?sd/dt:0;an=i}}
+      st.d+=sd;
+      if(hasT&&dt>0){const mov=dop!=null?dop>1:v>1;
+        // дупка в записа (телефонът е пропуснал точки), но явно си се движил – пак е време в движение
+        if(mov&&(dt<=180||v>1.5))mv+=dt}}
+    const e=el[i];if(e!=null){st.emax=st.emax==null?e:Math.max(st.emax,e);if(ref==null)ref=e;else if(e-ref>=4){st.up+=e-ref;ref=e}else if(ref-e>=4){st.down+=ref-e;ref=e}st.prof.push([st.d,e])}}
   if(hasT){st.dur=pts[pts.length-1][3]-pts[0][3];st.move=mv;
-    // макс. скорост: в прозорец от поне 10 с, за да не броим скокове на GPS
-    let j=0,dd=0;for(let i=1;i<pts.length;i++){dd+=hav(pts[i-1],pts[i]);while(j<i&&pts[i][3]-pts[j+1][3]>=10){dd-=hav(pts[j],pts[j+1]);j++}const dt=pts[i][3]-pts[j][3];if(dt>=10&&dt<=60){const v=dd/dt*3.6;if(v<200)vmax=Math.max(vmax,v)}}
-    st.vmax=vmax||null;st.vavg=mv>0?st.d/mv*3.6:null}
+    // макс. скорост: от GPS скоростта (медиана на 3 поредни точки, за да няма единични скокове)
+    const sv=pts.map(spd);let n=0;for(let i=1;i<sv.length-1;i++){const a=sv[i-1],b=sv[i],c=sv[i+1];if(a==null||b==null||c==null)continue;n++;const m=[a,b,c].sort((x,y)=>x-y)[1]*3.6;if(m<200)vmax=Math.max(vmax,m)}
+    // стари записи без GPS скорост: средно в прозорец от 5 до 120 s
+    if(!n){let j=0,dd=0;for(let i=1;i<pts.length;i++){dd+=hav(pts[i-1],pts[i]);while(j<i-1&&pts[i][3]-pts[j+1][3]>=5){dd-=hav(pts[j],pts[j+1]);j++}const dt=pts[i][3]-pts[j][3];if(dt>=5&&dt<=120){const v=dd/dt*3.6;if(v<200)vmax=Math.max(vmax,v)}}}
+    st.vmax=vmax>0?vmax:null;st.vavg=mv>0?st.d/mv*3.6:null}
   return st}
 const fmtDur=s=>{if(s==null)return'–';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} ч ${String(m).padStart(2,'0')} мин`.replace('ч',LANG!=='bg'?'h':'ч').replace('мин',LANG!=='bg'?'min':'мин'):`${m} ${LANG!=='bg'?'min':'мин'}`};
 function profSVG(pr){if(pr.length<2)return'';const W=320,H=90,x0=pr[0][0],x1=pr[pr.length-1][0]||1,es=pr.map(p=>p[1]),lo=Math.min(...es),hi=Math.max(...es),rg=Math.max(hi-lo,20);
@@ -1514,9 +1528,9 @@ function statsHTML(r){const st=routeStats(r.pts),c=(k,v)=>`<div class="stc"><spa
 let liveT=null;
 function recLive(){const el=$('#reclive');if(!el)return;if(!rec.on){el.style.display='none';clearInterval(liveT);liveT=null;return}
   el.style.display='block';const st=routeStats(rec.pts),p=rec.pts,last=p[p.length-1];let vnow=null;
-  if(p.length>2&&last[3]){let k=p.length-1;while(k>0&&last[3]-p[k-1][3]<15)k--;const dt=last[3]-p[k][3];if(dt>0){let dd=0;for(let i=k+1;i<p.length;i++)dd+=hav(p[i-1],p[i]);vnow=dd/dt*3.6}}
+  if(last&&last[4]!=null&&last[4]>=0&&last[3]&&Date.now()/1000-last[3]<20)vnow=last[4]*3.6;else if(p.length>2&&last[3]){let k=p.length-1;while(k>0&&last[3]-p[k-1][3]<15)k--;const dt=last[3]-p[k][3];if(dt>0){let dd=0;for(let i=k+1;i<p.length;i++)dd+=hav(p[i-1],p[i]);vnow=dd/dt*3.6}}
   const since=p.length&&p[0][3]?Math.round(Date.now()/1000)-p[0][3]:0;
-  el.innerHTML=`<div class="stgrid live"><div class="stc"><span>${esc(t('st_dist'))}</span><b>${r1(uKm(st.d/1000))} ${t('km')}</b></div><div class="stc"><span>${esc(t('st_time'))}</span><b>${fmtDur(since)}</b></div><div class="stc"><span>${esc(t('st_now'))}</span><b>${vnow!=null?r0(uKmh(vnow)):'–'} ${t('kmh')}</b></div><div class="stc"><span>${esc(t('st_up'))}</span><b>${r0(st.up)} ${t('m')}</b></div></div>`;
+  el.innerHTML=`<div class="stgrid live"><div class="stc"><span>${esc(t('st_dist'))}</span><b>${r1(uKm(st.d/1000))} ${t('km')}</b></div><div class="stc"><span>${esc(t('st_time'))}</span><b>${fmtDur(since)}</b></div><div class="stc"><span>${esc(t('st_now'))}</span><b>${vnow!=null?r0(uKmh(vnow)):'–'} ${t('kmh')}</b></div><div class="stc"><span>${esc(t('st_up'))}</span><b>${r0(uM(st.up))} ${t('m')}</b></div></div>`;
   if(!liveT)liveT=setInterval(recLive,15000)}
 function listRoutes(){
   $('#routelist').innerHTML=routes.length?routes.map((r,k)=>`<div class="box" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(rName(r))}</b><br><span class="mut" style="font-size:13px">${esc(t('r_meta',r1(uKm(routeLen(r.pts))),r.pts.length,r.date||'').replace(/ (km|км) /,IMP()?' mi ':' $1 '))}</span></span>
@@ -1544,7 +1558,7 @@ $('#gpxin').onchange=async e=>{for(const f of e.target.files){const txt=await f.
   const pts=[...doc.querySelectorAll('trkpt,rtept')].map(p=>{const tm=p.querySelector('time')?Date.parse(p.querySelector('time').textContent):NaN;return[+p.getAttribute('lat'),+p.getAttribute('lon'),p.querySelector('ele')?+p.querySelector('ele').textContent:null,isNaN(tm)?null:Math.round(tm/1000)]}).filter(p=>!isNaN(p[0]));
   if(pts.length)routes.push({name:(doc.querySelector('trk>name,rte>name')?.textContent||f.name.replace(/\.gpx$/i,'')).slice(0,80),pts,date:today()})}
   saveRoutes();e.target.value=''};
-function recPoint(p){rec.pts.push([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.altitude!=null?Math.round(p.coords.altitude):null,Math.round((p.timestamp||Date.now())/1000)]);recSave(false);recLive();if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
+function recPoint(p){const c=p.coords;rec.pts.push([+c.latitude.toFixed(6),+c.longitude.toFixed(6),c.altitude!=null?Math.round(c.altitude):null,Math.round((p.timestamp||Date.now())/1000),c.speed!=null&&c.speed>=0?+c.speed.toFixed(2):null,c.accuracy!=null?Math.round(c.accuracy):null]);recSave(false);recLive();if(map){if(!rec.line)rec.line=window.L.polyline(rec.pts,{color:'#c62828',weight:4}).addTo(map);else rec.line.setLatLngs(rec.pts)}}
 $('#recbtn').onclick=()=>{
   if(!rec.on){rec.on=true;rec.pts=[];recSave(true);$('#recbtn').textContent=t('rec_stop');$('#rec-ind').style.display='inline-block';recLive();if(BGL){bgStart();alertMsg(t('rec_bgnote'))}if(meWatch===null)$('#locate').click()}
   else{rec.on=false;bgStop();store.set('rec',null);recLive();$('#recbtn').textContent=t('rec_start');$('#rec-ind').style.display='none';if(rec.line){rec.line.remove();rec.line=null}

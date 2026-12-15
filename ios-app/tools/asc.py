@@ -339,8 +339,8 @@ def update(do_submit=True):
     """App update (owner said yes): version UPDATE_VERSION with What's New, waits for its build, attaches it and submits.
     Releases automatically after approval."""
     vs = os.environ.get('UPDATE_VERSION') or '1.0.1'
-    whats = os.environ.get('WHATS_NEW') or ('Fixed: the Radar screen scrolls all the way down again, and the bottom menu no longer covers the spot card.')
     L = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store', 'listing.json'), encoding='utf-8'))
+    whats = os.environ.get('WHATS_NEW') or L.get('whatsNew') or 'Bug fixes and improvements.'
     app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
     found = [v for v in call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&filter[versionString]={vs}')['data']]
     if found:
@@ -368,7 +368,7 @@ def update(do_submit=True):
         b = call('GET', f'/builds?filter[app]={app_id}&filter[preReleaseVersion.version]={vs}&sort=-uploadedDate&limit=3')['data']
         st = [(x['attributes'].get('version'), x['attributes'].get('processingState')) for x in b]
         print('  builds', st)
-        ok = [x for x in b if x['attributes'].get('processingState') == 'VALID']
+        ok = [x for x in b[:1] if x['attributes'].get('processingState') == 'VALID']  # only the newest build
         if ok: break
         time.sleep(30)
     else:

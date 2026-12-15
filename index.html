@@ -145,7 +145,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <div id="mapwrap"><div id="mapfirst" class="mapfirst" hidden></div>
       <div id="map" role="region" data-i18n-aria="map_aria"></div>
       <span class="pill" id="rec-ind" style="background:var(--bad)" data-i18n="rec_ind"></span>
-      <div class="mapleg" data-i18n-aria="leg_aria"><span><i style="background:#1a8a4a"></i><span data-i18n="leg_good"></span></span><br><span><i style="background:#d49a00"></i><span data-i18n="leg_mid"></span></span><br><span><i style="background:#c62828"></i><span data-i18n="leg_bad"></span></span><br><span><i class="ring"></i><span data-i18n="leg_no"></span></span><br><span><i style="background:#8a97a6;width:8px;height:8px;margin:0 3px"></i><span data-i18n="leg_oth"></span></span></div>
+      <button type="button" class="mapleg min" id="mapleg" data-i18n-aria="leg_aria"><span><i style="background:#1a8a4a"></i><b class="ls">7–10</b><span class="lt" data-i18n="leg_good"></span></span><span><i style="background:#d49a00"></i><b class="ls">4.5–7</b><span class="lt" data-i18n="leg_mid"></span></span><span><i style="background:#c62828"></i><b class="ls">&lt;4.5</b><span class="lt" data-i18n="leg_bad"></span></span><span><i class="ring"></i><span class="lt" data-i18n="leg_no"></span></span><span><i style="background:#8a97a6;width:8px;height:8px;margin:0 3px"></i><span class="lt" data-i18n="leg_oth"></span></span><b class="lx">ⓘ</b></button>
       <div class="mapbtns">
         <button class="btn" id="v3d" data-i18n="v3d" data-i18n-title="v3d_title"></button>
         <button class="btn" id="locate" data-i18n="me" data-i18n-title="me_title"></button>
@@ -418,7 +418,8 @@ body:not([data-v=more]) footer{display:none}
 .kpi:has(.txt){grid-column:1/-1}.kpi strong.txt{font:800 20px/1.2 Onest,sans-serif;letter-spacing:0;hyphens:manual}
 #detail .scroll th,#detail .scroll td{text-align:left;vertical-align:middle}#detail .scroll td:nth-child(3){white-space:normal;min-width:118px;line-height:1.25}
 .sstats span{min-width:0;overflow-wrap:anywhere}
-.mapbtns,.mapleg{bottom:58px!important}
+.mapbtns,.mapleg{bottom:58px!important;z-index:1000!important;font:inherit;font-size:12px;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start}
+.mapleg .ls{display:none;font-weight:600}.mapleg.min{flex-direction:row;gap:7px;padding:4px 8px;line-height:1.4;font-size:11px;align-items:center}.mapleg.min .ls{display:inline}.mapleg.min .lt{display:none}.mapleg.min i{width:9px;height:9px;margin-right:3px}.mapleg .lx{display:none}.mapleg.min .lx{display:inline;opacity:.55;font-weight:400}
 #mapwrap{isolation:isolate;z-index:0}
 .allcams a{align-items:center}.allcams a b{min-width:0}.allcams a span{flex-shrink:0;padding-right:2px}
 .tile{justify-content:center!important;gap:4px}
@@ -1755,6 +1756,7 @@ function mapFirstNote(){const el=$('#mapfirst');if(!el||!map)return;const k='map
   el.onclick=()=>{el.hidden=true};setTimeout(()=>{if(!done)el.hidden=true},30000)}
 // Легнал телефон в таба с картата: картата заема екрана, останалите данни са под нея.
 matchMedia('(orientation:landscape) and (max-height:520px)').addEventListener('change',e=>{if(document.body.dataset.v!=='map'||!map)return;setTimeout(()=>{map.invalidateSize();if(e.matches)$('#mapwrap').scrollIntoView({block:'start'});else window.scrollTo(0,0)},250)});
+{const lg=$('#mapleg');if(lg){lg.classList.toggle('min',!store.get('legfull',false));lg.onclick=e=>{e.stopPropagation();const full=lg.classList.toggle('min')===false;store.set('legfull',full)}}}
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)show(b.dataset.id)});
 $('#region').onchange=$('#legal').onchange=()=>{drawMarkers.fit=false;render()};
 $('#refresh').onclick=load;

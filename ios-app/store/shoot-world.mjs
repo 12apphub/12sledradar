@@ -92,4 +92,9 @@ await scene('j-feedback', { region: 'us', geo: { latitude: 44.47, longitude: -73
   await snap('2-form');
 });
 
+await scene('k-eu-en', { region: 'eu', locale: 'en-GB', lang: 'en', tz: 'Europe/Stockholm', ls: { cty: 'SE' }, geo: { latitude: 63.83, longitude: 20.26 } }, async (page, snap, ready) => {
+  await page.goto(URL + '#radar'); await ready(); await snap('1-radar');
+  const id = await top(page); if (id) { await page.evaluate(id => window.SR.show(id), id); await snap('2-spot'); }
+});
+
 await browser.close();

@@ -682,7 +682,7 @@ window.SPOTS=[
 /* ===== ДАННИ: уеб камери =====
    Само проверени източници (отворени и прегледани на телефон): показват картини от камерите,
    без регистрация, без телефон и без SMS. Формат: [заглавие БГ, заглавие EN, адрес]. */
-const SR='https://www.skiresort.info/ski-resort/',BH='https://www.bulgaria-hotels.com/en/';
+const SR='https://www.skiresort.com/en/ski-resort/',BH='https://www.bulgaria-hotels.com/en/';
 const C={
  borovets:['Камери Боровец (11 камери)','Borovets webcams (11 cameras)',SR+'borovets/webcams/'],
  musala:['Боровец – Маркуджик и Мусала','Borovets – Markudjik and Musala',BH+'borovets/borovets-webcam-markudjik-musala.html'],
@@ -701,6 +701,19 @@ const C={
 window.CAMS={borovets:[C.borovets,C.musala],mechit:[C.musala],vihren:[C.bansko,C.bansko2],kremen:[C.bansko],dobrinishte:[C.bansko,C.bansko2],
  vitosha:[C.vitosha],perelik:[C.pamporovo],chepelare:[C.chepelare,C.pamporovo],momchilovtsi:[C.pamporovo],persenk:[C.pamporovo],kopaonik:[C.kopaonik],
  '7lakes':[C.rilaUp,C.rilaLow],rilaezera:[C.rilaUp,C.rilaLow],ivanvazov:[C.rilaUp],panichishte:[C.rilaLow,C.rilaUp],kartala:[C.kartala],chumerna:[C.chumerna],uzana:[C.uzana]};
+// Официални пътни камери по щат/провинция/държава (проверени 15.12.2026) + камери на курорти.
+(()=>{const R=(n,u)=>['Пътни камери – '+n,'Road cameras – '+n,u];
+ const BY={us:{MT:R('Montana (MDT)','https://app.mdt.mt.gov/atms/public/cameras'),ID:R('Idaho 511','https://511.idaho.gov/'),WY:R('Wyoming (WYDOT)','https://www.wyoroad.info/Highway/webcameras/webcameras.html'),CO:R('Colorado (COtrip)','https://www.cotrip.org/cameras'),
+   NH:R('New England 511','https://newengland511.org/'),VT:R('New England 511','https://newengland511.org/'),ME:R('New England 511','https://newengland511.org/'),MI:R('Michigan (Mi Drive)','https://mdotjboss.state.mi.us/MiDrive/map'),
+   WI:R('Wisconsin 511','https://511wi.gov/'),MN:R('Minnesota 511','https://511mn.org/'),UT:R('Utah (UDOT Traffic)','https://udottraffic.utah.gov/'),AK:R('Alaska 511','https://511.alaska.gov/'),
+   OR:R('Oregon (TripCheck)','https://tripcheck.com/'),CA:R('California (Caltrans QuickMap)','https://quickmap.dot.ca.gov/'),PA:R('511PA','https://www.511pa.com/'),ND:R('North Dakota (NDDOT)','https://travel.dot.nd.gov/')},
+  ca:{BC:R('British Columbia (DriveBC)','https://www.drivebc.ca/'),AB:R('511 Alberta','https://511.alberta.ca/'),ON:R('Ontario 511','https://511on.ca/'),QC:R('Québec 511','https://www.quebec511.info/en/Carte/Default.aspx'),
+   SK:R('Saskatchewan Highway Hotline','https://hotline.gov.sk.ca/'),MB:R('Manitoba 511','https://www.manitoba511.ca/'),NB:R('New Brunswick 511','https://511.gnb.ca/'),NS:R('511 Nova Scotia','https://511.novascotia.ca/'),NL:R('511 Newfoundland and Labrador','https://511nl.ca/'),YT:R('511 Yukon','https://511yukon.ca/')},
+  eu:{SE:R('Sverige (Trafikverket)','https://www.trafikverket.se/trafikinformation/vag/?TrafficType=personalTraffic&Layers=Cameras%2B'),FI:R('Suomi (Fintraffic)','https://liikennetilanne.fintraffic.fi/kelikamerat/')}};
+ const ONE={gudauri:[['Гудаури – камера на живо','Gudauri – live webcam','https://www.skiresort.com/en/ski-resort/gudauri/webcams/']],
+  grauroig:[['Гранвалира – камери (вкл. Грау Рой)','Grandvalira webcams (incl. Grau Roig)','https://www.skiresort.com/en/ski-resort/grandvalira-pas-de-la-casa-grau-roig-soldeu-el-tarter-canillo-encamp/webcams/']],
+  queenstown:[['Куинстаун – камери','Queenstown webcams','https://www.skiresort.com/en/ski-resort/the-remarkables/webcams/']]};
+ (window.SPOTS||[]).forEach(s=>{const r=s.r||'eu',c=(BY[r]||{})[s.c];const L=[...(CAMS[s.id]||[]),...(ONE[s.id]||[])];if(c)L.push(c);if(L.length)CAMS[s.id]=L})})();
 </script>
 <script>
 /* ===== ЕЗИЦИ / LANGUAGES ===== */

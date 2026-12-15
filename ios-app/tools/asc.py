@@ -302,6 +302,39 @@ def submit(ver=None):
     r = call('PATCH', f'/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
     print('SUBMITTED state:', r['data']['attributes'].get('state'))
 
+
+def sync_locales(app_id, ver_id, L):
+    """Localized App Store listings (listing.json "localizations"): creates or updates each language on the
+    editable appInfo (name/subtitle/privacy URL) and on the version (description/keywords/promo/whatsNew/URLs)."""
+    locs_cfg = L.get('localizations') or {}
+    if not locs_cfg: return
+    infos = call('GET', f'/apps/{app_id}/appInfos')['data']
+    info = ([i for i in infos if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')] or infos)[0]
+    have_i = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appInfos/{info["id"]}/appInfoLocalizations')['data']}
+    have_v = {x['attributes']['locale']: x['id'] for x in call('GET', f'/appStoreVersions/{ver_id}/appStoreVersionLocalizations')['data']}
+    for loc, c in locs_cfg.items():
+        ia = {'name': L['name'], 'subtitle': c['subtitle'], 'privacyPolicyUrl': L['privacyPolicyUrl']}
+        va = {'description': c['description'], 'keywords': c['keywords'], 'promotionalText': c['promotionalText'],
+              'supportUrl': L['supportUrl'], 'marketingUrl': L['marketingUrl']}
+        def one():
+            if loc in have_i:
+                call('PATCH', f'/appInfoLocalizations/{have_i[loc]}', {'data': {'type': 'appInfoLocalizations', 'id': have_i[loc], 'attributes': ia}})
+            else:
+                call('POST', '/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(ia, locale=loc),
+                     'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
+            if loc in have_v:
+                vid = have_v[loc]
+                call('PATCH', f'/appStoreVersionLocalizations/{vid}', {'data': {'type': 'appStoreVersionLocalizations', 'id': vid, 'attributes': va}})
+            else:
+                vid = call('POST', '/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(va, locale=loc),
+                     'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': ver_id}}}}})['data']['id']
+            if c.get('whatsNew'):
+                try:
+                    call('PATCH', f'/appStoreVersionLocalizations/{vid}', {'data': {'type': 'appStoreVersionLocalizations', 'id': vid, 'attributes': {'whatsNew': c['whatsNew']}}})
+                except Exception as e:
+                    print('  (whatsNew not allowed for', loc, '-', e, ')')
+        step('listing ' + loc, one)
+
 def update(do_submit=True):
     """App update (owner said yes): version UPDATE_VERSION with What's New, waits for its build, attaches it and submits.
     Releases automatically after approval."""
@@ -322,6 +355,7 @@ def update(do_submit=True):
     for loc in locs:
         call('PATCH', f'/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'whatsNew': whats}}})
         print('  whatsNew set', loc['attributes']['locale'])
+    sync_locales(app_id, ver_id, L)
     ex = call('GET', f'/appStoreVersions/{ver_id}/appStoreReviewDetail')
     attrs = {'contactFirstName': L['contactFirstName'], 'contactLastName': L['contactLastName'], 'demoAccountRequired': False, 'notes': L['reviewNotes']}
     if ex.get('data'):

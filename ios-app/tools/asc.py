@@ -63,7 +63,7 @@ def listing(ver=None):
     here = os.path.dirname(os.path.abspath(__file__))
     L = json.load(open(os.path.join(here, '..', 'store', 'listing.json'), encoding='utf-8'))
     app = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]; app_id = app['id']
-    info = [i for i in call('GET', f'/apps/{app_id}/appInfos')['data']][0]; info_id = info['id']
+    infos = call('GET', f'/apps/{app_id}/appInfos')['data']; info = ([i for i in infos if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')] or infos)[0]; info_id = info['id']; print('  appInfos', [(i['id'][:8], i['attributes'].get('state') or i['attributes'].get('appStoreState')) for i in infos])
     ver = ver or call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5')['data'][0]; ver_id = ver['id']
     print('app', app_id, 'info', info_id, 'version', ver_id, ver['attributes'].get('versionString'), ver['attributes'].get('appStoreState'))
 

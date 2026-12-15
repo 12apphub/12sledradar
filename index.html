@@ -391,7 +391,10 @@ body:not([data-v=more]) footer{display:none}
   header{position:static}
   nav.bot{height:44px;bottom:calc(6px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));max-width:620px;margin:0 auto;border-radius:22px;padding:4px}
   nav.bot a{font-size:11px;border-radius:18px}
-  #map{height:calc(100dvh - 64px);min-height:220px}
+  .split{grid-template-columns:1fr!important}
+  #mapwrap{margin:0 max(64px,12vw) 0 max(6px,env(safe-area-inset-left))!important;border-radius:18px}
+  #map{height:calc(100dvh - 70px);min-height:220px}
+  #detail{max-height:none!important}
   #onb{justify-content:center}#onb .otop{display:none}#onb .ob{max-width:560px;margin:0 auto;width:100%}
 }
 .wrap{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
@@ -1593,8 +1596,10 @@ $('#regbtn').onclick=$('#regbtn2').onclick=()=>regionPicker(false);
 /* ---------- навигация между изгледи ---------- */
 function route(){let v=(location.hash||'#radar').slice(1);document.body.dataset.v=v;if(v==='cams'){v='more';setTimeout(()=>{const c=$('#cams-box');c&&c.scrollIntoView({behavior:'smooth'})},60)}const ok=['radar','map','koga','sravni','more','list','routes','alerts'].includes(v)?v:'radar';const navv=['list','routes','alerts'].includes(ok)?'more':ok;
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));document.querySelectorAll('nav.bot a').forEach(a=>{const on=a.dataset.v===navv;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(ok==='map'&&map)setTimeout(()=>{map.invalidateSize();if(!route.mapSeen&&Object.keys(DATA).length){route.mapSeen=true;drawMarkers.fit=false;drawMarkers(scored());if(sel){const z=SPOTS.find(x=>x.id===sel);}}vecEnsure()},60);window.scrollTo(0,0);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
+  if(ok==='map'&&map)setTimeout(()=>{map.invalidateSize();if(!route.mapSeen&&Object.keys(DATA).length){route.mapSeen=true;drawMarkers.fit=false;drawMarkers(scored());if(sel){const z=SPOTS.find(x=>x.id===sel);}}vecEnsure()},60);window.scrollTo(0,0);if(ok==='map'&&matchMedia('(orientation:landscape) and (max-height:520px)').matches)setTimeout(()=>$('#mapwrap').scrollIntoView({block:'start'}),120);if(ok==='routes')listRoutes();if(ok==='alerts'&&Object.keys(DATA).length)checkAlerts(false)}
 window.addEventListener('hashchange',route);
+// Легнал телефон в таба с картата: картата заема екрана, останалите данни са под нея.
+matchMedia('(orientation:landscape) and (max-height:520px)').addEventListener('change',e=>{if(document.body.dataset.v!=='map'||!map)return;setTimeout(()=>{map.invalidateSize();if(e.matches)$('#mapwrap').scrollIntoView({block:'start'});else window.scrollTo(0,0)},250)});
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)show(b.dataset.id)});
 $('#region').onchange=$('#legal').onchange=()=>{drawMarkers.fit=false;render()};
 $('#refresh').onclick=load;

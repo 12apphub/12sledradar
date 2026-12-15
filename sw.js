@@ -1,5 +1,5 @@
 // 12 SledRadar – service worker: офлайн обвивка + фонова проверка за сняг (Android Chrome, periodic sync).
-const SHELL='sr-shell-v42';
+const SHELL='sr-shell-v43';
 const TILES='sr-tiles-v1',TILE_HOSTS=/(^|\.)(tile\.opentopomap\.org|basemaps\.cartocdn\.com|server\.arcgisonline\.com)$/,TILE_MAX=3000;
 let tileN=0;
 async function trimTiles(){const c=await caches.open(TILES);const ks=await c.keys();for(let i=0;i<ks.length-TILE_MAX;i++)await c.delete(ks[i])}

@@ -52,12 +52,12 @@ async function replies(url, env) {
 
 
 // ---------- "Rode here today" rider reports ----------
-const SURF = ['powder', 'packed', 'crust', 'wet', 'thin'];
+const SURF = ['powder', 'packed', 'crust', 'wet', 'deep', 'drift', 'thin', 'water', 'fog', 'closed'];
 const ipHash = (req, env) => sha((req.headers.get('CF-Connecting-IP') || '') + (env.ADMIN_KEY || ''));
 async function rrNew(req, env) {
   let d; try { d = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
   const spot = clip(d.spot, 40); if (!/^[a-z0-9_-]{2,40}$/.test(spot)) return json({ error: 'spot' }, 400);
-  const surf = SURF.includes(d.surf) ? d.surf : null; const vote = [-1, 0, 1].includes(d.vote) ? d.vote : null;
+  const tags = [...new Set(String(d.surf || '').split(','))].filter(k => SURF.includes(k)).slice(0, 3); const surf = tags.length ? tags.join(',') : null; const vote = [-1, 0, 1].includes(d.vote) ? d.vote : null;
   if (!surf || vote === null) return json({ error: 'choice' }, 400);
   const key = clip(d.key, 64).replace(/[^a-f0-9]/g, ''); if (key.length < 16) return json({ error: 'key' }, 400);
   const iph = await ipHash(req, env), now = Date.now();

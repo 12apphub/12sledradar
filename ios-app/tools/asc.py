@@ -45,6 +45,19 @@ def setup():
     if not [x for x in call('GET', f'/bundleIds?filter[identifier]={wid}&limit=5').get('data', []) if x['attributes']['identifier'] == wid]:
         call('POST', '/bundleIds', {'data': {'type': 'bundleIds', 'attributes': {'identifier': wid, 'name': 'SledRadarWidget', 'platform': 'IOS'}}})
         print('Registered bundle ID', wid)
+    # App Groups capability on the app and the widget (they share the app's language and last spot).
+    for ident in (BUNDLE, wid):
+        try:
+            bid = [x for x in call('GET', f'/bundleIds?filter[identifier]={ident}&limit=5').get('data', []) if x['attributes']['identifier'] == ident][0]['id']
+            caps = [c['attributes'].get('capabilityType') for c in call('GET', f'/bundleIds/{bid}/bundleIdCapabilities').get('data', [])]
+            if 'APP_GROUPS' not in caps:
+                call('POST', '/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities', 'attributes': {'capabilityType': 'APP_GROUPS'},
+                     'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}})
+                print('Enabled App Groups on', ident)
+            else:
+                print('App Groups already on', ident)
+        except Exception as e:
+            print('::warning::App Groups capability:', e, LAST_ERR)
     a = call('GET', f'/apps?filter[bundleId]={BUNDLE}')
     has = bool(a.get('data'))
     out('has_app', 'true' if has else 'false')

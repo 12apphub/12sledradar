@@ -10,7 +10,8 @@
   },
   "plugins": {
     "LocalNotifications": {
-      "iconColor": "#081a2e"
+      "iconColor": "#081a2e",
+      "smallIcon": "ic_stat_sled"
     },
     "BackgroundRunner": {
       "label": "com.apphub12.sledradar.snowcheck",
@@ -20,5 +21,9 @@
       "interval": 360,
       "autoStart": true
     }
+  },
+  "android": {
+    "backgroundColor": "#8ccdf5",
+    "useLegacyBridge": true
   }
 }

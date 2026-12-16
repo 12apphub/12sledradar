@@ -1,0 +1,105 @@
+# Builds the 12 SledRadar Android app in the cloud.
+# - Always: a test build (APK) + screenshots from an Android emulator (app and home-screen widget), kept as downloads.
+# - With the secrets ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASSWORD: also the signed bundle (AAB) for Google Play.
+# - With PLAY_SERVICE_ACCOUNT_JSON and "track" chosen: uploads the bundle to that Google Play test track.
+# Start it from GitHub: Actions -> "Android app" -> Run workflow.
+name: Android app
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Upload to Google Play track (none = only build)"
+        type: choice
+        options: [none, internal, alpha]
+        default: none
+      shots:
+        description: "Take emulator screenshots"
+        type: boolean
+        default: true
+  push:
+    branches: [android]
+    paths: ["ios-app/android/**", "ios-app/*.json", "ios-app/*.mjs", "ios-app/runners/**", "ios-app/widget/spots.json", ".github/workflows/android.yml", "index.html"]
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANDROID_VERSION_CODE: ${{ 1000 + github.run_number }}
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare app files
+        working-directory: ios-app
+        run: |
+          node tools/check_web.mjs
+          npm ci --no-audit --no-fund
+          node prepare-www.mjs
+          npx cap sync android
+          cp widget/spots.json android/app/src/main/res/raw/spots.json
+      - name: Build test APK
+        working-directory: ios-app/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Build signed bundle for Google Play
+        if: env.KS_B64 != ''
+        working-directory: ios-app/android
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$KS_B64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew --no-daemon bundleRelease assembleRelease
+          rm -f "$ANDROID_KEYSTORE_FILE"
+          echo "Built version code $ANDROID_VERSION_CODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-build
+          path: |
+            ios-app/android/app/build/outputs/apk/debug/*.apk
+            ios-app/android/app/build/outputs/apk/release/*.apk
+            ios-app/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
+
+  shots:
+    needs: build
+    if: github.event_name == 'push' || inputs.shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-build
+          path: out
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Screenshots on an Android 14 phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash -c 'set -x; mkdir -p shots; APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; adb shell settings put system time_12_24 24; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 35; adb exec-out screencap -p > shots/01-start.png; adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/02-after-back.png; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 5; adb exec-out screencap -p > shots/03-reopen.png; for L in en bg sv; do adb shell am start -S -n com.apphub12.sledradar/.WidgetPreviewActivity --es lang $L; sleep 20; adb exec-out screencap -p > shots/widget-$L.png; done; adb logcat -d | grep -iE "capacitor|sledradar|AndroidRuntime|chromium" | tail -300 > shots/logcat.txt || true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-shots
+          path: shots

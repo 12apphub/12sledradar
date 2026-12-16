@@ -1084,6 +1084,11 @@ const CAP=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor
 // Tells the home-screen widget the app's language and last opened spot (native app only).
 const wbSet=o=>{try{const W=CAP&&CAP.WidgetBridge;if(W&&W.set)Promise.resolve(W.set(o)).catch(()=>{})}catch(_){}};
 if(CAP)document.documentElement.classList.add('native');
+// Android: the phone's Back button closes an open window first, then goes to the previous screen, then leaves the app.
+const IS_AND=!!(CAP&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android');
+if(IS_AND){document.documentElement.classList.add('android');try{CAP.App&&CAP.App.addListener('backButton',({canGoBack})=>{
+  const p=[...document.querySelectorAll('.lgp')].pop();if(p){const x=p.querySelector('.lgx,[data-off-x],[data-x]');x?x.click():p.remove();if(document.body.contains(p))p.remove();return}
+  if(canGoBack)history.back();else Promise.resolve(CAP.App.minimizeApp()).catch(()=>CAP.App.exitApp())})}catch(_){}}
 const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sr_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- език ---------- */
@@ -1672,7 +1677,7 @@ let routes=store.get('routes',[]);const rec={on:false,pts:[],line:null};
 // Запис на маршрут и при изключен екран (само в приложението за iPhone).
 const BGL=(CAP&&window.Capacitor.registerPlugin)?window.Capacitor.registerPlugin('BackgroundGeolocation'):null;
 let bgWatch=null;
-async function bgStart(){if(!BGL||bgWatch)return;try{bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
+async function bgStart(){if(!BGL||bgWatch)return;try{if(IS_AND&&CAP.LocalNotifications)await CAP.LocalNotifications.requestPermissions().catch(()=>{});bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
     if(err){if(err.code==='NOT_AUTHORIZED'&&window.confirm(t('bg_perm')))BGL.openSettings();return}
     if(!loc||!rec.on||(loc.accuracy!=null&&loc.accuracy>60))return;
     recPoint({timestamp:loc.time,coords:{latitude:loc.latitude,longitude:loc.longitude,altitude:loc.altitude,accuracy:loc.accuracy,speed:loc.speed}})})}catch(e){bgWatch=null}}

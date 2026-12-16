@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>com.apple.security.application-groups</key>
-	<array><string>group.com.apphub12.sledradar</string></array>
+	<key>keychain-access-groups</key>
+	<array><string>TEAM_ID_PLACEHOLDER.com.apphub12.sledradar.shared</string></array>
 </dict>
 </plist>

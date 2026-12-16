@@ -1,4 +1,4 @@
-# Gives the app and the widget the shared App Group (group.com.apphub12.sledradar), so the widget
+# Gives the app and the widget a shared keychain group (TEAM.com.apphub12.sledradar.shared), so the widget
 # follows the app's language and last opened spot. Run in CI after add_widget.rb. Idempotent.
 require 'xcodeproj'
 require 'fileutils'

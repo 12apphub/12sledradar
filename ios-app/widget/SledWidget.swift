@@ -22,9 +22,8 @@ enum Spots {
 
 // ---- words: 0 snow, 1 new 48 h, 2 hint, 3 gusts, 4 sunset, 5 rider reports, 6 best, 7 now, 8… surface kinds ----
 enum L {
-    static let group = UserDefaults(suiteName: "group.com.apphub12.sledradar")
     static var lang: String {
-        if let a = group?.string(forKey: "lang"), table[a] != nil { return a }
+        if let a = Shared.get()["lang"], table[a] != nil { return a }
         let c = Locale.current.language.languageCode?.identifier ?? "en"
         return c == "hr" || c == "bs" || c == "sh" ? "sr" : (c == "be" || c == "kk" ? "ru" : c)
     }
@@ -201,7 +200,7 @@ struct Provider: AppIntentTimelineProvider {
     }
     func spot(_ c: PickSpot) -> Spot? {
         if let id = c.spot?.id, let s = Spots.all.first(where: { $0.id == id }) { return s }
-        if let id = L.group?.string(forKey: "spot"), let s = Spots.all.first(where: { $0.id == id }) { return s }
+        if let id = Shared.get()["spot"], let s = Spots.all.first(where: { $0.id == id }) { return s }
         return AutoSpot.pick()
     }
     func snapshot(for c: PickSpot, in context: Context) async -> SnowEntry {
@@ -503,4 +502,24 @@ struct SledWidget: Widget {
 @main
 struct SledWidgetBundle: WidgetBundle {
     var body: some Widget { SledWidget() }
+}
+
+// Shared between the app and the widget through the keychain (both list the same keychain group first).
+enum Shared {
+    static func get() -> [String: String] {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "sledradar.widget",
+                                kSecAttrAccount as String: "prefs", kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data,
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: String] else { return [:] }
+        return o
+    }
+    static func set(_ o: [String: String]) {
+        guard let d = try? JSONSerialization.data(withJSONObject: o) else { return }
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "sledradar.widget", kSecAttrAccount as String: "prefs"]
+        if SecItemUpdate(base as CFDictionary, [kSecValueData as String: d] as CFDictionary) == errSecItemNotFound {
+            var add = base; add[kSecValueData as String] = d; add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
 }

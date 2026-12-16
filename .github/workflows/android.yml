@@ -33,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      ANDROID_VERSION_CODE: ${{ 1000 + github.run_number }}
       KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
     steps:
@@ -49,6 +48,7 @@ jobs:
       - name: Prepare app files
         working-directory: ios-app
         run: |
+          echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           node tools/check_web.mjs
           npm ci --no-audit --no-fund
           node prepare-www.mjs

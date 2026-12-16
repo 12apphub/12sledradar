@@ -250,7 +250,7 @@ final class WidgetData {
     static String get(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
+        c.setReadTimeout(30000);
         c.setRequestProperty("User-Agent", "12SledRadar-Android-widget");
         try (InputStream in = c.getInputStream()) {
             return read(in);
@@ -303,7 +303,19 @@ final class WidgetData {
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&hourly=snow_depth,snowfall,rain,temperature_2m,wind_gusts_10m,weather_code" +
                 "&daily=sunrise,sunset,snowfall_sum,temperature_2m_max,temperature_2m_min,weather_code,wind_gusts_10m_max&past_days=3&forecast_days=6&timezone=auto&timeformat=unixtime",
                 s.lat, s.lon);
-            JSONObject f = new JSONObject(get(u));
+            // Try twice; if the network is slow or down, show the last forecast we got for this spot.
+            String body = null;
+            for (int k = 0; k < 2 && body == null; k++) {
+                try { body = get(u); } catch (Exception ex) { android.util.Log.w("SledRadar", "forecast try " + (k + 1) + " failed for " + s.id + ": " + ex); }
+            }
+            SharedPreferences p = prefs(c);
+            if (body != null) p.edit().putString("fc_" + s.id, body).putLong("fct_" + s.id, e.updated).apply();
+            else {
+                body = p.getString("fc_" + s.id, null);
+                e.updated = p.getLong("fct_" + s.id, e.updated);
+                if (body == null) return e;
+            }
+            JSONObject f = new JSONObject(body);
             JSONObject ho = f.getJSONObject("hourly"), dd = f.getJSONObject("daily");
             Hourly h = new Hourly();
             h.time = nums(ho.getJSONArray("time"));

@@ -120,7 +120,9 @@ jobs:
           echo "Uploaded build $BUILD_NO to App Store Connect."
       - name: Keep signing logs on failure
         if: failure()
-        run: mkdir -p "$RUNNER_TEMP/dl" && cp -R ${TMPDIR:-/tmp}/*.xcdistributionlogs "$RUNNER_TEMP/dl/" 2>/dev/null || true
+        run: |
+          mkdir -p "$RUNNER_TEMP/dl" && cp -R ${TMPDIR:-/tmp}/*.xcdistributionlogs "$RUNNER_TEMP/dl/" 2>/dev/null || true
+          grep -rhiE "error|group|entitle|profile|auth|denied|forbidden" "$RUNNER_TEMP/dl" 2>/dev/null | grep -v "^\s*$" | cut -c1-400 | head -120 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

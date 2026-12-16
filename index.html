@@ -248,7 +248,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">62</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">63</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1081,8 +1081,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // В приложението за iPhone (Capacitor) ползваме вградените функции на телефона.
 const CAP=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?window.Capacitor.Plugins:null;
 // Tells the home-screen widget the app's language and last opened spot (native app only).
-const WB=CAP&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('WidgetBridge'):null;
-const wbSet=o=>{try{WB&&WB.set(o).catch(()=>{})}catch(_){}};
+const wbSet=o=>{try{const W=CAP&&CAP.WidgetBridge;if(W&&W.set)Promise.resolve(W.set(o)).catch(()=>{})}catch(_){}};
 if(CAP)document.documentElement.classList.add('native');
 const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sr_'+k,JSON.stringify(v))}catch(e){}}};
 

@@ -5,6 +5,7 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
+import CoreLocation
 
 struct Spot: Codable { let id: String; let en: String; let bg: String; let lat: Double; let lon: Double; let c: String; let r: String }
 
@@ -78,7 +79,7 @@ struct Hourly: Decodable {
     let time: [Double]; let snow_depth: [Double?]; let snowfall: [Double?]; let rain: [Double?]
     let temperature_2m: [Double?]; let wind_gusts_10m: [Double?]; let weather_code: [Int?]
 }
-struct Daily: Decodable { let time: [Double]; let sunset: [Double]?; let snowfall_sum: [Double?]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?] }
+struct Daily: Decodable { let time: [Double]; let sunrise: [Double]?; let sunset: [Double]?; let weather_code: [Int?]?; let wind_gusts_10m_max: [Double?]?; let snowfall_sum: [Double?]; let temperature_2m_max: [Double?]; let temperature_2m_min: [Double?] }
 struct Forecast: Decodable { let utc_offset_seconds: Int; let hourly: Hourly; let daily: Daily }
 
 struct Score { let v: Double; let kind: String; let depth: Double; let fresh48: Double }
@@ -103,7 +104,67 @@ func scoreAt(_ h: Hourly, _ i: Int) -> Score {
     return Score(v: (p * 10).rounded() / 10, kind: k, depth: depth, fresh48: fresh48)
 }
 
-struct DayOut { let date: Date; let score: Double?; let snow: Double; let tmin: Double?; let tmax: Double? }
+// ---- extra words: 0 next 24 h, 1 24 h change, 2 daylight left, 3 best time today, 4 updated, 5 no good window, 6 riders ----
+enum X {
+    static let table: [String: [String]] = [
+        "en": ["next 24 h", "24 h change", "daylight left", "Best time today", "Updated", "No good window today", "Riders"],
+        "bg": ["следв. 24 ч", "промяна 24 ч", "остава светло", "Най-добро време днес", "Обновено", "Днес няма добър прозорец", "Карачи"],
+        "de": ["nächste 24 h", "Änderung 24 h", "Tageslicht übrig", "Beste Zeit heute", "Aktualisiert", "Heute kein gutes Zeitfenster", "Fahrer"],
+        "fr": ["24 h à venir", "évol. 24 h", "jour restant", "Meilleur moment aujourd’hui", "Mis à jour", "Pas de bon créneau aujourd’hui", "Pilotes"],
+        "es": ["próx. 24 h", "cambio 24 h", "luz restante", "Mejor hora hoy", "Actualizado", "Hoy no hay buena ventana", "Pilotos"],
+        "sv": ["nästa 24 h", "ändring 24 h", "dagsljus kvar", "Bästa tid i dag", "Uppdaterad", "Inget bra fönster i dag", "Förare"],
+        "nb": ["neste 24 t", "endring 24 t", "dagslys igjen", "Beste tid i dag", "Oppdatert", "Ikke noe godt vindu i dag", "Førere"],
+        "no": ["neste 24 t", "endring 24 t", "dagslys igjen", "Beste tid i dag", "Oppdatert", "Ikke noe godt vindu i dag", "Førere"],
+        "fi": ["seur. 24 h", "muutos 24 h", "valoisaa jäljellä", "Paras aika tänään", "Päivitetty", "Ei hyvää aikaa tänään", "Kuljettajat"],
+        "pl": ["nast. 24 h", "zmiana 24 h", "zostało światła", "Najlepsza pora dziś", "Aktualizacja", "Dziś brak dobrego okna", "Kierowcy"],
+        "ro": ["următ. 24 h", "schimbare 24 h", "lumină rămasă", "Cel mai bun moment azi", "Actualizat", "Azi nu e un moment bun", "Piloți"],
+        "tr": ["sonraki 24 sa", "24 sa değişim", "kalan gün ışığı", "Bugün en iyi saat", "Güncellendi", "Bugün uygun zaman yok", "Sürücüler"],
+        "sr": ["sledeća 24 h", "promena 24 h", "preostalo svetla", "Najbolje vreme danas", "Ažurirano", "Danas nema dobrog termina", "Vozači"],
+        "ru": ["след. 24 ч", "изм. за 24 ч", "светло ещё", "Лучшее время сегодня", "Обновлено", "Сегодня нет хорошего окна", "Райдеры"],
+        "ja": ["今後24時間", "24時間変化", "日没まで", "今日のベスト時間", "更新", "今日は良い時間帯なし", "ライダー"],
+    ]
+    static func t(_ i: Int) -> String { let a = table[L.lang] ?? table["en"]!; return i < a.count ? a[i] : table["en"]![i] }
+}
+
+// ---- spot when the rider has not picked one: nearest to the phone, else by the phone's country ----
+enum AutoSpot {
+    static func pick() -> Spot? {
+        let m = CLLocationManager()
+        if m.isAuthorizedForWidgetUpdates, let l = m.location {
+            return Spots.all.min { a, b in
+                l.distance(from: CLLocation(latitude: a.lat, longitude: a.lon)) < l.distance(from: CLLocation(latitude: b.lat, longitude: b.lon))
+            }
+        }
+        let rc = Locale.current.region?.identifier ?? ""
+        let balk = ["RS", "BA", "HR", "ME", "MK", "SI", "AL", "XK"]
+        if rc == "US" { return Spots.all.first { $0.r == "us" } }
+        if rc == "CA" { return Spots.all.first { $0.r == "ca" } }
+        if balk.contains(rc) { return Spots.all.first { $0.c == "BALK" } }
+        return Spots.all.first { $0.c == rc } ?? Spots.all.first { $0.c == "SE" } ?? Spots.all.first
+    }
+}
+
+enum Wx {
+    static func symbol(_ c: Int?) -> String {
+        switch c ?? 0 {
+        case 0: return "sun.max.fill"
+        case 1, 2: return "cloud.sun.fill"
+        case 3: return "cloud.fill"
+        case 45, 48: return "cloud.fog.fill"
+        case 51...57: return "cloud.drizzle.fill"
+        case 61...67: return "cloud.rain.fill"
+        case 71...77, 85, 86: return "cloud.snow.fill"
+        case 80...82: return "cloud.heavyrain.fill"
+        case 95...99: return "cloud.bolt.fill"
+        default: return "cloud.fill"
+        }
+    }
+    static let tagIcon: [String: String] = ["powder": "❄️", "packed": "🛷", "crust": "🧊", "wet": "💧", "deep": "📏", "drift": "🌬️", "thin": "🪨", "water": "🌊", "fog": "🌫️", "closed": "⛔"]
+}
+
+struct DayOut { let date: Date; let score: Double?; let snow: Double; let tmin: Double?; let tmax: Double?; let code: Int?; let gust: Double? }
+struct HourOut { let date: Date; let score: Double; let temp: Double?; let code: Int?; let snow: Double }
+struct Riders { var n = 0; var up = 0; var dn = 0; var tags = "" }
 struct SnowEntry: TimelineEntry {
     let date: Date
     let spotID: String?
@@ -111,56 +172,104 @@ struct SnowEntry: TimelineEntry {
     let score: Score?
     let tempC: Double?
     let gusts: Double?
+    let code: Int?
     let sunset: Date?
+    let next24: Double?
+    let change24: Double?
+    let window: String?
+    let windowToday: Bool
+    let hours: [HourOut]
     let days: [DayOut]
-    let reports: Int
-    static func empty(_ name: String?, _ id: String?) -> SnowEntry { SnowEntry(date: .now, spotID: id, name: name, score: nil, tempC: nil, gusts: nil, sunset: nil, days: [], reports: 0) }
+    let rr: Riders
+    static func empty(_ name: String?, _ id: String?) -> SnowEntry {
+        SnowEntry(date: .now, spotID: id, name: name, score: nil, tempC: nil, gusts: nil, code: nil, sunset: nil, next24: nil, change24: nil,
+                  window: nil, windowToday: true, hours: [], days: [], rr: Riders())
+    }
 }
 
 struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> SnowEntry {
-        let d = (0..<5).map { DayOut(date: Date().addingTimeInterval(Double($0) * 86400), score: [9.1, 8.4, 6.2, 7.5, 5.0][$0], snow: [12, 4, 0, 8, 1][$0], tmin: -12, tmax: -4) }
-        return SnowEntry(date: .now, spotID: nil, name: "Kiruna", score: Score(v: 9.1, kind: "powder", depth: 85, fresh48: 18), tempC: -8, gusts: 22, sunset: Date(), days: d, reports: 7)
+        let d = (0..<5).map { DayOut(date: Date().addingTimeInterval(Double($0) * 86400), score: [9.1, 8.4, 6.2, 7.5, 5.0][$0], snow: [12, 4, 0, 8, 1][$0], tmin: -12, tmax: -4, code: [73, 3, 0, 71, 2][$0], gust: 25) }
+        let h = (0..<6).map { HourOut(date: Date().addingTimeInterval(Double($0) * 7200), score: [9.1, 9.0, 8.6, 8.2, 7.9, 7.5][$0], temp: -8, code: 71, snow: 0.4) }
+        return SnowEntry(date: .now, spotID: nil, name: "Kiruna", score: Score(v: 9.1, kind: "powder", depth: 85, fresh48: 18), tempC: -8, gusts: 22, code: 71,
+                         sunset: Date().addingTimeInterval(3 * 3600), next24: 6, change24: 9, window: "10:00–14:00", windowToday: true, hours: h, days: d,
+                         rr: Riders(n: 7, up: 6, dn: 1, tags: "❄️📏"))
+    }
+    func spot(_ c: PickSpot) -> Spot? {
+        if let id = c.spot?.id, let s = Spots.all.first(where: { $0.id == id }) { return s }
+        return AutoSpot.pick()
     }
     func snapshot(for c: PickSpot, in context: Context) async -> SnowEntry {
-        guard let id = c.spot?.id, let s = Spots.all.first(where: { $0.id == id }) else { return placeholder(in: context) }
+        guard let s = spot(c) else { return placeholder(in: context) }
         return await load(s)
     }
     func timeline(for c: PickSpot, in context: Context) async -> Timeline<SnowEntry> {
-        guard let id = c.spot?.id, let s = Spots.all.first(where: { $0.id == id }) else {
-            return Timeline(entries: [SnowEntry.empty(nil, nil)], policy: .never)
-        }
-        return Timeline(entries: [await load(s)], policy: .after(Date().addingTimeInterval(90 * 60)))
+        guard let s = spot(c) else { return Timeline(entries: [SnowEntry.empty(nil, nil)], policy: .after(Date().addingTimeInterval(3600))) }
+        return Timeline(entries: [await load(s)], policy: .after(Date().addingTimeInterval(60 * 60)))
     }
     func load(_ s: Spot) async -> SnowEntry {
-        let u = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(s.lat)&longitude=\(s.lon)&hourly=snow_depth,snowfall,rain,temperature_2m,wind_gusts_10m,weather_code&daily=sunset,snowfall_sum,temperature_2m_max,temperature_2m_min&past_days=3&forecast_days=6&timezone=auto&timeformat=unixtime")!
-        async let rr = reports(s.id)
+        let u = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(s.lat)&longitude=\(s.lon)&hourly=snow_depth,snowfall,rain,temperature_2m,wind_gusts_10m,weather_code&daily=sunrise,sunset,snowfall_sum,temperature_2m_max,temperature_2m_min,weather_code,wind_gusts_10m_max&past_days=3&forecast_days=6&timezone=auto&timeformat=unixtime")!
+        async let rr = riders(s.id)
         guard let (d, _) = try? await URLSession.shared.data(from: u), let f = try? JSONDecoder().decode(Forecast.self, from: d), !f.hourly.time.isEmpty else {
             return SnowEntry.empty(Spots.name(s), s.id)
         }
-        let h = f.hourly, now = Date().timeIntervalSince1970, off = Double(f.utc_offset_seconds)
+        let h = f.hourly, now = Date().timeIntervalSince1970, off = Double(f.utc_offset_seconds), n = h.time.count
         let i = max(0, h.time.lastIndex { $0 <= now } ?? 0)
-        // noon (local) score for each day from today
         let todayStart = floor((now + off) / 86400) * 86400 - off
         var days: [DayOut] = []
         for (k, t) in f.daily.time.enumerated() where t >= todayStart - 1 {
             let noon = t + 12 * 3600
             let j = h.time.firstIndex { abs($0 - noon) < 1800 }
             days.append(DayOut(date: Date(timeIntervalSince1970: t), score: j.map { scoreAt(h, $0).v }, snow: f.daily.snowfall_sum[k] ?? 0,
-                               tmin: f.daily.temperature_2m_min[k], tmax: f.daily.temperature_2m_max[k]))
+                               tmin: f.daily.temperature_2m_min[k], tmax: f.daily.temperature_2m_max[k],
+                               code: f.daily.weather_code?[k] ?? nil, gust: f.daily.wind_gusts_10m_max?[k] ?? nil))
         }
         let sk = f.daily.time.firstIndex { $0 >= todayStart - 1 }
-        let sunset = sk.flatMap { f.daily.sunset?[$0] }.map { Date(timeIntervalSince1970: $0) }
+        let sunsetT = sk.flatMap { f.daily.sunset?[$0] }
+        let sunset = sunsetT.map { Date(timeIntervalSince1970: $0) }
+        // new snow in the next 24 h and snow depth change over the last 24 h
+        let next24 = i + 1 < n ? h.snowfall[(i + 1)...min(n - 1, i + 24)].compactMap { $0 }.reduce(0, +) : 0
+        let change24: Double? = i >= 24 ? (h.snow_depth[i] ?? 0) * 100 - (h.snow_depth[i - 24] ?? 0) * 100 : nil
+        // best riding window in daylight: today, or tomorrow once the sun is down
+        var window: String? = nil, today = true
+        func best(_ dayIdx: Int) -> String? {
+            guard dayIdx < f.daily.time.count, let rise = f.daily.sunrise?[dayIdx], let set = f.daily.sunset?[dayIdx] else { return nil }
+            let idx = (0..<n).filter { h.time[$0] >= max(rise, now - 3600) && h.time[$0] <= set - 1800 }
+            guard !idx.isEmpty else { return nil }
+            let sc = idx.map { scoreAt(h, $0).v }
+            guard let top = sc.max(), top >= 5 else { return "" }
+            let thr = max(5, top - 0.7)
+            var bs = 0, bl = 0, cs = 0, cl = 0
+            for (k, v) in sc.enumerated() { if v >= thr { if cl == 0 { cs = k }; cl += 1; if cl > bl { bl = cl; bs = cs } } else { cl = 0 } }
+            let a = Date(timeIntervalSince1970: h.time[idx[bs]]), b = Date(timeIntervalSince1970: h.time[idx[bs + bl - 1]] + 3600)
+            return "\(F.timeF.string(from: a))–\(F.timeF.string(from: b))"
+        }
+        if let k = sk {
+            if let st = sunsetT, now < st - 1800 { window = best(k) } else { window = best(k + 1); today = false }
+        }
+        var hours: [HourOut] = []
+        var j = i
+        while hours.count < 6 && j < n {
+            hours.append(HourOut(date: Date(timeIntervalSince1970: h.time[j]), score: scoreAt(h, j).v, temp: h.temperature_2m[j], code: h.weather_code[j],
+                                 snow: h.snowfall[j] ?? 0))
+            j += 2
+        }
         return SnowEntry(date: .now, spotID: s.id, name: Spots.name(s), score: scoreAt(h, i), tempC: h.temperature_2m[i], gusts: h.wind_gusts_10m[i],
-                         sunset: sunset, days: Array(days.prefix(5)), reports: await rr)
+                         code: h.weather_code[i], sunset: sunset, next24: next24, change24: change24, window: window, windowToday: today,
+                         hours: hours, days: Array(days.prefix(5)), rr: await rr)
     }
-    func reports(_ id: String) async -> Int {
-        guard let u = URL(string: "https://api.12apphub.com/api/rr/counts"), let (d, _) = try? await URLSession.shared.data(from: u),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let c = o["counts"] as? [String: Any] else { return 0 }
-        return (c[id] as? Int) ?? 0
+    func riders(_ id: String) async -> Riders {
+        guard let u = URL(string: "https://api.12apphub.com/api/rr?spots=\(id)"), let (d, _) = try? await URLSession.shared.data(from: u),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let tot = o["totals"] as? [String: Any],
+              let t = tot[id] as? [String: Any] else { return Riders() }
+        var r = Riders()
+        r.n = (t["n"] as? Int) ?? 0; r.up = (t["up"] as? Int) ?? 0; r.dn = (t["dn"] as? Int) ?? 0
+        if let tags = t["tags"] as? [String: Int] {
+            r.tags = tags.sorted { $0.value > $1.value }.prefix(3).compactMap { Wx.tagIcon[$0.key] }.joined()
+        }
+        return r
     }
 }
-
 // ---- formatting ----
 enum F {
     static var imperial: Bool { Locale.current.measurementSystem == .us }
@@ -175,6 +284,7 @@ enum F {
     static func fg(_ v: Double?) -> Color { guard let v else { return .white }; return v >= 4.5 && v < 7 ? Color(red: 0.12, green: 0.09, blue: 0) : .white }
     static let dayF: DateFormatter = { let f = DateFormatter(); f.setLocalizedDateFormatFromTemplate("EEE"); return f }()
     static let timeF: DateFormatter = { let f = DateFormatter(); f.timeStyle = .short; return f }()
+    static let hourF: DateFormatter = { let f = DateFormatter(); f.setLocalizedDateFormatFromTemplate("j"); return f }()
 }
 
 struct Ring: View {
@@ -190,14 +300,21 @@ struct Ring: View {
     }
 }
 
+struct WxIcon: View {
+    let code: Int?; let size: CGFloat
+    var body: some View { Image(systemName: Wx.symbol(code)).symbolRenderingMode(.multicolor).font(.system(size: size)) }
+}
+
 struct DayChip: View {
     let d: DayOut
     var body: some View {
         VStack(spacing: 2) {
             Text(F.dayF.string(from: d.date).capitalized).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            WxIcon(code: d.code, size: 13)
             Text(d.score.map(F.one) ?? "–").font(.system(size: 12, weight: .heavy)).foregroundStyle(F.fg(d.score))
                 .frame(minWidth: 30).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 6).fill(F.color(d.score)))
-            Text(d.snow >= 0.5 ? "❄ " + F.len(d.snow) : " ").font(.system(size: 9)).foregroundStyle(.blue).lineLimit(1).minimumScaleFactor(0.7)
+            Text(d.snow >= 0.5 ? "+" + F.len(d.snow) : "\(F.temp(d.tmax))").font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(d.snow >= 0.5 ? Color.blue : Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity)
     }
 }
@@ -227,80 +344,136 @@ struct SnowView: View {
     }
     var rect: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(e.name ?? "").font(.headline).lineLimit(1)
+            Text(e.name.map { $0.components(separatedBy: " – ").first ?? $0 } ?? "").font(.headline).lineLimit(1)
             Text("\(e.score.map { F.one($0.v) } ?? "–")/10 · \(L.kind(e.score?.kind ?? "packed"))").font(.caption).lineLimit(1)
-            Text("\(F.len(e.score?.depth)) · +\(F.len(e.score?.fresh48)) · \(F.temp(e.tempC))").font(.caption).lineLimit(1)
+            Text("\(F.len(e.score?.depth)) · +\(F.len(e.score?.fresh48)) · \(F.temp(e.tempC))\(e.rr.n > 0 ? " · 🛷\(e.rr.n)" : "")").font(.caption).lineLimit(1)
         }
     }
+    var shortName: String { e.name.map { $0.components(separatedBy: " – ").first ?? $0 } ?? "" }
     var head: some View {
         HStack(spacing: 8) {
-            Ring(v: e.score?.v, size: family == .systemSmall ? 40 : 46)
+            Ring(v: e.score?.v, size: family == .systemSmall ? 40 : 48)
             VStack(alignment: .leading, spacing: 1) {
-                Text(e.name ?? "").font(.subheadline).bold().lineLimit(2).minimumScaleFactor(0.8)
-                Text(L.kind(e.score?.kind ?? "packed")).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                Text(family == .systemSmall ? shortName : (e.name ?? "")).font(.subheadline).bold().lineLimit(family == .systemSmall ? 2 : 1).minimumScaleFactor(0.75)
+                Text(L.kind(e.score?.kind ?? "packed")).font(.caption2).bold().foregroundStyle(F.color(e.score?.v)).lineLimit(1).minimumScaleFactor(0.7)
+                if family != .systemSmall {
+                    Text("\(X.t(4)) \(F.timeF.string(from: e.date))").font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
     }
+    var nowBox: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            HStack(spacing: 4) { WxIcon(code: e.code, size: family == .systemLarge ? 24 : 20); Text(F.temp(e.tempC)).font(.system(size: family == .systemLarge ? 22 : 18, weight: .heavy)) }
+            Text("💨 \(F.speed(e.gusts))").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+    var windowText: String {
+        guard let w = e.window else { return "" }
+        if w.isEmpty { return X.t(5) }
+        return e.windowToday ? "⏱ \(X.t(3)): \(w)" : "⏱ \(L.t(6)) \(e.days.count > 1 ? F.dayF.string(from: e.days[1].date) : ""): \(w)"
+    }
+    var ridersText: String {
+        e.rr.n > 0 ? "🛷 \(e.rr.n) · \(e.rr.tags) · 👍\(e.rr.up) 👎\(e.rr.dn)" : ""
+    }
     var small: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
             head
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(F.len(e.score?.depth)).font(.system(size: 22, weight: .heavy))
-                Text(L.t(0)).font(.caption2).foregroundStyle(.secondary)
-            }
-            Text("+\(F.len(e.score?.fresh48)) \(L.t(1)) · \(F.temp(e.tempC))").font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-            if e.reports > 0 { Text("🛷 \(e.reports)").font(.caption2).bold() }
+                Text(F.len(e.score?.depth)).font(.system(size: 20, weight: .heavy))
+                Text("+\(F.len(e.score?.fresh48))").font(.system(size: 12, weight: .bold)).foregroundStyle(.blue)
+            }.lineLimit(1).minimumScaleFactor(0.7)
+            HStack(spacing: 3) { WxIcon(code: e.code, size: 12); Text("\(F.temp(e.tempC)) · 💨\(F.speed(e.gusts))") }
+                .font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            if let w = e.window, !w.isEmpty { Text("⏱ \(w)").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(red: 0.10, green: 0.54, blue: 0.29)).lineLimit(1).minimumScaleFactor(0.6) }
+            else if e.rr.n > 0 { Text("🛷 \(e.rr.n) \(e.rr.tags)").font(.system(size: 11, weight: .bold)).lineLimit(1) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-    var stats: some View {
-        HStack(spacing: 10) {
-            stat(F.len(e.score?.depth), L.t(0))
-            stat("+" + F.len(e.score?.fresh48), L.t(1), .blue)
-            stat(F.temp(e.tempC), L.t(7), Color(red: 0.36, green: 0.25, blue: 0.84))
-            stat(F.speed(e.gusts), L.t(3))
-        }
     }
     func stat(_ v: String, _ l: String, _ c: Color = .primary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(v).font(.system(size: 15, weight: .heavy)).foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.6)
-            Text(l).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+            Text(l).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    var change: String { guard let c = e.change24 else { return "–" }; return (c >= 0 ? "+" : "−") + F.len(abs(c)) }
+    var daylight: String {
+        guard let s = e.sunset else { return "–" }
+        let m = Int(s.timeIntervalSince(e.date) / 60); if m <= 0 { return "🌙" }
+        return m >= 60 ? "\(m / 60) h \(m % 60)′" : "\(m)′"
+    }
+    var stats1: some View {
+        HStack(spacing: 6) {
+            stat(F.len(e.score?.depth), L.t(0))
+            stat("+" + F.len(e.score?.fresh48), L.t(1), .blue)
+            stat("+" + F.len(e.next24), X.t(0), Color(red: 0.36, green: 0.25, blue: 0.84))
+            stat(change, X.t(1), (e.change24 ?? 0) < 0 ? Color(red: 0.78, green: 0.16, blue: 0.16) : .primary)
         }
     }
-    var footer: some View {
-        HStack(spacing: 8) {
-            if e.reports > 0 { Text("🛷 \(e.reports) \(L.t(5))").lineLimit(1).minimumScaleFactor(0.7) }
-            Spacer(minLength: 0)
-            if let s = e.sunset { Text("🌅 \(F.timeF.string(from: s))") }
-        }.font(.caption2).foregroundStyle(.secondary)
+    var stats2: some View {
+        HStack(spacing: 6) {
+            stat(F.temp(e.tempC), L.t(7))
+            stat(F.speed(e.gusts), L.t(3))
+            stat(e.sunset.map { F.timeF.string(from: $0) } ?? "–", L.t(4))
+            stat(daylight, X.t(2))
+        }
     }
     var medium: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) { head; Spacer(minLength: 4) }
-            stats
-            HStack(spacing: 4) { ForEach(Array(e.days.prefix(5).enumerated()), id: \.offset) { DayChip(d: $0.element) } }
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .top) { head; Spacer(minLength: 4); nowBox }
+            stats1
+            HStack(spacing: 3) { ForEach(Array(e.days.prefix(5).enumerated()), id: \.offset) { DayChip(d: $0.element) } }
+            HStack(spacing: 6) {
+                Text(windowText).foregroundStyle(Color(red: 0.10, green: 0.54, blue: 0.29)).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+                if e.rr.n > 0 { Text("🛷 \(e.rr.n) \(e.rr.tags)").lineLimit(1) }
+            }.font(.system(size: 10, weight: .bold))
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+    var hourStrip: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(e.hours.enumerated()), id: \.offset) { _, h in
+                VStack(spacing: 2) {
+                    Text(F.hourF.string(from: h.date)).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                    WxIcon(code: h.code, size: 14)
+                    Text(F.temp(h.temp)).font(.system(size: 11, weight: .bold))
+                    Capsule().fill(F.color(h.score)).frame(height: 4)
+                }.frame(maxWidth: .infinity)
+            }
+        }
+    }
     var large: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            head
-            stats
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) { head; Spacer(minLength: 4); nowBox }
+            stats1
+            stats2
+            if !windowText.isEmpty {
+                Text(windowText).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 0.10, green: 0.54, blue: 0.29))
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(Color(red: 0.10, green: 0.54, blue: 0.29).opacity(0.12)))
+            }
+            hourStrip
             Divider()
             ForEach(Array(e.days.prefix(5).enumerated()), id: \.offset) { _, d in
-                HStack {
-                    Text(F.dayF.string(from: d.date).capitalized).font(.subheadline).frame(width: 44, alignment: .leading)
-                    Text(d.score.map(F.one) ?? "–").font(.system(size: 13, weight: .heavy)).foregroundStyle(F.fg(d.score))
-                        .frame(width: 40).padding(.vertical, 3).background(RoundedRectangle(cornerRadius: 7).fill(F.color(d.score)))
-                    Text(d.snow >= 0.5 ? "❄ +" + F.len(d.snow) : "").font(.caption).foregroundStyle(.blue).frame(width: 70, alignment: .leading)
-                    Spacer()
-                    Text("\(F.temp(d.tmin)) / \(F.temp(d.tmax))").font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Text(F.dayF.string(from: d.date).capitalized).font(.system(size: 12, weight: .semibold)).frame(width: 34, alignment: .leading)
+                    WxIcon(code: d.code, size: 13).frame(width: 20)
+                    Text(d.score.map(F.one) ?? "–").font(.system(size: 12, weight: .heavy)).foregroundStyle(F.fg(d.score))
+                        .frame(width: 36).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 6).fill(F.color(d.score)))
+                    Text(d.snow >= 0.5 ? "❄ +" + F.len(d.snow) : "").font(.system(size: 11, weight: .semibold)).foregroundStyle(.blue).frame(width: 58, alignment: .leading)
+                    Text(d.gust.map { "💨" + F.speed($0) } ?? "").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    Text("\(F.temp(d.tmin)) / \(F.temp(d.tmax))").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
-            if let b = e.days.filter({ $0.score != nil }).max(by: { ($0.score ?? 0) < ($1.score ?? 0) }) {
-                Text("⭐ \(L.t(6)): \(F.dayF.string(from: b.date).capitalized) (\(F.one(b.score ?? 0)))").font(.caption).bold()
-            }
             Spacer(minLength: 0)
-            footer
+            HStack(spacing: 6) {
+                if let b = e.days.filter({ $0.score != nil }).max(by: { ($0.score ?? 0) < ($1.score ?? 0) }) {
+                    Text("⭐ \(L.t(6)): \(F.dayF.string(from: b.date).capitalized) \(F.one(b.score ?? 0))").bold()
+                }
+                Spacer(minLength: 0)
+                Text(ridersText.isEmpty ? "🛷 0 \(L.t(5))" : ridersText).lineLimit(1).minimumScaleFactor(0.7)
+            }.font(.system(size: 11)).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -313,7 +486,7 @@ struct SledWidget: Widget {
                 .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.86, green: 0.94, blue: 1), .white], startPoint: .top, endPoint: .bottom) }
         }
         .configurationDisplayName("12 SledRadar")
-        .description("Riding score, snow, new snow and the next days for your spot.")
+        .description("Riding score, snow, new snow, best time, hourly and 5-day outlook and rider reports for your spot.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }

@@ -122,7 +122,7 @@ jobs:
         if: failure()
         run: |
           mkdir -p "$RUNNER_TEMP/dl" && cp -R ${TMPDIR:-/tmp}/*.xcdistributionlogs "$RUNNER_TEMP/dl/" 2>/dev/null || true
-          grep -rhiE "error|group|entitle|profile|auth|denied|forbidden" "$RUNNER_TEMP/dl" 2>/dev/null | grep -v "^\s*$" | cut -c1-400 | head -120 || true
+          grep -rhE "Error Domain|NSLocalizedDescription|NSLocalizedRecoverySuggestion|\"detail\"|\"title\"|\"code\" :|applicationGroup|group\.com|IDEProvisioningRepairStep[A-Za-z_]*\)" "$RUNNER_TEMP/dl" 2>/dev/null | cut -c1-500 | sort | uniq -c | sort -rn | head -80 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -51,6 +51,7 @@ jobs:
           echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           node tools/check_web.mjs
           npm ci --no-audit --no-fund
+          node tools/patch_android.mjs
           node prepare-www.mjs
           npx cap sync android
           cp widget/spots.json android/app/src/main/res/raw/spots.json

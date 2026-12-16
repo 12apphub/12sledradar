@@ -51,6 +51,8 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     implementation "androidx.work:work-runtime:2.11.0"
+    // JS engine of @capacitor/background-runner (see tools/patch_android.mjs)
+    implementation files('../../node_modules/@capacitor/background-runner/android/src/main/libs/android-js-engine-release.aar')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

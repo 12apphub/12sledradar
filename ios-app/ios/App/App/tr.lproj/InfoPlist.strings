@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Ekran kapalıyken rota kaydının devam etmesi için. Konumun telefonunda kalır.";
+"NSLocationWhenInUseUsageDescription" = "Konumun telefonunda kalır: yerlere uzaklık, haritadaki noktan ve rota kaydı için.";

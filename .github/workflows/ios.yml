@@ -70,6 +70,7 @@ jobs:
           gem install xcodeproj --no-document --user-install >/dev/null || sudo gem install xcodeproj --no-document
           ruby -e 'Gem.paths' >/dev/null; export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
           ruby widget/add_widget.rb
+          ruby widget/add_locales.rb
       - name: Check build (simulator, no signing)
         if: env.DO_UPLOAD != 'true'
         working-directory: ios-app/ios/App

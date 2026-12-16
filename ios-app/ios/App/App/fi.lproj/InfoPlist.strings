@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Jotta reitin tallennus jatkuu näytön ollessa pois päältä. Sijaintisi pysyy puhelimessasi.";
+"NSLocationWhenInUseUsageDescription" = "Sijaintisi pysyy puhelimessasi: etäisyyksiin, pisteeseesi kartalla ja reitin tallennukseen.";

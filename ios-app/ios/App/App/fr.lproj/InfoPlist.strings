@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Pour que l’enregistrement du parcours continue écran éteint. Ta position reste sur ton téléphone.";
+"NSLocationWhenInUseUsageDescription" = "Ta position reste sur ton téléphone : pour les distances, ton point sur la carte et l’enregistrement du parcours.";

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Lets route recording continue with the screen off. Your location stays on your phone.";
+"NSLocationWhenInUseUsageDescription" = "Your location stays on your phone: for distances to spots, your dot on the map and route recording.";

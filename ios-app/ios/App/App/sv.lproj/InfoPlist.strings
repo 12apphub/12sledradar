@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Så att ruttinspelningen fortsätter med skärmen avstängd. Din position stannar i telefonen.";
+"NSLocationWhenInUseUsageDescription" = "Din position stannar i telefonen: för avstånd till platser, din punkt på kartan och ruttinspelning.";

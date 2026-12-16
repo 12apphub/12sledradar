@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Damit die Routenaufzeichnung bei ausgeschaltetem Bildschirm weiterläuft. Dein Standort bleibt auf deinem Telefon.";
+"NSLocationWhenInUseUsageDescription" = "Dein Standort bleibt auf deinem Telefon: für Entfernungen zu Orten, deinen Punkt auf der Karte und die Routenaufzeichnung.";

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Da bi snimanje rute nastavilo sa ugašenim ekranom. Tvoja lokacija ostaje na telefonu.";
+"NSLocationWhenInUseUsageDescription" = "Tvoja lokacija ostaje na telefonu: za udaljenosti, tvoju tačku na mapi i snimanje rute.";

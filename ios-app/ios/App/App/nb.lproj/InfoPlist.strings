@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Slik at ruteopptaket fortsetter med skjermen av. Posisjonen din blir på telefonen.";
+"NSLocationWhenInUseUsageDescription" = "Posisjonen din blir på telefonen: for avstander til steder, prikken din på kartet og ruteopptak.";

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "12 SledRadar";
+"CFBundleName" = "12 SledRadar";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "画面オフでもルート記録を続けるために使います。位置情報は端末内にとどまります。";
+"NSLocationWhenInUseUsageDescription" = "位置情報は端末内にとどまります：場所までの距離、地図上の現在地、ルート記録に使います。";

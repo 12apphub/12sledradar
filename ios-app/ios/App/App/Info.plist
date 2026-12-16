@@ -7,7 +7,7 @@
 		<string>com.apphub12.sledradar.snowcheck</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>bg</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>12 SledRadar</string>
 	<key>CFBundleExecutable</key>
@@ -18,8 +18,20 @@
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
 	<array>
-		<string>bg</string>
 		<string>en</string>
+		<string>bg</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>es</string>
+		<string>sv</string>
+		<string>nb</string>
+		<string>fi</string>
+		<string>pl</string>
+		<string>ro</string>
+		<string>tr</string>
+		<string>sr-Latn</string>
+		<string>ru</string>
+		<string>ja</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
@@ -34,9 +46,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Така записът на маршрута продължава, докато телефонът е в джоба с изключен екран. Местоположението остава на телефона. / Lets route recording continue with the screen off. Your location stays on your phone.</string>
+	<string>Lets route recording continue with the screen off. Your location stays on your phone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Местоположението се ползва само на телефона ти: за разстояния до местата, точката ти на картата и записа на маршрут. Не се изпраща никъде. / Your location stays on your phone: for distances, your dot on the map and route recording.</string>
+	<string>Your location stays on your phone: for distances to spots, your dot on the map and route recording.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

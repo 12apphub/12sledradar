@@ -248,7 +248,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">61</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">62</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1080,12 +1080,15 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // В приложението за iPhone (Capacitor) ползваме вградените функции на телефона.
 const CAP=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?window.Capacitor.Plugins:null;
+// Tells the home-screen widget the app's language and last opened spot (native app only).
+const WB=CAP&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('WidgetBridge'):null;
+const wbSet=o=>{try{WB&&WB.set(o).catch(()=>{})}catch(_){}};
 if(CAP)document.documentElement.classList.add('native');
 const store={get(k,d){try{const v=localStorage.getItem('sr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sr_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- език ---------- */
 const navLang=()=>{let l=(navigator.language||'').toLowerCase().slice(0,2);if(l==='nb'||l==='nn')l='no';if(l==='hr'||l==='bs'||l==='sh'||l==='me')l='sr';if(l==='be'||l==='kk'||l==='ky')l='ru';return l};
-let LANG=store.get('lang',null)||(I18N[navLang()]?navLang():'en');if(!I18N[LANG])LANG='en';
+let LANG=store.get('lang',null)||(I18N[navLang()]?navLang():'en');if(!I18N[LANG])LANG='en';wbSet({lang:LANG});
 const t=(k,...a)=>{if(k==='locale'&&LANG==='en'&&typeof REGION!=='undefined'&&REGION==='us')return 'en-US';if(typeof REGION!=='undefined'&&REGION&&REGIONS[REGION].imp&&UNIT_IMP[k])k=UNIT_IMP[k];let s=(I18N[LANG][k]??(LANG!=='bg'?I18N.en[k]:undefined)??I18N.bg[k]??k);if(typeof s==='string')a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s};
 
 /* ---------- регион (Европа / САЩ / Канада) ---------- */
@@ -1528,7 +1531,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
     const c=RR.c[id];if(c)c.items=c.items.filter(x=>x.id!==+b.dataset.rrflag);rrPaint(id);alertMsg(t('rr_flagged'))}
   if(b.dataset.rrdel){const m=RR.mine.find(x=>x.id===+b.dataset.rrdel);if(!m)return;try{await fetch(FB_API+'/api/rr/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:m.key})})}catch(_){}
     RR.mine=RR.mine.filter(x=>x!==m);rrSave();const c=RR.c[id];if(c)c.items=c.items.filter(x=>x.id!==m.id);rrPaint(id)}});
-function show(id,go=true){
+function show(id,go=true){wbSet({spot:id});
   sel=id;store.set('sel',id);const s=SPOTS.find(x=>x.id===id),d=DATA[id];if(!s)return;
   Object.entries(markers).forEach(([k,m])=>m.setRadius(m._oth?(k===id?10:6):(k===id?13:10)));
   if(trackLayer){trackLayer.remove();trackLayer=null;$('#tracks').textContent=t('roads')}
@@ -1798,7 +1801,7 @@ let toastT;function alertMsg(x){const el=$('#toast');el.textContent=x;el.classLi
 
 /* ---------- смяна на езика ---------- */
 function setLang(l){
-  LANG=l;store.set('lang',l);balkFix();applyStatic();
+  LANG=l;store.set('lang',l);wbSet({lang:l});balkFix();applyStatic();
   $('#status').textContent=stText();if(!window.L)$('#map').innerHTML=`<p style="padding:16px">${esc(t('map_fail'))}</p>`;
   $('#locate').textContent=meWatch!==null?t('me_on'):t('me');
   $('#tracks').textContent=trackLayer?t('hide_n',trackCount):t('roads');

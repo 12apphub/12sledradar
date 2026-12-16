@@ -22,10 +22,13 @@ enum Spots {
 
 // ---- words: 0 snow, 1 new 48 h, 2 hint, 3 gusts, 4 sunset, 5 rider reports, 6 best, 7 now, 8… surface kinds ----
 enum L {
-    static let lang: String = {
+    static let group = UserDefaults(suiteName: "group.com.apphub12.sledradar")
+    static var lang: String {
+        if let a = group?.string(forKey: "lang"), table[a] != nil { return a }
         let c = Locale.current.language.languageCode?.identifier ?? "en"
         return c == "hr" || c == "bs" || c == "sh" ? "sr" : (c == "be" || c == "kk" ? "ru" : c)
-    }()
+    }
+    static var locale: Locale { Locale(identifier: lang == "sr" ? "sr-Latn" : (lang == "no" ? "nb" : lang)) }
     static let table: [String: [String]] = [
         "en": ["Snow", "new 48 h", "Long-press → Edit widget → choose a spot", "gusts", "Sunset", "rider reports (48 h)", "Best", "now", "Deep powder", "Fresh soft snow", "Packed old snow", "Wet, heavy snow", "Icy / hard-packed", "Ice crust", "Wind-blown snow – wind slabs", "Not enough snow"],
         "bg": ["Сняг", "нов 48 ч", "Задръж → Редактирай уиджета → избери място", "пориви", "Залез", "сигнала от карачи (48 ч)", "Най-добре", "сега", "Дълбок пухкав сняг", "Пресен мек сняг", "Уплътнен стар сняг", "Мокър, тежък сняг", "Заледено / твърд фирн", "Ледена кора", "Навят сняг – ветрови плочи", "Недостатъчна покривка"],
@@ -168,6 +171,7 @@ struct Riders { var n = 0; var up = 0; var dn = 0; var tags = "" }
 struct SnowEntry: TimelineEntry {
     let date: Date
     let spotID: String?
+    var imp: Bool = false
     let name: String?
     let score: Score?
     let tempC: Double?
@@ -197,6 +201,7 @@ struct Provider: AppIntentTimelineProvider {
     }
     func spot(_ c: PickSpot) -> Spot? {
         if let id = c.spot?.id, let s = Spots.all.first(where: { $0.id == id }) { return s }
+        if let id = L.group?.string(forKey: "spot"), let s = Spots.all.first(where: { $0.id == id }) { return s }
         return AutoSpot.pick()
     }
     func snapshot(for c: PickSpot, in context: Context) async -> SnowEntry {
@@ -211,8 +216,9 @@ struct Provider: AppIntentTimelineProvider {
         let u = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(s.lat)&longitude=\(s.lon)&hourly=snow_depth,snowfall,rain,temperature_2m,wind_gusts_10m,weather_code&daily=sunrise,sunset,snowfall_sum,temperature_2m_max,temperature_2m_min,weather_code,wind_gusts_10m_max&past_days=3&forecast_days=6&timezone=auto&timeformat=unixtime")!
         async let rr = riders(s.id)
         guard let (d, _) = try? await URLSession.shared.data(from: u), let f = try? JSONDecoder().decode(Forecast.self, from: d), !f.hourly.time.isEmpty else {
-            return SnowEntry.empty(Spots.name(s), s.id)
+            var em = SnowEntry.empty(Spots.name(s), s.id); em.imp = s.r == "us"; return em
         }
+        F.imperial = s.r == "us"
         let h = f.hourly, now = Date().timeIntervalSince1970, off = Double(f.utc_offset_seconds), n = h.time.count
         let i = max(0, h.time.lastIndex { $0 <= now } ?? 0)
         let todayStart = floor((now + off) / 86400) * 86400 - off
@@ -254,9 +260,11 @@ struct Provider: AppIntentTimelineProvider {
                                  snow: h.snowfall[j] ?? 0))
             j += 2
         }
-        return SnowEntry(date: .now, spotID: s.id, name: Spots.name(s), score: scoreAt(h, i), tempC: h.temperature_2m[i], gusts: h.wind_gusts_10m[i],
+        var out = SnowEntry(date: .now, spotID: s.id, name: Spots.name(s), score: scoreAt(h, i), tempC: h.temperature_2m[i], gusts: h.wind_gusts_10m[i],
                          code: h.weather_code[i], sunset: sunset, next24: next24, change24: change24, window: window, windowToday: today,
                          hours: hours, days: Array(days.prefix(5)), rr: await rr)
+        out.imp = s.r == "us"
+        return out
     }
     func riders(_ id: String) async -> Riders {
         guard let u = URL(string: "https://api.12apphub.com/api/rr?spots=\(id)"), let (d, _) = try? await URLSession.shared.data(from: u),
@@ -272,7 +280,7 @@ struct Provider: AppIntentTimelineProvider {
 }
 // ---- formatting ----
 enum F {
-    static var imperial: Bool { Locale.current.measurementSystem == .us }
+    static var imperial = false
     static func len(_ cm: Double?) -> String { guard let cm else { return "–" }; return imperial ? "\(Int((cm / 2.54).rounded())) in" : "\(Int(cm.rounded())) cm" }
     static func temp(_ c: Double?) -> String { guard let c else { return "–" }; return imperial ? "\(Int((c * 9 / 5 + 32).rounded()))°" : "\(Int(c.rounded()))°" }
     static func speed(_ k: Double?) -> String { guard let k else { return "–" }; return imperial ? "\(Int((k / 1.609).rounded())) mph" : "\(Int(k.rounded())) km/h" }
@@ -282,9 +290,9 @@ enum F {
         return v >= 7 ? Color(red: 0.10, green: 0.54, blue: 0.29) : v >= 4.5 ? Color(red: 0.83, green: 0.60, blue: 0) : Color(red: 0.78, green: 0.16, blue: 0.16)
     }
     static func fg(_ v: Double?) -> Color { guard let v else { return .white }; return v >= 4.5 && v < 7 ? Color(red: 0.12, green: 0.09, blue: 0) : .white }
-    static let dayF: DateFormatter = { let f = DateFormatter(); f.setLocalizedDateFormatFromTemplate("EEE"); return f }()
-    static let timeF: DateFormatter = { let f = DateFormatter(); f.timeStyle = .short; return f }()
-    static let hourF: DateFormatter = { let f = DateFormatter(); f.setLocalizedDateFormatFromTemplate("j"); return f }()
+    static var dayF: DateFormatter { let f = DateFormatter(); f.locale = L.locale; f.setLocalizedDateFormatFromTemplate("EEE"); return f }
+    static var timeF: DateFormatter { let f = DateFormatter(); f.locale = L.locale; f.timeStyle = .short; return f }
+    static var hourF: DateFormatter { let f = DateFormatter(); f.locale = L.locale; f.setLocalizedDateFormatFromTemplate("j"); return f }
 }
 
 struct Ring: View {
@@ -321,6 +329,7 @@ struct DayChip: View {
 
 struct SnowView: View {
     let e: SnowEntry
+    init(e: SnowEntry) { self.e = e; F.imperial = e.imp }
     @Environment(\.widgetFamily) var family
     var body: some View {
         if e.name == nil { hint } else {

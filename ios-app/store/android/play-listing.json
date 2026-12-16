@@ -1,0 +1,23 @@
+{
+  "_note": "Google Play store texts. Title stays exactly '12 SledRadar'. Full descriptions are taken from ../listing.json (same as the App Store) by tools/play.py; this file adds what Google Play needs on top.",
+  "title": "12 SledRadar",
+  "defaultLanguage": "en-US",
+  "category": "SPORTS",
+  "contactEmail": "support@12apphub.com",
+  "contactWebsite": "https://12apphub.com",
+  "privacyPolicyUrl": "https://12apphub.com/12sledradar/privacy.html",
+  "locales": {
+    "en-US": { "from": "", "short": "Snow, riding score, rules and offline maps for snowmobile areas worldwide." },
+    "sv-SE": { "from": "sv", "short": "Snö, körbetyg, regler och offlinekartor för skoterområden i hela världen." },
+    "no-NO": { "from": "no", "short": "Snø, kjørekarakter, regler og offlinekart for scooterområder over hele verden." },
+    "fi-FI": { "from": "fi", "short": "Lumi, ajokeli, säännöt ja offline-kartat kelkkapaikoille ympäri maailmaa." },
+    "de-DE": { "from": "de-DE", "short": "Schnee, Fahrwertung, Regeln und Offline-Karten für Schneemobil-Gebiete weltweit" },
+    "fr-FR": { "from": "fr-FR", "short": "Neige, note de conduite, règles et cartes hors ligne pour la motoneige." },
+    "fr-CA": { "from": "fr-CA", "short": "Neige, note de conduite, règles et cartes hors ligne pour la motoneige." },
+    "es-ES": { "from": "es-ES", "short": "Nieve, puntuación, normas y mapas sin conexión para zonas de moto de nieve." },
+    "ja-JP": { "from": "ja", "short": "スノーモービルエリアの積雪・走行スコア・ルール・オフライン地図。" }
+  },
+  "widgetLine": {
+    "en-US": "• Home-screen widget – the riding score, snow and the 5-day outlook for your spot at a glance"
+  }
+}

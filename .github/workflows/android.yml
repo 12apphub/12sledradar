@@ -18,7 +18,7 @@ on:
         default: true
   push:
     branches: [android]
-    paths: ["ios-app/android/**", "ios-app/*.json", "ios-app/*.mjs", "ios-app/runners/**", "ios-app/widget/spots.json", ".github/workflows/android.yml", "index.html"]
+    paths: ["ios-app/android/**", "ios-app/tools/**", "ios-app/*.json", "ios-app/*.mjs", "ios-app/runners/**", "ios-app/widget/spots.json", ".github/workflows/android.yml", "index.html"]
 
 concurrency:
   group: android-build-${{ github.ref }}

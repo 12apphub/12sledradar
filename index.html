@@ -98,7 +98,7 @@ header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03
 .mapbtns{position:absolute;right:10px;bottom:24px;z-index:500;display:flex;flex-direction:column;gap:8px}
 .mapbtns .btn{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .fbcard{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;margin:12px 0;padding:16px 18px;border:0;border-radius:24px;background:linear-gradient(135deg,#1B86E8,#46ACF5);color:#fff;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(27,134,232,.3)}.fbcard b{font-size:18px}.fbcard span{font-size:14px;opacity:.95}.fbdot{position:absolute;right:16px;top:16px;width:12px;height:12px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
-#rrdlg h3{margin:0 0 6px}#rrdlg .rrq{font-weight:700;margin:8px 0 6px;font-size:14px}#rrdlg .fbtops button{font-size:13px;padding:7px 10px}
+#rrdlg h3{margin:0 0 6px}#rrdlg .rrq{font-weight:700;margin:8px 0 6px;font-size:14px}#rrdlg .fbtops button{font-size:13px;padding:7px 10px}#rrdlg .rrg2,#rrdlg .rrg3{display:grid;gap:7px}#rrdlg .rrg2{grid-template-columns:1fr 1fr}#rrdlg .rrg3{grid-template-columns:1fr 1fr 1fr}#rrdlg .rrg2 button,#rrdlg .rrg3 button{width:100%;min-height:42px;border-radius:12px;padding:8px 10px;line-height:1.2}#rrdlg .rrg2 button{text-align:left}#rrdlg .rrg2,#rrdlg .rrg3{grid-auto-rows:1fr}#rrdlg .rrg3 button{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#rrdlg .rre{font-size:20px;line-height:1}
 .rrb{position:absolute;right:-9px;top:-11px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#fff;color:#0B1B2B;border:2px solid #0B1B2B;font:800 10px/13px -apple-system,system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}.rrmk{background:none;border:0}.rrmk .rrb{position:static;display:inline-block}
 .rrline{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 12px;border:0;border-radius:14px;background:#eef5fc;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}.rrline .rrb{position:static;flex:none}
 .rrmore{display:block;margin:-4px 0 10px;border:0;background:none;color:#1f7fd1;font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:4px 0}
@@ -248,7 +248,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">60</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">61</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1503,8 +1503,8 @@ function rrOpen(id){const s=SPOTS.find(x=>x.id===id);if(!s)return;
   rrNear(s,ok=>{if(!ok){alertMsg(t('rr_far'));return}
     let surf=[],vote=null;const o=document.createElement('div');o.className='lgp';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
     o.innerHTML=`<div class="lgbox offbox" id="rrdlg"><h3>🛷 ${esc(loc(s,'n'))}</h3><div class="rrq">${esc(t('rr_q_surf'))}</div>
-     <div class="fbtops">${RR_SURF.map(k=>`<button data-rs="${k}">${RR_ICON[k]} ${esc(t('rr_s_'+k))}</button>`).join('')}</div>
-     <div class="rrq">${esc(t('rr_q_vote'))}</div><div class="fbtops">${[[1,'rr_v1'],[0,'rr_v0'],[-1,'rr_vm']].map(([v,k])=>`<button data-rv="${v}">${esc(t(k))}</button>`).join('')}</div>
+     <div class="fbtops rrg2">${RR_SURF.map(k=>`<button data-rs="${k}">${RR_ICON[k]} ${esc(t('rr_s_'+k))}</button>`).join('')}</div>
+     <div class="rrq">${esc(t('rr_q_vote'))}</div><div class="fbtops rrg3">${[[1,'rr_v1'],[0,'rr_v0'],[-1,'rr_vm']].map(([v,k])=>`<button data-rv="${v}">${(m=>m?`<span class="rre">${esc(m[1])}</span>${esc(m[2])}`:esc(t(k)))(t(k).match(/^(\S+)\s+(.+)$/u))}</button>`).join('')}</div>
      <p class="fbpriv">${esc(t('rr_note'))}</p><div class="fbrow"><button class="btn" data-rrx>${esc(t('fb_x'))}</button><button class="btn pri" id="rrgo" disabled>${esc(t('fb_send'))}</button></div></div>`;
     document.body.appendChild(o);const go=o.querySelector('#rrgo');
     o.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target===o||(b&&b.hasAttribute('data-rrx'))){o.remove();return}if(!b)return;

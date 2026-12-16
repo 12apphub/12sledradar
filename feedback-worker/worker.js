@@ -76,13 +76,14 @@ async function rrNew(req, env) {
 async function rrList(url, env) {
   const spots = (url.searchParams.get('spots') || '').split(',').filter(x => /^[a-z0-9_-]{2,40}$/.test(x)).slice(0, 80);
   if (!spots.length) return json({ spots: {} });
-  const q = await env.DB.prepare(`SELECT id,spot,at,surf,vote FROM rr WHERE hidden=0 AND at>? AND spot IN (${spots.map(() => '?').join(',')}) ORDER BY at DESC LIMIT 3000`)
+  await rrvTable(env);
+  const q = await env.DB.prepare(`SELECT id,spot,at,surf,vote,(SELECT COUNT(*) FROM rrv WHERE rid=rr.id AND v=1) yes FROM rr WHERE hidden=0 AND at>? AND spot IN (${spots.map(() => '?').join(',')}) ORDER BY at DESC LIMIT 3000`)
     .bind(Date.now() - 48 * 3600e3, ...spots).all();
   const o = {}, tot = {};
   for (const x of q.results || []) {
     const T = tot[x.spot] = tot[x.spot] || { n: 0, up: 0, dn: 0, tags: {} }; T.n++; if (x.vote > 0) T.up++; if (x.vote < 0) T.dn++;
     for (const k of String(x.surf).split(',')) T.tags[k] = (T.tags[k] || 0) + 1;
-    (o[x.spot] = o[x.spot] || []).length < 30 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote });
+    (o[x.spot] = o[x.spot] || []).length < 30 && o[x.spot].push({ id: x.id, at: x.at, surf: x.surf, vote: x.vote, yes: x.yes });
   }
   return new Response(JSON.stringify({ spots: o, totals: tot }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=60', ...CORS } });
 }
@@ -90,6 +91,20 @@ async function rrCounts(env) {
   const q = await env.DB.prepare('SELECT spot, COUNT(*) n FROM rr WHERE hidden=0 AND at>? GROUP BY spot').bind(Date.now() - 48 * 3600e3).all();
   const o = {}; for (const x of q.results || []) o[x.spot] = x.n;
   return new Response(JSON.stringify({ counts: o }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=120', ...CORS } });
+}
+// "Do you agree?" under each report: ✓ true / ✗ not true, one vote per phone; 3 "not true" hide the report.
+let rrvOK = false;
+async function rrvTable(env) { if (rrvOK) return; await env.DB.prepare('CREATE TABLE IF NOT EXISTS rrv(rid INTEGER NOT NULL, dev TEXT NOT NULL, v INTEGER NOT NULL, PRIMARY KEY(rid, dev))').run(); rrvOK = true; }
+async function rrAgree(req, env) {
+  const d = await req.json().catch(() => ({})); const id = +d.id, v = d.v === 1 ? 1 : d.v === -1 ? -1 : 0;
+  const dk = clip(d.dev, 64).replace(/[^a-f0-9]/g, ''); if (!id || dk.length < 16) return json({ error: 'bad' }, 400);
+  await rrvTable(env); const dev = await sha('dev' + dk);
+  if (v) await env.DB.prepare('INSERT INTO rrv(rid,dev,v) VALUES(?,?,?) ON CONFLICT(rid,dev) DO UPDATE SET v=excluded.v').bind(id, dev, v).run();
+  else await env.DB.prepare('DELETE FROM rrv WHERE rid=? AND dev=?').bind(id, dev).run();
+  const no = await env.DB.prepare('SELECT COUNT(*) c FROM rrv WHERE rid=? AND v=-1').bind(id).first('c');
+  const yes = await env.DB.prepare('SELECT COUNT(*) c FROM rrv WHERE rid=? AND v=1').bind(id).first('c');
+  await env.DB.prepare('UPDATE rr SET flags=?, hidden=CASE WHEN ?>=3 THEN 1 ELSE hidden END WHERE id=?').bind(no, no, id).run();
+  return json({ ok: true, yes, no });
 }
 async function rrFlag(req, env) {
   const d = await req.json().catch(() => ({})); const id = +d.id; if (!id) return json({ error: 'id' }, 400);
@@ -164,6 +179,7 @@ async function cleanup(env) {
     await env.DB.prepare('DELETE FROM rr WHERE at<?').bind(Date.now() - 7 * 864e5).run();
     await env.DB.prepare('UPDATE rr SET iph=NULL WHERE iph IS NOT NULL AND at<?').bind(Date.now() - 864e5).run();
     await env.DB.prepare('DELETE FROM rrflag WHERE rid NOT IN (SELECT id FROM rr)').run();
+    await rrvTable(env); await env.DB.prepare('DELETE FROM rrv WHERE rid NOT IN (SELECT id FROM rr)').run();
   } catch (e) { console.log('cleanup', e.message); }
 }
 
@@ -179,6 +195,7 @@ export default {
       if (req.method === 'GET' && url.pathname === '/api/rr') return await rrList(url, env);
       if (req.method === 'GET' && url.pathname === '/api/rr/counts') return await rrCounts(env);
       if (req.method === 'POST' && url.pathname === '/api/rr/flag') return await rrFlag(req, env);
+      if (req.method === 'POST' && url.pathname === '/api/rr/agree') return await rrAgree(req, env);
       if (req.method === 'POST' && url.pathname === '/api/rr/delete') return await rrDelete(req, env);
       if (url.pathname.startsWith('/api/admin/')) return await admin(req, url, env);
       if (url.pathname === '/admin') return new Response(ADMIN_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store' } });

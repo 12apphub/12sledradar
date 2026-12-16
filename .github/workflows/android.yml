@@ -100,7 +100,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash -c 'set -x; mkdir -p shots; APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; adb shell settings put system time_12_24 24; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 35; adb exec-out screencap -p > shots/01-start.png; adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/02-after-back.png; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 5; adb exec-out screencap -p > shots/03-reopen.png; for L in en bg sv; do adb shell am start -S -n com.apphub12.sledradar/.WidgetPreviewActivity --es lang $L; sleep 20; adb exec-out screencap -p > shots/widget-$L.png; done; adb logcat -d | grep -iE "capacitor|sledradar|AndroidRuntime|chromium" | tail -300 > shots/logcat.txt || true'
+          script: bash -c 'set -x; mkdir -p shots; APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; adb shell settings put system time_12_24 24; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 35; adb exec-out screencap -p > shots/01-start.png; adb shell input keyevent 4; sleep 3; adb exec-out screencap -p > shots/02-after-back.png; adb shell am start -n com.apphub12.sledradar/.MainActivity; sleep 5; adb exec-out screencap -p > shots/03-reopen.png; for L in en bg sv; do adb shell am start -S -n com.apphub12.sledradar/.WidgetPreviewActivity --es lang $L; sleep 30; adb exec-out screencap -p > shots/widget-$L.png; done; adb logcat -d | grep -iE "capacitor|sledradar|AndroidRuntime|chromium|FATAL" | tail -300 > shots/logcat.txt || true'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

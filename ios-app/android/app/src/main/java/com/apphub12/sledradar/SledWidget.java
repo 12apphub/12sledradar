@@ -118,7 +118,13 @@ public class SledWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.s4v, ch);
         v.setTextColor(R.id.s4v, !Double.isNaN(e.change24) && e.change24 < 0 ? 0xFFC72929 : 0xFF0B1B2B);
         v.setTextViewText(R.id.s4l, WidgetData.x(c, 1));
-        v.setViewVisibility(R.id.s3, small ? View.GONE : View.VISIBLE);
+        // Small size: no room for the weather column next to the name, so weather takes the 3rd number's place.
+        v.setViewVisibility(R.id.nowbox, small ? View.GONE : View.VISIBLE);
+        if (small) {
+            v.setTextViewText(R.id.s3v, WidgetData.wx(e.code) + WidgetData.temp(imp, e.temp));
+            v.setTextColor(R.id.s3v, 0xFF0B1B2B);
+            v.setTextViewText(R.id.s3l, "💨 " + WidgetData.speed(imp, e.gust));
+        }
         v.setViewVisibility(R.id.s4, small ? View.GONE : View.VISIBLE);
 
         // best window + rider reports

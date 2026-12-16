@@ -349,7 +349,9 @@ final class WidgetData {
                 else { e.window = best(c, h, rise, set, sk + 1, now); e.windowToday = false; }
             }
             e.ok = true;
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            android.util.Log.w("SledRadar", "widget forecast failed for " + s.id, ex);
+        }
         try {
             JSONObject o = new JSONObject(get("https://api.12apphub.com/api/rr?spots=" + s.id));
             JSONObject t = o.getJSONObject("totals").getJSONObject(s.id);

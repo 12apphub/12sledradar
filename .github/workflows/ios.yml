@@ -64,6 +64,7 @@ jobs:
       - name: Prepare app files
         working-directory: ios-app
         run: |
+          node tools/check_web.mjs
           npm ci --no-audit --no-fund
           node prepare-www.mjs
           npx cap sync ios

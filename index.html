@@ -247,7 +247,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">57</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">58</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1447,12 +1447,12 @@ function render(){
   drawChips();renderRadar(list);renderKoga();renderSravni();renderMoreCams();
 }
 // Места извън избрания регион или филтър: сиви точки на картата; при докосване теглим прогнозата само за това място.
-async // Уиджетът отваря мястото: sledradar://spot/<id>
+// Уиджетът отваря мястото: sledradar://spot/<id>
 function openFromLink(url){const m=/sledradar:\/\/spot\/([a-z0-9_-]+)/.exec(url||'');if(!m)return;const id=m[1],s=SPOTS.find(x=>x.id===id);if(!s)return;
   const go=()=>{if(DATA[id]&&visible().some(x=>x.id===id))show(id,false);else showOther(id);location.hash='#map';setTimeout(()=>{const el=$('#detail');el&&el.scrollIntoView({behavior:'smooth'})},300)};
   DATA[id]?go():setTimeout(go,2500)}
 if(CAP&&CAP.App&&CAP.App.addListener){CAP.App.addListener('appUrlOpen',e=>openFromLink(e&&e.url));CAP.App.getLaunchUrl&&CAP.App.getLaunchUrl().then(r=>r&&r.url&&openFromLink(r.url)).catch(()=>{})}
-function showOther(id){const s=SPOTS.find(x=>x.id===id);if(!s)return;
+async function showOther(id){const s=SPOTS.find(x=>x.id===id);if(!s)return;
   if(!DATA[id]){sel=id;$('#detail').innerHTML=`<h2>${esc(loc(s,'n'))}</h2><p class="mut">${esc(t('loading'))}</p>`;
     const q=new URLSearchParams({latitude:s.lat,longitude:s.lon,elevation:s.el,
       hourly:'temperature_2m,snowfall,rain,snow_depth,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,freezing_level_height',

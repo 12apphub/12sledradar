@@ -440,6 +440,43 @@ def cancel():
             call('PATCH', f"/reviewSubmissions/{x['id']}", {'data': {'type': 'reviewSubmissions', 'id': x['id'], 'attributes': {'canceled': True}}})
             print('  CANCELED', x['id'])
 
+def sales():
+    """Downloads per day from Sales and Trends (needs VENDOR env), plus an ongoing Analytics report request."""
+    import gzip, datetime
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    print('APP', app_id)
+    vendor = os.environ.get('VENDOR', '').strip()
+    total = {}
+    days = int(os.environ.get('DAYS', '10'))
+    for d in range(1, days + 1):
+        day = (datetime.date.today() - datetime.timedelta(days=d)).isoformat()
+        q = (f'/salesReports?filter[frequency]=DAILY&filter[reportType]=SALES&filter[reportSubType]=SUMMARY'
+             f'&filter[version]=1_1&filter[reportDate]={day}' + (f'&filter[vendorNumber]={vendor}' if vendor else ''))
+        req = urllib.request.Request(API + q, headers={'Authorization': 'Bearer ' + token(), 'Accept': 'application/a-gzip'})
+        try:
+            with urllib.request.urlopen(req) as r:
+                rows = gzip.decompress(r.read()).decode().splitlines()
+        except urllib.error.HTTPError as e:
+            print('SALES', day, 'HTTP', e.code, e.read().decode()[:400]); continue
+        hdr = rows[0].split('\t'); per = {}
+        for line in rows[1:]:
+            c = dict(zip(hdr, line.split('\t')))
+            if c.get('SKU') and BUNDLE not in c.get('SKU', '') and c.get('Apple Identifier') != app_id: continue
+            k = c.get('Product Type Identifier', '?'); u = int(float(c.get('Units', '0') or 0))
+            per[k] = per.get(k, 0) + u; total[k] = total.get(k, 0) + u
+            cc = 'country_' + c.get('Country Code', '?'); total[cc] = total.get(cc, 0) + (u if k.startswith('1') else 0)
+        print('SALES', day, per)
+    print('TOTAL', total)
+    try:
+        r = call('GET', f'/apps/{app_id}/analyticsReportRequests')
+        print('ANALYTICS requests', [(x['id'], x['attributes']) for x in r.get('data', [])])
+        if not r.get('data'):
+            call('POST', '/analyticsReportRequests', {'data': {'type': 'analyticsReportRequests', 'attributes': {'accessType': 'ONGOING'},
+                 'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})
+            print('ANALYTICS request created')
+    except Exception as e:
+        print('ANALYTICS err', e)
+
 
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update, 'prepare': lambda: update(False), 'cancel': cancel}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'submit': submit, 'testflight': testflight, 'video': attach_video, 'status': status, 'release': release, 'update': update, 'prepare': lambda: update(False), 'cancel': cancel, 'sales': sales}[sys.argv[1]]()

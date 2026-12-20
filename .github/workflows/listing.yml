@@ -12,6 +12,9 @@ on:
       whats_new:
         description: What's New text for prepare/update
         default: ""
+      vendor:
+        description: Vendor number for sales mode
+        default: ""
       with_listing:
         description: Also upload texts and screenshots to that version (1 = yes)
         default: "0"
@@ -28,6 +31,7 @@ jobs:
       UPDATE_VERSION: ${{ inputs.version }}
       WHATS_NEW: ${{ inputs.whats_new }}
       WITH_LISTING: ${{ inputs.with_listing }}
+      VENDOR: ${{ inputs.vendor }}
     steps:
       - uses: actions/checkout@v4
       - run: |

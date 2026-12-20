@@ -199,5 +199,27 @@ def listing():
     step('builds', builds)
     print('FAILED STEPS:', FAILS or 'none')
 
+def testflight():
+    """Internal TestFlight group with the account holder, so the owner can install the build on his iPhone."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    users = call('GET', '/users?limit=50')['data']
+    for u in users: print('  user roles', u['attributes'].get('roles'))
+    holder = [u for u in users if 'ACCOUNT_HOLDER' in (u['attributes'].get('roles') or [])] or users
+    u = holder[0]['attributes']
+    groups = call('GET', f'/apps/{app_id}/betaGroups')['data']
+    g = [x for x in groups if x['attributes'].get('isInternalGroup')]
+    if g:
+        gid = g[0]['id']
+    else:
+        gid = call('POST', '/betaGroups', {'data': {'type': 'betaGroups', 'attributes': {'name': 'Owner', 'isInternalGroup': True, 'hasAccessToAllBuilds': True},
+              'relationships': {'app': {'data': {'type': 'apps', 'id': app_id}}}}})['data']['id']
+        print('  created internal group')
+    have = call('GET', f'/betaGroups/{gid}/betaTesters')['data']
+    if have:
+        print('  testers already in group:', len(have)); return
+    call('POST', '/betaTesters', {'data': {'type': 'betaTesters', 'attributes': {'email': u['username'], 'firstName': u.get('firstName') or '', 'lastName': u.get('lastName') or ''},
+          'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}})
+    print('  added owner as internal tester; TestFlight invite e-mail is on its way')
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'testflight': testflight}[sys.argv[1]]()

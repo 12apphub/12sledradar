@@ -74,7 +74,9 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E -A6 "(error|fatal error):" "$RUNNER_TEMP/build.log" | head -120; exit 1; }
+          tail -5 "$RUNNER_TEMP/build.log"
       - name: Sign and upload to TestFlight
         if: env.DO_UPLOAD == 'true'
         run: |

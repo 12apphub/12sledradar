@@ -1,7 +1,8 @@
 import Mapbox, { Camera, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
+import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import React, { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,6 +52,8 @@ export default function MapScreen() {
       setTrack((tr) => [...tr, [l.coords.longitude, l.coords.latitude]]));
   };
 
+  // Native tab bar floats over the map: keep our buttons above it.
+  const bottomGap = insets.bottom + 66;
   const v = visible[mode];
   const op = (on: boolean) => (on ? 1 : 0.15);
   const line = { lineCap: 'round' as const, lineJoin: 'round' as const };
@@ -83,13 +86,13 @@ export default function MapScreen() {
       )}
 
       <View style={[s.top, { top: insets.top + 8 }]}>
-        <View style={s.seg}>
+        <Glass style={s.seg}>
           {(['moto', 'atv', 'utv'] as const).map((m) => (
             <Pressable key={m} onPress={() => setMode(m)} style={[s.segBtn, mode === m && s.segOn]} accessibilityRole="button" accessibilityState={{ selected: mode === m }}>
               <Text style={[s.segText, mode === m && s.segTextOn]}>{t(m)}</Text>
             </Pressable>
           ))}
-        </View>
+        </Glass>
         <View style={s.row}>
           <Chip label={t('terrain')} on={style === 'terrain'} onPress={() => setStyle('terrain')} />
           <Chip label={t('satellite')} on={style === 'satellite'} onPress={() => setStyle('satellite')} />
@@ -97,39 +100,56 @@ export default function MapScreen() {
         </View>
       </View>
 
-      <View style={s.legend}>
+      <View style={[s.legend, { bottom: bottomGap + 76 }]}>
         <Legend color={C.motoOnly} label={t('motoOnly')} on={v.moto} />
         <Legend color={C.atvWidth} label={t('atvWidth')} on={v.atv} />
         <Legend color={C.allMachines} label={t('allMachines')} on />
       </View>
 
-      <View style={s.bottom}>
-        <Pressable onPress={toggleRec} style={[s.big, { backgroundColor: rec ? C.red : C.panel2 }]} accessibilityRole="button">
-          <View style={[s.dot, { borderRadius: rec ? 3 : 8 }]} />
-          <Text style={s.bigText}>{rec ? `${t('stop')} · ${track.length}` : t('record')}</Text>
+      <View style={[s.bottom, { bottom: bottomGap }]}>
+        <Pressable onPress={toggleRec} style={{ flex: 1 }} accessibilityRole="button">
+          <Glass style={[s.big, rec && { borderColor: C.red }]} tint={rec ? 'rgba(229,50,45,0.45)' : undefined}>
+            <View style={[s.dot, { borderRadius: rec ? 3 : 8, backgroundColor: rec ? '#fff' : C.red }]} />
+            <Text style={s.bigText}>{rec ? `${t('stop')} · ${track.length}` : t('record')}</Text>
+          </Glass>
         </Pressable>
-        <Pressable style={[s.big, s.nav]} accessibilityRole="button" accessibilityHint={t('soon')}>
-          <Text style={[s.bigText, { color: C.onAccent }]}>{t('navigate')}</Text>
+        <Pressable style={{ flex: 1.3 }} accessibilityRole="button" accessibilityHint={t('soon')}>
+          <Glass style={[s.big, { borderColor: C.accent }]} tint="rgba(255,122,26,0.42)">
+            <Text style={s.bigText}>{t('navigate')}</Text>
+          </Glass>
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+// Frosted-glass panel: the map stays visible behind controls.
+function Glass({ style, tint, children }: { style?: ComponentProps<typeof View>['style']; tint?: string; children?: React.ReactNode }) {
+  return (
+    <View style={[{ overflow: 'hidden' }, style]}>
+      <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? 'rgba(18,21,24,0.28)' }]} />
+      {children}
     </View>
   );
 }
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, on && { borderColor: C.accent, backgroundColor: '#2a2016' }]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-      <Text style={s.chipText}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Glass style={[s.chip, on && { borderColor: C.accent }]} tint={on ? 'rgba(255,122,26,0.30)' : undefined}>
+        <Text style={s.chipText}>{label}</Text>
+      </Glass>
     </Pressable>
   );
 }
 
 function Legend({ color, label, on }: { color: string; label: string; on: boolean }) {
   return (
-    <View style={[s.leg, { opacity: on ? 1 : 0.4 }]}>
+    <Glass style={[s.leg, { opacity: on ? 1 : 0.4 }]}>
       <View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: color }} />
       <Text style={s.legText}>{label}</Text>
-    </View>
+    </Glass>
   );
 }
 
@@ -138,20 +158,19 @@ const s = StyleSheet.create({
   noMap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: '#1c2420' },
   noMapText: { color: C.dim, fontSize: 16, textAlign: 'center' },
   top: { position: 'absolute', left: 16, right: 16, gap: 8 },
-  seg: { flexDirection: 'row', padding: 4, borderRadius: 14, backgroundColor: 'rgba(18,21,24,0.92)' },
+  seg: { flexDirection: 'row', padding: 4, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' },
   segBtn: { flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.accent },
+  segOn: { backgroundColor: 'rgba(255,122,26,0.85)' },
   segText: { color: C.text, fontSize: 16, fontWeight: '700' },
   segTextOn: { color: C.onAccent },
   row: { flexDirection: 'row', gap: 8 },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(18,21,24,0.92)', justifyContent: 'center' },
-  chipText: { color: C.text, fontSize: 14, fontWeight: '600' },
-  legend: { position: 'absolute', left: 16, bottom: 100, gap: 6 },
-  leg: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: 'rgba(18,21,24,0.9)', alignSelf: 'flex-start' },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', justifyContent: 'center' },
+  chipText: { color: C.text, fontSize: 14, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  legend: { position: 'absolute', left: 16, gap: 6 },
+  leg: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, alignSelf: 'flex-start' },
   legText: { color: C.text, fontSize: 13 },
-  bottom: { position: 'absolute', left: 16, right: 16, bottom: 16, flexDirection: 'row', gap: 10 },
-  big: { flex: 1, height: 64, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  nav: { flex: 1.3, backgroundColor: C.accent },
-  bigText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  bottom: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
+  big: { height: 60, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  bigText: { color: '#fff', fontSize: 17, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   dot: { width: 16, height: 16, backgroundColor: '#fff' },
 });

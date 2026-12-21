@@ -30,6 +30,31 @@ const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
 
 type Pt = [number, number];
 
+const IMPERIAL = /-(US|LR|MM)\b/.test(Intl.NumberFormat().resolvedOptions().locale);
+
+// Length of the recorded track in metres (haversine).
+function trackMetres(tr: Pt[]) {
+  let m = 0;
+  for (let i = 1; i < tr.length; i++) {
+    const [lo1, la1] = tr[i - 1], [lo2, la2] = tr[i];
+    const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+    const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2;
+    m += 12742000 * Math.asin(Math.sqrt(a));
+  }
+  return m;
+}
+
+function fmtDist(m: number) {
+  if (IMPERIAL) return `${(m / 1609.34).toFixed(m < 16093 ? 2 : 1)} mi`;
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
+}
+
+function fmtTime(sec: number) {
+  const h = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${p(mm)}:${p(ss)}` : `${mm}:${p(ss)}`;
+}
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('moto');
@@ -37,16 +62,24 @@ export default function MapScreen() {
   const [is3d, set3d] = useState(false);
   const [rec, setRec] = useState(false);
   const [track, setTrack] = useState<Pt[]>([]);
+  const [started, setStarted] = useState(0);
+  const [now, setNow] = useState(0);
   const watch = useRef<Location.LocationSubscription | null>(null);
   const cam = useRef<Camera>(null);
 
   useEffect(() => { Location.requestForegroundPermissionsAsync(); return () => watch.current?.remove(); }, []);
+  useEffect(() => {
+    if (!rec) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [rec]);
 
   const toggleRec = async () => {
     if (rec) { watch.current?.remove(); watch.current = null; setRec(false); return; }
     const p = await Location.requestForegroundPermissionsAsync();
     if (!p.granted) return;
     setTrack([]);
+    setStarted(Date.now()); setNow(Date.now());
     setRec(true);
     watch.current = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 }, (l) =>
       setTrack((tr) => [...tr, [l.coords.longitude, l.coords.latitude]]));
@@ -110,7 +143,12 @@ export default function MapScreen() {
         <Pressable onPress={toggleRec} style={{ flex: 1 }} accessibilityRole="button">
           <Glass style={[s.big, rec && { borderColor: C.red }]} tint={rec ? 'rgba(229,50,45,0.45)' : undefined}>
             <View style={[s.dot, { borderRadius: rec ? 3 : 8, backgroundColor: rec ? '#fff' : C.red }]} />
-            <Text style={s.bigText}>{rec ? `${t('stop')} · ${track.length}` : t('record')}</Text>
+            {rec ? (
+              <View>
+                <Text style={s.bigText}>{t('stop')}</Text>
+                <Text style={s.subText}>{fmtDist(trackMetres(track))} · {fmtTime(Math.max(0, Math.round((now - started) / 1000)))}</Text>
+              </View>
+            ) : <Text style={s.bigText}>{t('record')}</Text>}
           </Glass>
         </Pressable>
         <Pressable style={{ flex: 1.3 }} accessibilityRole="button" accessibilityHint={t('soon')}>
@@ -172,5 +210,6 @@ const s = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
   big: { height: 60, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   bigText: { color: '#fff', fontSize: 17, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  subText: { color: '#fff', fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   dot: { width: 16, height: 16, backgroundColor: '#fff' },
 });

@@ -22,7 +22,7 @@ module.exports = {
       'expo-router',
       '@rnmapbox/maps',
       ['expo-location', { locationWhenInUsePermission: 'Shows where you are on the trail map and records your rides.' }],
-      ['expo-splash-screen', { backgroundColor: '#121518', image: './assets/images/splash-icon.png', imageWidth: 120 }],
+      ['expo-splash-screen', { backgroundColor: '#121518', image: './assets/images/splash-icon.png', imageWidth: 160 }],
     ],
     extra: { mapboxToken: process.env.MAPBOX_TOKEN || '' },
     experiments: { typedRoutes: true, reactCompiler: true },

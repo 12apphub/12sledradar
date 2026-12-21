@@ -221,5 +221,24 @@ def testflight():
           'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}})
     print('  added owner as internal tester; TestFlight invite e-mail is on its way')
 
+def status():
+    """Prints builds, TestFlight groups and testers (diagnostics)."""
+    app_id = call('GET', f'/apps?filter[bundleId]={BUNDLE}')['data'][0]['id']
+    for b in call('GET', f'/builds?filter[app]={app_id}&limit=10&include=buildBetaDetail')['data']:
+        a = b['attributes']
+        print('  build', a.get('version'), a.get('processingState'), 'expired' if a.get('expired') else '', 'encryption:', a.get('usesNonExemptEncryption'))
+        try:
+            d = call('GET', f"/builds/{b['id']}/buildBetaDetail")['data']['attributes']
+            print('    beta', d.get('internalBuildState'), d.get('externalBuildState'))
+        except Exception:
+            pass
+    for g in call('GET', f'/apps/{app_id}/betaGroups')['data']:
+        ga = g['attributes']
+        print('  group', ga.get('name'), 'internal' if ga.get('isInternalGroup') else '', 'allBuilds' if ga.get('hasAccessToAllBuilds') else '')
+        for t in call('GET', f"/betaGroups/{g['id']}/betaTesters")['data']:
+            ta = t['attributes']; print('    tester', ta.get('inviteType'), ta.get('state'), (ta.get('email') or '')[:3] + '***')
+        for b in call('GET', f"/betaGroups/{g['id']}/builds")['data']:
+            print('    group build', b['attributes'].get('version'))
+
 if __name__ == '__main__':
-    {'setup': setup, 'listing': listing, 'testflight': testflight}[sys.argv[1]]()
+    {'setup': setup, 'listing': listing, 'testflight': testflight, 'status': status}[sys.argv[1]]()

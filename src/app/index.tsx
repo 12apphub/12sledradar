@@ -1,16 +1,17 @@
-import Mapbox, { Camera, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
+import Mapbox, { Camera, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
 import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import React, { type ComponentProps, useSyncExternalStore, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fmtDist, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { recorder } from '@/lib/recorder';
 import * as Haptics from 'expo-haptics';
-import { dist } from '@/lib/rides';
+import { nav } from '@/lib/nav';
+import { dist, listRides, type Ride } from '@/lib/rides';
 import { router } from 'expo-router';
 import { C, type Mode } from '@/lib/theme';
 
@@ -44,6 +45,9 @@ export default function MapScreen() {
   const cam = useRef<Camera>(null);
   const rs = useSyncExternalStore(recorder.subscribe, recorder.get);
   const rec = rs.on;
+  const ns = useSyncExternalStore(nav.subscribe, nav.get);
+  const navOn = !!ns.route;
+  const [picker, setPicker] = useState<Ride[] | null>(null);
   const track = rs.points.map((p) => [p[0], p[1]] as Pt);
   let metres = 0;
   for (let i = 1; i < rs.points.length; i++) metres += dist(rs.points[i - 1], rs.points[i]);
@@ -82,7 +86,8 @@ export default function MapScreen() {
     <View style={s.root}>
       {token ? (
         <MapView style={StyleSheet.absoluteFill} styleURL={STYLES[style]} scaleBarEnabled={false} compassEnabled compassPosition={{ top: insets.top + 120, right: 16 }}>
-          <Camera ref={cam} followUserLocation followZoomLevel={13} pitch={is3d ? 60 : 0} animationDuration={600} />
+          <Camera ref={cam} followUserLocation followUserMode={navOn ? UserTrackingMode.FollowWithCourse : UserTrackingMode.Follow}
+            followZoomLevel={navOn ? 16 : 13} followPitch={navOn ? 45 : is3d ? 60 : 0} pitch={is3d ? 60 : 0} animationDuration={600} />
           <LocationPuck puckBearingEnabled pulsing={{ isEnabled: true, color: C.accent }} />
           <RasterDemSource id="dem" url="mapbox://mapbox.mapbox-terrain-dem-v1" tileSize={514} maxZoomLevel={14}>
             <Terrain style={{ exaggeration: is3d ? 1.4 : 0 }} />
@@ -95,6 +100,12 @@ export default function MapScreen() {
             <LineLayer id="tr-moto" sourceLayerID="road" filter={MOTO} minZoomLevel={11}
               style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 2], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1, 16, 4] }} />
           </VectorSource>
+          {ns.line.length > 1 ? (
+            <ShapeSource id="nav" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ns.line } }}>
+              <LineLayer id="nav-casing" style={{ ...line, lineColor: '#000', lineOpacity: 0.55, lineWidth: 10 }} />
+              <LineLayer id="nav-line" style={{ ...line, lineColor: C.accent, lineWidth: 6 }} />
+            </ShapeSource>
+          ) : null}
           {track.length > 1 ? (
             <ShapeSource id="rec" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: track } }}>
               <LineLayer id="rec-line" style={{ ...line, lineColor: '#ffffff', lineWidth: 5 }} />
@@ -118,6 +129,16 @@ export default function MapScreen() {
           <Chip label={t('satellite')} on={style === 'satellite'} onPress={() => setStyle('satellite')} />
           <Chip label={t('view3d')} on={is3d} onPress={() => set3d(!is3d)} />
         </View>
+        {navOn ? (
+          <Glass style={[s.navBox, ns.off && { borderColor: C.red }, ns.arrived && { borderColor: '#4CD964' }]}
+            tint={ns.off ? 'rgba(229,50,45,0.55)' : ns.arrived ? 'rgba(40,160,70,0.55)' : 'rgba(18,21,24,0.45)'}>
+            <Text style={s.navBig}>
+              {ns.arrived ? `✓ ${t('arrived')}` : ns.off && ns.p ? `${t('offRoute')} · ${fmtDist(ns.p.offM)}`
+                : ns.p ? `${fmtDist(ns.p.leftM)} ${t('left')} · ${Math.round((100 * ns.p.doneM) / Math.max(1, ns.p.totalM))}%` : '…'}
+            </Text>
+            <Text style={s.subText} numberOfLines={1}>{ns.route?.name}</Text>
+          </Glass>
+        ) : null}
       </View>
 
       <View style={[s.legend, { bottom: bottomGap + 76, opacity: savedMsg ? 0 : 1 }]}>
@@ -147,12 +168,28 @@ export default function MapScreen() {
             ) : <Text style={s.bigText}>{t('record')}</Text>}
           </Glass>
         </Pressable>
-        <Pressable style={{ flex: 1.3 }} accessibilityRole="button" accessibilityHint={t('soon')}>
-          <Glass style={[s.big, { borderColor: C.accent }]} tint="rgba(255,122,26,0.42)">
-            <Text style={s.bigText}>{t('navigate')}</Text>
+        <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null); if (navOn) nav.stop(); else setPicker(listRides()); }}
+          style={({ pressed }) => ({ flex: 1.3, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })} accessibilityRole="button">
+          <Glass style={[s.big, { borderColor: C.accent }]} tint={navOn ? 'rgba(18,21,24,0.45)' : 'rgba(255,122,26,0.42)'}>
+            <Text style={s.bigText}>{navOn ? t('end') : t('navigate')}</Text>
           </Glass>
         </Pressable>
       </View>
+      <Modal visible={!!picker} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPicker(null)}>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+          <Text style={s.pickTitle}>{t('pickRoute')}</Text>
+          {picker && picker.length === 0 ? <Text style={s.pickDim}>{t('noRides')}</Text> : null}
+          {(picker ?? []).filter((r) => r.points.length > 1).map((r) => (
+            <Pressable key={r.id} accessibilityRole="button" style={s.pickRow} onPress={() => { setPicker(null); nav.start(r); }}>
+              <Text style={s.pickName} numberOfLines={1}>{r.name}</Text>
+              <Text style={s.pickDim}>{t(r.mode)} · {fmtDist(r.stats.metres)} · {fmtTime(r.stats.seconds)}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" style={[s.pickRow, { alignItems: 'center' }]} onPress={() => setPicker(null)}>
+            <Text style={s.pickName}>{t('cancel')}</Text>
+          </Pressable>
+        </ScrollView>
+      </Modal>
     </View>
   );
 }
@@ -206,6 +243,12 @@ const s = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
   big: { height: 60, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   bigText: { color: '#fff', fontSize: 17, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  navBox: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  navBig: { color: '#fff', fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  pickTitle: { color: C.text, fontSize: 24, fontWeight: '800', marginTop: 8 },
+  pickRow: { backgroundColor: C.panel, borderRadius: 16, padding: 16, gap: 4 },
+  pickName: { color: C.text, fontSize: 17, fontWeight: '700' },
+  pickDim: { color: C.dim, fontSize: 14 },
   toastWrap: { position: 'absolute', left: 16, right: 16 },
   toast: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   subText: { color: '#fff', fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },

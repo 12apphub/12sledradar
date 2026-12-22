@@ -23,13 +23,13 @@ jest.mock('expo-location', () => ({
   Accuracy: { BestForNavigation: 6 }, ActivityType: { OtherNavigation: 4 },
 }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
-jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Medium: 'm' } }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), notificationAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Medium: 'm' }, NotificationFeedbackType: { Warning: 'w', Success: 's' } }));
 jest.mock('expo-blur', () => ({ BlurView: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-constants', () => ({ expoConfig: { extra: { mapboxToken: '' } } }));
 jest.mock('@rnmapbox/maps', () => {
   const C = ({ children }: any) => children ?? null;
-  return { __esModule: true, default: { setAccessToken: jest.fn() }, Camera: C, LineLayer: C, LocationPuck: C, MapView: C, RasterDemSource: C, ShapeSource: C, Terrain: C, VectorSource: C };
+  return { __esModule: true, default: { setAccessToken: jest.fn() }, Camera: C, UserTrackingMode: { Follow: 'normal', FollowWithCourse: 'course' }, LineLayer: C, LocationPuck: C, MapView: C, RasterDemSource: C, ShapeSource: C, Terrain: C, VectorSource: C };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -58,4 +58,20 @@ test('Record starts at once, Stop stops at once and saves even a very short ride
   await fireEvent.press(screen.getByText('Stop'));
   expect(screen.getByText('Record')).toBeTruthy();
   expect(listRides()).toHaveLength(2);
+});
+
+test('Navigate: pick a saved route, see distance left, go off route, end', async () => {
+  await render(<MapScreen />);
+  await fireEvent.press(screen.getByText('Navigate'));
+  expect(screen.getByText('Choose a route to follow')).toBeTruthy();
+  await fireEvent.press(screen.getAllByText(/Moto ·/)[0]);
+  expect(screen.getByText('End')).toBeTruthy();
+
+  await act(async () => { mockWatch?.(fix(23.3, 42.65, Date.now())); });
+  expect(screen.getByText(/left · 0%/)).toBeTruthy();
+  await act(async () => { mockWatch?.(fix(23.3005, 42.6510, Date.now())); });
+  expect(screen.getByText(/Off route/)).toBeTruthy();
+
+  await fireEvent.press(screen.getByText('End'));
+  expect(screen.getByText('Navigate')).toBeTruthy();
 });

@@ -15,6 +15,7 @@ const en = {
   noGps: 'Allow location access in Settings to record rides.', tooShort: 'Too short to save. Ride a bit further next time.',
   saved: 'Ride saved', openRide: 'Open in Routes', myRides: 'My rides', noRides: 'No rides yet. Press Record on the map and go ride.',
   distance: 'Distance', time: 'Time', moving: 'Moving', climb: 'Climb', maxSpeed: 'Max speed', avgSpeed: 'Avg speed',
+  pickRoute: 'Choose a route to follow', end: 'End', left: 'left', offRoute: 'Off route', arrived: 'You have arrived', navThis: 'Navigate this route',
   rename: 'Rename', del: 'Delete', share: 'Share GPX', close: 'Close', delAsk: 'Delete this ride? This cannot be undone.', cancel: 'Cancel', save: 'Save',
 };
 type Key = keyof typeof en;
@@ -33,6 +34,7 @@ const bg: Record<Key, string> = {
   noGps: 'Разреши достъп до местоположението в Настройки, за да записваш.', tooShort: 'Записът е твърде кратък. Следващия път покарай малко повече.',
   saved: 'Записът е запазен', openRide: 'Отвори в Маршрути', myRides: 'Моите карания', noRides: 'Още нямаш записи. Натисни Запис на картата и карай.',
   distance: 'Разстояние', time: 'Време', moving: 'В движение', climb: 'Изкачване', maxSpeed: 'Макс. скорост', avgSpeed: 'Ср. скорост',
+  pickRoute: 'Избери маршрут за следване', end: 'Край', left: 'остават', offRoute: 'Извън маршрута', arrived: 'Пристигна', navThis: 'Навигирай по този маршрут',
   rename: 'Преименувай', del: 'Изтрий', share: 'Сподели GPX', close: 'Затвори', delAsk: 'Да изтрия ли този запис? Не може да се върне.', cancel: 'Отказ', save: 'Запази',
 };
 const lang = (Intl.DateTimeFormat().resolvedOptions().locale || 'en').slice(0, 2);

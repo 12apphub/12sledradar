@@ -1,5 +1,5 @@
 import Mapbox, { Camera, CircleLayer, LineLayer, MapView, ShapeSource } from '@rnmapbox/maps';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Screen } from '@/components/screen';
 import { fmtClimb, fmtDist, fmtSpeed, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { nav } from '@/lib/nav';
 import { deleteRide, gpxFile, listRides, renameRide, type Ride } from '@/lib/rides';
 import { C } from '@/lib/theme';
 
@@ -95,7 +96,8 @@ function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: ()
             <Stat label={t('maxSpeed')} value={fmtSpeed(st.maxSpeed)} />
             <Stat label={t('avgSpeed')} value={fmtSpeed(st.avgSpeed)} />
           </View>
-          <Button label={t('share')} onPress={share} />
+          {ride.points.length > 1 ? <Button label={t('navThis')} onPress={() => { nav.start(ride); onClose(); router.navigate('/'); }} /> : null}
+          <Button label={t('share')} kind="ghost" onPress={share} />
           <Button label={t('rename')} kind="ghost" onPress={rename} />
           <Button label={t('del')} kind="danger" onPress={del} />
           <Button label={t('close')} kind="ghost" onPress={onClose} />

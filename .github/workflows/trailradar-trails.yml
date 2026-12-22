@@ -41,9 +41,10 @@ jobs:
           mkdir -p work && : > work/trails.geojsonl
           for r in $REGIONS; do
             echo "::group::$r"
-            # Stream the extract straight into the filter: nothing large is stored on disk.
-            curl -fsSL --retry 3 "https://download.geofabrik.de/$r-latest.osm.pbf" \
-              | osmium tags-filter -F pbf - w/highway=track,path,bridleway,footway,cycleway -o work/f.osm.pbf -O
+            # osmium reads the extract twice (ways, then their nodes), so it is saved first and deleted right after.
+            curl -fsSL --retry 3 -o work/src.osm.pbf "https://download.geofabrik.de/$r-latest.osm.pbf"
+            osmium tags-filter work/src.osm.pbf w/highway=track,path,bridleway,footway,cycleway -o work/f.osm.pbf -O
+            rm -f work/src.osm.pbf
             osmium export work/f.osm.pbf --geometry-types=linestring --index-type=sparse_file_array,work/idx -f geojsonseq -o - 2>/dev/null \
               | python3 tools/trails/classify.py >> work/trails.geojsonl
             rm -f work/f.osm.pbf work/idx

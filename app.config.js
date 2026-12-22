@@ -30,6 +30,6 @@ module.exports = {
       ['expo-splash-screen', { backgroundColor: '#121518', image: './assets/images/splash-icon.png', imageWidth: 160 }],
     ],
     extra: { mapboxToken: process.env.MAPBOX_TOKEN || '' },
-    experiments: { typedRoutes: true, reactCompiler: true },
+    experiments: { typedRoutes: true },
   },
 };

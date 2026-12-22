@@ -13,7 +13,9 @@ const TASK = 'trailradar-record';
 type State = { on: boolean; start: number; mode: Mode; points: P[] };
 let st: State = { on: false, start: 0, mode: 'moto', points: [] };
 const subs = new Set<() => void>();
-const notify = () => subs.forEach((f) => f());
+// Immutable snapshot for React (useSyncExternalStore): a new object after every change.
+let snap = { ...st, n: 0 };
+const notify = () => { snap = { ...st, n: st.points.length }; subs.forEach((f) => f()); };
 const cur = () => new File(Paths.document, 'recording.json');
 let watcher: Location.LocationSubscription | null = null;
 let sinceSave = 0;
@@ -48,7 +50,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 // Restore a recording that was running when the app was closed.
 try {
   const f = cur();
-  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) st = s; }
+  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) { st = s; snap = { ...st, n: st.points.length }; } }
 } catch { /* ignore */ }
 
 const BG: Location.LocationTaskOptions = {
@@ -84,7 +86,7 @@ async function stopGps() {
 }
 
 export const recorder = {
-  get: () => st,
+  get: () => snap,
   lastError: () => lastError,
   subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
 

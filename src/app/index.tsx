@@ -2,7 +2,7 @@ import Mapbox, { Camera, LineLayer, LocationPuck, MapView, RasterDemSource, Shap
 import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
-import React, { type ComponentProps, useEffect, useRef, useState } from 'react';
+import React, { type ComponentProps, useSyncExternalStore, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -40,10 +40,9 @@ export default function MapScreen() {
   const [mode, setMode] = useState<Mode>('moto');
   const [style, setStyle] = useState<keyof typeof STYLES>('terrain');
   const [is3d, set3d] = useState(false);
-  const [, force] = useState(0);
   const [now, setNow] = useState(Date.now());
   const cam = useRef<Camera>(null);
-  const rs = recorder.get();
+  const rs = useSyncExternalStore(recorder.subscribe, recorder.get);
   const rec = rs.on;
   const track = rs.points.map((p) => [p[0], p[1]] as Pt);
   let metres = 0;
@@ -51,7 +50,6 @@ export default function MapScreen() {
 
   useEffect(() => {
     Location.requestForegroundPermissionsAsync().then(() => recorder.resumeIfNeeded());
-    return recorder.subscribe(() => force((n) => n + 1));
   }, []);
   useEffect(() => {
     if (!rec) return;

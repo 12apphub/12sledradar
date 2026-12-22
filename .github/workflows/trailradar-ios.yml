@@ -64,6 +64,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx tsc --noEmit
+          npx jest --ci
           npx expo prebuild --platform ios --clean --no-install
           cd ios && pod install
       - name: Find workspace

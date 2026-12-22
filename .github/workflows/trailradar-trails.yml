@@ -41,8 +41,14 @@ jobs:
         run: |
           cd tools/trails && python3 -m unittest -q
           if [ "${{ github.event.inputs.scope || 'world' }}" = balkans ]; then echo 'chunks=["balkans"]' >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ -n '${{ github.event.inputs.only }}' ]; then echo 'chunks=${{ github.event.inputs.only }}' >> "$GITHUB_OUTPUT"; echo keep > /tmp/keep; exit 0; fi
-          curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+          # The country list (Geofabrik index) is kept on R2 too, so build machines that Geofabrik refuses can still read it.
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          if curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json; then
+            aws s3 cp /tmp/index.json "s3://$R2_BUCKET/trails/geofabrik-index.json" --endpoint-url "$EP"
+          else
+            aws s3 cp "s3://$R2_BUCKET/trails/geofabrik-index.json" /tmp/index.json --endpoint-url "$EP"
+          fi
+          if [ -n '${{ github.event.inputs.only }}' ]; then echo 'chunks=${{ github.event.inputs.only }}' >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "chunks=$(python3 regions.py /tmp/index.json chunks)" >> "$GITHUB_OUTPUT"
           python3 regions.py /tmp/index.json chunks
       - name: Clear old parts
@@ -71,7 +77,7 @@ jobs:
           if [ "${{ matrix.chunk }}" = balkans ]; then
             for r in $BALKANS; do echo "https://download.geofabrik.de/$r-latest.osm.pbf"; done > work/urls
           else
-            curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+            aws s3 cp "s3://$R2_BUCKET/trails/geofabrik-index.json" /tmp/index.json --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
             python3 tools/trails/regions.py /tmp/index.json list "${{ matrix.chunk }}" > work/urls
           fi
           while read -r u; do

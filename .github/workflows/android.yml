@@ -16,6 +16,10 @@ on:
         description: "Take emulator screenshots"
         type: boolean
         default: true
+      fgsvideo:
+        description: "Record the location foreground-service demo video for Google Play"
+        type: boolean
+        default: false
   push:
     branches: [android]
     paths: ["ios-app/android/**", "ios-app/tools/**", "ios-app/*.json", "ios-app/*.mjs", "ios-app/runners/**", "ios-app/widget/spots.json", ".github/workflows/android.yml", "index.html"]
@@ -114,3 +118,44 @@ jobs:
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -q -m "Android screenshots, run ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-shots
+
+  fgsvideo:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.fgsvideo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ios-app/tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-build
+          path: out
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Record the demo on an Android 14 phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: bash -c 'APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; bash ios-app/tools/fgs_video.sh video'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fgs-video
+          path: video
+      - name: Keep the video on branch android-video
+        if: always()
+        run: |
+          cd video
+          git init -q -b android-video
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Foreground service demo video, run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-video

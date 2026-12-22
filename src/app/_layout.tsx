@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import AppTabs from '@/components/app-tabs';
+import '@/lib/nav'; // registers the background navigation task at app start
 import '@/lib/recorder'; // registers the background recording task at app start
 import { C } from '@/lib/theme';
 

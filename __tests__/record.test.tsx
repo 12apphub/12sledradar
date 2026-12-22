@@ -23,6 +23,7 @@ jest.mock('expo-location', () => ({
   Accuracy: { BestForNavigation: 6 }, ActivityType: { OtherNavigation: 4 },
 }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), notificationAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Medium: 'm' }, NotificationFeedbackType: { Warning: 'w', Success: 's' } }));
 jest.mock('expo-blur', () => ({ BlurView: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -33,6 +34,7 @@ jest.mock('@rnmapbox/maps', () => {
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
+import * as Location from 'expo-location';
 import MapScreen from '../src/app/index';
 import { listRides } from '../src/lib/rides';
 
@@ -44,6 +46,8 @@ test('Record starts at once, Stop stops at once and saves even a very short ride
 
   await fireEvent.press(screen.getByText('Record'));
   expect(screen.getByText('Stop')).toBeTruthy();
+  // Background updates keep recording with the screen locked.
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith('trailradar-record', expect.anything());
 
   await act(async () => { mockWatch?.(fix(23.3, 42.65, Date.now())); mockWatch?.(fix(23.301, 42.65, Date.now() + 5000)); });
   expect(screen.getByText(/82 m|0.05 mi/)).toBeTruthy(); // ~82 m between the two fixes
@@ -69,6 +73,7 @@ test('Navigate: pick a saved route, see distance left, go off route, end', async
 
   await act(async () => { mockWatch?.(fix(23.3, 42.65, Date.now())); });
   expect(screen.getByText(/left · 0%/)).toBeTruthy();
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith('trailradar-nav', expect.anything());
   await act(async () => { mockWatch?.(fix(23.3005, 42.6510, Date.now())); });
   expect(screen.getByText(/Off route/)).toBeTruthy();
 

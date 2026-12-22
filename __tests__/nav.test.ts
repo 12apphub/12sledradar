@@ -1,7 +1,9 @@
 import { expect, jest, test } from '@jest/globals';
 
+jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 jest.mock('expo-haptics', () => ({ notificationAsync: jest.fn(async () => undefined), NotificationFeedbackType: { Warning: 'w', Success: 's' } }));
-jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })), Accuracy: {} }));
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: false })), hasStartedLocationUpdatesAsync: jest.fn(async () => false), Accuracy: {}, ActivityType: {} }));
 
 import { nav, onFix, progress } from '../src/lib/nav';
 import type { Ride } from '../src/lib/rides';

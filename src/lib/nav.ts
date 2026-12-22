@@ -1,6 +1,8 @@
 // Route navigation: follows a saved route, measures progress and how far off the route you are.
 import * as Haptics from 'expo-haptics';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
 
 import type { Ride } from '@/lib/rides';
 
@@ -46,6 +48,14 @@ let st: NavState = { route: null, line: [], pos: null, p: null, off: false, arri
 const subs = new Set<() => void>();
 const set = (n: Partial<NavState>) => { st = { ...st, ...n }; subs.forEach((f) => f()); };
 let watcher: Location.LocationSubscription | null = null;
+const TASK = 'trailradar-nav';
+
+// Background updates keep the off-route warning working with the screen locked or the app in the background.
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
+  if (error || !data?.locations?.length) return;
+  const l = data.locations[data.locations.length - 1];
+  onFix(l.coords.longitude, l.coords.latitude);
+});
 
 export function onFix(lon: number, lat: number) {
   if (!st.route) return;
@@ -62,16 +72,28 @@ export const nav = {
   subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
   start(route: Ride) {
     set({ route, line: route.points.map((q) => [q[0], q[1]] as LL), pos: null, p: null, off: false, arrived: false });
+    activateKeepAwakeAsync('nav').catch(() => null); // screen stays on while navigating, like a handlebar GPS
     Location.requestForegroundPermissionsAsync().then(async (perm) => {
       if (!perm.granted || !st.route) return;
       watcher?.remove();
       watcher = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 3 },
         (l) => onFix(l.coords.longitude, l.coords.latitude)).catch(() => null);
+      try {
+        if (!(await Location.hasStartedLocationUpdatesAsync(TASK))) {
+          await Location.startLocationUpdatesAsync(TASK, {
+            accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5, activityType: Location.ActivityType.OtherNavigation,
+            pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true, deferredUpdatesInterval: 0, deferredUpdatesDistance: 0,
+            foregroundService: { notificationTitle: '12 TrailRadar', notificationBody: 'Navigating' },
+          });
+        }
+      } catch { /* foreground watcher still works */ }
     });
   },
   stop() {
     watcher?.remove();
     watcher = null;
+    deactivateKeepAwake('nav');
+    Location.hasStartedLocationUpdatesAsync(TASK).then((on) => (on ? Location.stopLocationUpdatesAsync(TASK) : null)).catch(() => null);
     set({ route: null, line: [], pos: null, p: null, off: false, arrived: false });
   },
 };

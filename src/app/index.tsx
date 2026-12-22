@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDist, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { recorder } from '@/lib/recorder';
+import * as Haptics from 'expo-haptics';
 import { dist } from '@/lib/rides';
 import { router } from 'expo-router';
 import { C, type Mode } from '@/lib/theme';
@@ -58,18 +59,19 @@ export default function MapScreen() {
     return () => clearInterval(id);
   }, [rec]);
 
-  const toggleRec = async () => {
-    if (!rec) {
-      const ok = await recorder.start(mode);
-      if (!ok) Alert.alert(t('noGps'));
+  const [savedMsg, setSavedMsg] = useState<{ id: string; text: string } | null>(null);
+  useEffect(() => { if (!savedMsg) return; const id = setTimeout(() => setSavedMsg(null), 5000); return () => clearTimeout(id); }, [savedMsg]);
+
+  const toggleRec = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null);
+    if (!recorder.get().on) {
+      setSavedMsg(null);
+      setNow(Date.now());
+      recorder.start(mode).then((ok) => { if (!ok) Alert.alert(t('noGps')); });
       return;
     }
-    const ride = await recorder.stop();
-    if (!ride) { Alert.alert(t('tooShort')); return; }
-    Alert.alert(t('saved'), `${fmtDist(ride.stats.metres)} · ${fmtTime(ride.stats.seconds)}`, [
-      { text: 'OK' },
-      { text: t('openRide'), onPress: () => router.push({ pathname: '/routes', params: { open: ride.id } }) },
-    ]);
+    const ride = recorder.stop();
+    setSavedMsg({ id: ride.id, text: `${t('saved')} · ${fmtDist(ride.stats.metres)} · ${fmtTime(ride.stats.seconds)}` });
   };
 
   // Native tab bar floats over the map: keep our buttons above it.
@@ -120,14 +122,23 @@ export default function MapScreen() {
         </View>
       </View>
 
-      <View style={[s.legend, { bottom: bottomGap + 76 }]}>
+      <View style={[s.legend, { bottom: bottomGap + 76, opacity: savedMsg ? 0 : 1 }]}>
         <Legend color={C.motoOnly} label={t('motoOnly')} on={v.moto} />
         <Legend color={C.atvWidth} label={t('atvWidth')} on={v.atv} />
         <Legend color={C.allMachines} label={t('allMachines')} on />
       </View>
 
+      {savedMsg ? (
+        <Pressable onPress={() => { const id = savedMsg.id; setSavedMsg(null); router.push({ pathname: '/routes', params: { open: id } }); }}
+          style={[s.toastWrap, { bottom: bottomGap + 70 }]} accessibilityRole="button">
+          <Glass style={s.toast} tint="rgba(18,21,24,0.55)">
+            <Text style={s.bigText} numberOfLines={1}>✓ {savedMsg.text}</Text>
+            <Text style={[s.subText, { color: C.accent }]}>{t('openRide')} ›</Text>
+          </Glass>
+        </Pressable>
+      ) : null}
       <View style={[s.bottom, { bottom: bottomGap }]}>
-        <Pressable onPress={toggleRec} style={{ flex: 1 }} accessibilityRole="button">
+        <Pressable onPress={toggleRec} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })} accessibilityRole="button">
           <Glass style={[s.big, rec && { borderColor: C.red }]} tint={rec ? 'rgba(229,50,45,0.45)' : undefined}>
             <View style={[s.dot, { borderRadius: rec ? 3 : 8, backgroundColor: rec ? '#fff' : C.red }]} />
             {rec ? (
@@ -197,6 +208,8 @@ const s = StyleSheet.create({
   bottom: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
   big: { height: 60, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   bigText: { color: '#fff', fontSize: 17, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  toastWrap: { position: 'absolute', left: 16, right: 16 },
+  toast: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   subText: { color: '#fff', fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   dot: { width: 16, height: 16, backgroundColor: '#fff' },
 });

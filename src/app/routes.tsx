@@ -1,4 +1,4 @@
-import Mapbox, { Camera, LineLayer, MapView, ShapeSource } from '@rnmapbox/maps';
+import Mapbox, { Camera, CircleLayer, LineLayer, MapView, ShapeSource } from '@rnmapbox/maps';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
@@ -49,8 +49,9 @@ function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: ()
   if (!ride) return null;
   const coords = ride.points.map((p) => [p[0], p[1]]);
   const lons = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
-  const ne: [number, number] = [Math.max(...lons), Math.max(...lats)];
-  const sw: [number, number] = [Math.min(...lons), Math.min(...lats)];
+  const pad = 0.002; // keeps the camera sane for a single point
+  const ne: [number, number] = [Math.max(...lons) + pad, Math.max(...lats) + pad];
+  const sw: [number, number] = [Math.min(...lons) - pad, Math.min(...lats) - pad];
   const st = ride.stats;
 
   const rename = () => Alert.prompt(t('rename'), undefined, [
@@ -71,15 +72,18 @@ function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: ()
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <View style={{ height: 340 }}>
+        {coords.length ? <View style={{ height: 340 }}>
           <MapView style={StyleSheet.absoluteFill} styleURL={Mapbox.StyleURL.Outdoors} scaleBarEnabled={false}>
             <Camera bounds={{ ne, sw, paddingTop: 40, paddingBottom: 40, paddingLeft: 40, paddingRight: 40 }} animationDuration={0} />
-            <ShapeSource id="ride" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }}>
+            {coords.length > 1 ? <ShapeSource id="ride" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }}>
               <LineLayer id="ride-casing" style={{ lineColor: '#000', lineWidth: 8, lineOpacity: 0.5, lineCap: 'round', lineJoin: 'round' }} />
               <LineLayer id="ride-line" style={{ lineColor: C.accent, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
-            </ShapeSource>
+            </ShapeSource> : null}
+            {coords.length === 1 ? <ShapeSource id="pt" shape={{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: coords[0] } }}>
+              <CircleLayer id="pt-c" style={{ circleColor: C.accent, circleRadius: 8, circleStrokeColor: '#fff', circleStrokeWidth: 2 }} />
+            </ShapeSource> : null}
           </MapView>
-        </View>
+        </View> : <View style={{ height: 60 }} />}
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <Text style={s.title}>{ride.name}</Text>
           <Text style={s.dim}>{t(ride.mode)} · {new Date(ride.start).toLocaleString()}</Text>

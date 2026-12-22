@@ -1,78 +1,135 @@
 name: TrailRadar trail map
-# Builds our own trail map from OpenStreetMap (Geofabrik extracts): tracks and paths classified by machine width
-# and motor access, as one PMTiles file on R2, served as vector tiles by the Worker at tiles.12apphub.com.
+# Our own trail map from OpenStreetMap (Geofabrik country extracts): tracks and paths classified by machine
+# width and motor access, built per country group in parallel, joined into one PMTiles file on R2 and served
+# as vector tiles by the Worker at tiles.12apphub.com.
+# Push: redeploys the tile server only. Dispatch / monthly: rebuilds the map (scope world, or balkans for a quick test).
 # Needs secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, CLOUDFLARE_API_TOKEN.
 on:
   push:
     branches: [trailradar]
-    paths: ['tools/trails/**', 'trailradar-tiles/**', '.github/workflows/trailradar-trails.yml']
+    paths: ['trailradar-tiles/**', '.github/workflows/trailradar-trails.yml']
   workflow_dispatch:
     inputs:
-      regions:
-        description: 'Geofabrik paths, space separated (e.g. europe north-america south-america)'
-        default: 'europe/bulgaria europe/greece europe/romania europe/serbia europe/macedonia'
+      scope:
+        description: 'world or balkans'
+        default: world
   schedule:
-    - cron: '17 3 5 * *'   # monthly full refresh
+    - cron: '17 2 5 * *'   # monthly full refresh
 permissions:
   contents: read
 concurrency: trailradar-trails
+env:
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  BALKANS: europe/bulgaria europe/greece europe/romania europe/serbia europe/macedonia
 jobs:
-  build:
+  plan:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          cd tools/trails && python3 -m unittest -q
+          if [ "${{ github.event.inputs.scope || 'world' }}" = balkans ]; then echo 'chunks=["balkans"]' >> "$GITHUB_OUTPUT"; exit 0; fi
+          curl -fsSL --retry 3 -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+          echo "chunks=$(python3 regions.py /tmp/index.json chunks)" >> "$GITHUB_OUTPUT"
+          python3 regions.py /tmp/index.json chunks
+      - name: Clear old parts
+        run: aws s3 rm "s3://$R2_BUCKET/trails/parts/" --recursive --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" || true
+
+  part:
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 340
-    env:
-      REGIONS: ${{ github.event.inputs.regions || (github.event_name == 'schedule' && 'europe north-america south-america central-america australia-oceania africa asia') || 'europe/bulgaria europe/greece europe/romania europe/serbia europe/macedonia' }}
-      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      R2_BUCKET: ${{ secrets.R2_BUCKET }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        chunk: ${{ fromJson(needs.plan.outputs.chunks) }}
     steps:
       - uses: actions/checkout@v4
       - name: Tools and disk space
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool tippecanoe
-          cd tools/trails && python3 -m unittest test_classify -q
           df -h / | tail -1
-      - name: Extract trails from OpenStreetMap
+      - name: Extract trails
         run: |
           mkdir -p work && : > work/trails.geojsonl
-          for r in $REGIONS; do
-            echo "::group::$r"
+          if [ "${{ matrix.chunk }}" = balkans ]; then
+            for r in $BALKANS; do echo "https://download.geofabrik.de/$r-latest.osm.pbf"; done > work/urls
+          else
+            curl -fsSL --retry 3 -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+            python3 tools/trails/regions.py /tmp/index.json list "${{ matrix.chunk }}" > work/urls
+          fi
+          while read -r u; do
+            echo "::group::$u"
             # osmium reads the extract twice (ways, then their nodes), so it is saved first and deleted right after.
-            curl -fsSL --retry 3 -o work/src.osm.pbf "https://download.geofabrik.de/$r-latest.osm.pbf"
+            curl -fsSL --retry 5 --retry-delay 20 -o work/src.osm.pbf "$u"
             osmium tags-filter work/src.osm.pbf w/highway=track,path,bridleway,footway,cycleway -o work/f.osm.pbf -O
             rm -f work/src.osm.pbf
             osmium export work/f.osm.pbf --geometry-types=linestring --index-type=sparse_file_array,work/idx -f geojsonseq -o - 2>/dev/null \
               | python3 tools/trails/classify.py >> work/trails.geojsonl
             rm -f work/f.osm.pbf work/idx
             echo "::endgroup::"
-          done
-          ls -lh work/trails.geojsonl
+          done < work/urls
+          ls -lh work/trails.geojsonl; df -h / | tail -1
       - name: Build tiles
         run: |
-          tippecanoe -q -o work/trails.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl
-          ls -lh work/trails.pmtiles
-      - name: Upload to R2
-        if: env.R2_BUCKET != ''
+          tippecanoe -q -o work/part.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl
+          ls -lh work/part.pmtiles
+      - name: Upload part
+        run: |
+          aws s3 cp work/part.pmtiles "s3://$R2_BUCKET/trails/parts/${{ matrix.chunk }}.pmtiles" \
+            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --content-type application/octet-stream
+
+  join:
+    needs: part
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Tools and disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq tippecanoe
+      - name: Join parts into one map
         run: |
           EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
-          aws s3 cp work/trails.pmtiles "s3://$R2_BUCKET/trails/trails.pmtiles" --endpoint-url "$EP" \
+          mkdir -p parts && aws s3 sync "s3://$R2_BUCKET/trails/parts/" parts/ --endpoint-url "$EP"
+          ls -lh parts
+          tile-join -q -f --no-tile-size-limit -o trails.pmtiles parts/*.pmtiles
+          ls -lh trails.pmtiles
+          aws s3 cp trails.pmtiles "s3://$R2_BUCKET/trails/trails.pmtiles" --endpoint-url "$EP" \
             --content-type application/octet-stream --cache-control "public, max-age=3600"
-          curl -fsSI -r 0-99 https://maps.12apphub.com/trails/trails.pmtiles | head -5
+
+  serve:
+    needs: join
+    if: always() && (github.event_name == 'push' || needs.join.result == 'success')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
       - name: Deploy tile server
-        if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: trailradar-tiles
         run: |
           npm install --no-audit --no-fund
+          node test.mjs ../tools/trails/sample.pmtiles
           sed -i "s/__R2_BUCKET__/$R2_BUCKET/" wrangler.toml
           npx wrangler@4 deploy
       - name: Smoke test
-        if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           sleep 20
           curl -fsS https://tiles.12apphub.com/trails.json && echo
-          # A tile in the Vitosha area near Sofia.
-          curl -fsS -o /tmp/t.pbf -w '%{http_code} %{size_download} bytes\n' https://tiles.12apphub.com/trails/13/4626/3000.pbf
+          # Tiles on Vitosha near Sofia must hold trails (a 204 means an empty tile).
+          ok=0
+          for t in 12/2312/1511 13/4625/3023 14/9251/6046; do
+            c=$(curl -sS -o /tmp/t.pbf -w '%{http_code} %{size_download}' "https://tiles.12apphub.com/trails/$t.pbf?v=$GITHUB_RUN_ID"); echo "$t -> $c"
+            [ "${c%% *}" = 200 ] && ok=1
+          done
+          [ $ok = 1 ]

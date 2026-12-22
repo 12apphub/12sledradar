@@ -7,8 +7,9 @@ const KEY = 'trails/trails.pmtiles';
 class R2Source {
   constructor(bucket) { this.bucket = bucket; }
   getKey() { return KEY; }
-  async getBytes(offset, length, signal, etag) {
-    const o = await this.bucket.get(KEY, { range: { offset, length }, onlyIf: etag ? { etagMatches: etag } : undefined });
+  async getBytes(offset, length) {
+    // pmtiles compares the returned etag itself and reloads its directory cache when the file was replaced.
+    const o = await this.bucket.get(KEY, { range: { offset, length } });
     if (!o || !('body' in o)) throw new Error('trails file missing');
     return { data: await o.arrayBuffer(), etag: o.etag };
   }

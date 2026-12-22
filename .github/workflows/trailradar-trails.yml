@@ -13,6 +13,9 @@ on:
       scope:
         description: 'world or balkans'
         default: world
+      only:
+        description: 'Rebuild only these world groups (JSON list, e.g. ["germany","mix04"]); other parts stay'
+        default: ''
   schedule:
     - cron: '17 2 5 * *'   # monthly full refresh
 permissions:
@@ -38,10 +41,12 @@ jobs:
         run: |
           cd tools/trails && python3 -m unittest -q
           if [ "${{ github.event.inputs.scope || 'world' }}" = balkans ]; then echo 'chunks=["balkans"]' >> "$GITHUB_OUTPUT"; exit 0; fi
-          curl -fsSL --retry 3 -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+          if [ -n '${{ github.event.inputs.only }}' ]; then echo 'chunks=${{ github.event.inputs.only }}' >> "$GITHUB_OUTPUT"; echo keep > /tmp/keep; exit 0; fi
+          curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
           echo "chunks=$(python3 regions.py /tmp/index.json chunks)" >> "$GITHUB_OUTPUT"
           python3 regions.py /tmp/index.json chunks
       - name: Clear old parts
+        if: github.event.inputs.only == ''
         run: aws s3 rm "s3://$R2_BUCKET/trails/parts/" --recursive --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" || true
 
   part:
@@ -50,7 +55,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 6   # Geofabrik refuses connections when too many downloads run at once
       matrix:
         chunk: ${{ fromJson(needs.plan.outputs.chunks) }}
     steps:
@@ -66,13 +71,18 @@ jobs:
           if [ "${{ matrix.chunk }}" = balkans ]; then
             for r in $BALKANS; do echo "https://download.geofabrik.de/$r-latest.osm.pbf"; done > work/urls
           else
-            curl -fsSL --retry 3 -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
+            curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o /tmp/index.json https://download.geofabrik.de/index-v1-nogeom.json
             python3 tools/trails/regions.py /tmp/index.json list "${{ matrix.chunk }}" > work/urls
           fi
           while read -r u; do
             echo "::group::$u"
             # osmium reads the extract twice (ways, then their nodes), so it is saved first and deleted right after.
-            curl -fsSL --retry 5 --retry-delay 20 -o work/src.osm.pbf "$u"
+            # Geofabrik sometimes refuses GitHub's machines: then the same extract comes from the openstreetmap.fr mirror.
+            mirror="http://download.openstreetmap.fr/extracts/${u#https://download.geofabrik.de/}"
+            if ! curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors -o work/src.osm.pbf "$u" \
+               && ! curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors -o work/src.osm.pbf "$mirror"; then
+              echo "::warning::skipped $u (no source reachable)"; echo "$u" >> work/skipped; echo "::endgroup::"; continue
+            fi
             osmium tags-filter work/src.osm.pbf w/highway=track,path,bridleway,footway,cycleway -o work/f.osm.pbf -O
             rm -f work/src.osm.pbf
             osmium export work/f.osm.pbf --geometry-types=linestring --index-type=sparse_file_array,work/idx -f geojsonseq -o - 2>/dev/null \
@@ -83,12 +93,18 @@ jobs:
           ls -lh work/trails.geojsonl; df -h / | tail -1
       - name: Build tiles
         run: |
+          [ -s work/trails.geojsonl ] || { echo "::error::no country of this group could be downloaded"; exit 1; }
           tippecanoe -q -o work/part.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl
           ls -lh work/part.pmtiles
       - name: Upload part
         run: |
-          aws s3 cp work/part.pmtiles "s3://$R2_BUCKET/trails/parts/${{ matrix.chunk }}.pmtiles" \
-            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --content-type application/octet-stream
+          # R2 sometimes drops a multipart upload: try up to 3 times.
+          for a in 1 2 3; do
+            aws s3 cp work/part.pmtiles "s3://$R2_BUCKET/trails/parts/${{ matrix.chunk }}.pmtiles" \
+              --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --content-type application/octet-stream && exit 0
+            sleep 30
+          done
+          exit 1
 
   join:
     needs: part

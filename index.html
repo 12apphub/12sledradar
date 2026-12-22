@@ -248,7 +248,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">66</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">67</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div><p class="mut" data-i18n="nr_note" style="margin:8px 0 0;font-size:12px"></p></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -1476,8 +1476,8 @@ function othNote(s){const r=spotRegion(s),cur=REGION||'eu';if(r===cur)return'';
 // Молба за оценка в App Store: само в приложението, след поне 4 отваряния в различни дни и 3 дни ползване,
 // при поглед на място с добър резултат; най-много веднъж на 120 дни (Apple сам ограничава до 3 пъти годишно).
 const RV=(()=>{const day=new Date().toISOString().slice(0,10);const r=store.get('rv',{f:Date.now(),d:[],a:0});if(!r.d.includes(day)){r.d.push(day);r.d=r.d.slice(-10)}store.set('rv',r);
-  let done=false;return{maybe(v){try{if(done||!CAP||!window.Capacitor.registerPlugin||!(v>=7))return;const r=store.get('rv',null);if(!r||r.d.length<4||Date.now()-r.f<3*864e5||Date.now()-(r.a||0)<120*864e5)return;
-    done=true;r.a=Date.now();store.set('rv',r);setTimeout(()=>{try{window.Capacitor.registerPlugin('AppReview').requestReview().catch(()=>{})}catch(e){}},2500)}catch(e){}}}})();
+  let done=false;return{maybe(v){try{const AR=CAP&&(CAP.AppReview||(window.Capacitor.registerPlugin&&window.Capacitor.registerPlugin('AppReview')));if(done||!AR||!(v>=7))return;const r=store.get('rv',null);if(!r||r.d.length<4||Date.now()-r.f<3*864e5||Date.now()-(r.a||0)<120*864e5)return;
+    done=true;r.a=Date.now();store.set('rv',r);setTimeout(()=>{try{AR.requestReview().catch(()=>{})}catch(e){}},2500)}catch(e){}}}})();
 /* ---------- 🛷 „Карах тук днес“: кратки сигнали от карачи (само готови избори, без свободен текст), видими 48 ч ---------- */
 const RR_SURF=['powder','packed','crust','wet','deep','drift','thin','water','fog','closed'],RR_ICON={powder:'❄️',packed:'🛷',crust:'🧊',wet:'💧',deep:'📏',drift:'🌬️',thin:'🪨',water:'🌊',fog:'🌫️',closed:'⛔'};
 const rrTags=x=>String(x.surf||'').split(',').filter(k=>RR_ICON[k]);
@@ -1674,7 +1674,7 @@ function drawChart(h,now,dl){
 /* ---------- маршрути ---------- */
 let routes=store.get('routes',[]);const rec={on:false,pts:[],line:null};
 // Запис на маршрут и при изключен екран (само в приложението за iPhone).
-const BGL=(CAP&&window.Capacitor.registerPlugin)?window.Capacitor.registerPlugin('BackgroundGeolocation'):null;
+const BGL=CAP?(CAP.BackgroundGeolocation||(window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('BackgroundGeolocation'):null)):null;
 let bgWatch=null;
 async function bgStart(){if(!BGL||bgWatch)return;try{bgWatch=await BGL.addWatcher({backgroundMessage:t('rec_ind'),backgroundTitle:t('app'),requestPermissions:true,stale:false,distanceFilter:8},(loc,err)=>{
     if(err){if(err.code==='NOT_AUTHORIZED'&&window.confirm(t('bg_perm')))BGL.openSettings();return}

@@ -1,0 +1,77 @@
+name: TrailRadar trail map
+# Builds our own trail map from OpenStreetMap (Geofabrik extracts): tracks and paths classified by machine width
+# and motor access, as one PMTiles file on R2, served as vector tiles by the Worker at tiles.12apphub.com.
+# Needs secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, CLOUDFLARE_API_TOKEN.
+on:
+  push:
+    branches: [trailradar]
+    paths: ['tools/trails/**', 'trailradar-tiles/**', '.github/workflows/trailradar-trails.yml']
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: 'Geofabrik paths, space separated (e.g. europe north-america south-america)'
+        default: 'europe/bulgaria europe/greece europe/romania europe/serbia europe/macedonia'
+  schedule:
+    - cron: '17 3 5 * *'   # monthly full refresh
+permissions:
+  contents: read
+concurrency: trailradar-trails
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      REGIONS: ${{ github.event.inputs.regions || (github.event_name == 'schedule' && 'europe north-america south-america central-america australia-oceania africa asia') || 'europe/bulgaria europe/greece europe/romania europe/serbia europe/macedonia' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool tippecanoe
+          cd tools/trails && python3 -m unittest test_classify -q
+          df -h / | tail -1
+      - name: Extract trails from OpenStreetMap
+        run: |
+          mkdir -p work && : > work/trails.geojsonl
+          for r in $REGIONS; do
+            echo "::group::$r"
+            # Stream the extract straight into the filter: nothing large is stored on disk.
+            curl -fsSL --retry 3 "https://download.geofabrik.de/$r-latest.osm.pbf" \
+              | osmium tags-filter -F pbf - w/highway=track,path,bridleway,footway,cycleway -o work/f.osm.pbf -O
+            osmium export work/f.osm.pbf --geometry-types=linestring --index-type=sparse_file_array,work/idx -f geojsonseq -o - 2>/dev/null \
+              | python3 tools/trails/classify.py >> work/trails.geojsonl
+            rm -f work/f.osm.pbf work/idx
+            echo "::endgroup::"
+          done
+          ls -lh work/trails.geojsonl
+      - name: Build tiles
+        run: |
+          tippecanoe -q -o work/trails.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl
+          ls -lh work/trails.pmtiles
+      - name: Upload to R2
+        if: env.R2_BUCKET != ''
+        run: |
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp work/trails.pmtiles "s3://$R2_BUCKET/trails/trails.pmtiles" --endpoint-url "$EP" \
+            --content-type application/octet-stream --cache-control "public, max-age=3600"
+          curl -fsSI -r 0-99 https://maps.12apphub.com/trails/trails.pmtiles | head -5
+      - name: Deploy tile server
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: trailradar-tiles
+        run: |
+          npm install --no-audit --no-fund
+          sed -i "s/__R2_BUCKET__/$R2_BUCKET/" wrangler.toml
+          npx wrangler@4 deploy
+      - name: Smoke test
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          sleep 20
+          curl -fsS https://tiles.12apphub.com/trails.json && echo
+          # A tile in the Vitosha area near Sofia.
+          curl -fsS -o /tmp/t.pbf -w '%{http_code} %{size_download} bytes\n' https://tiles.12apphub.com/trails/13/4626/3000.pbf

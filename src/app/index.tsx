@@ -1,4 +1,4 @@
-import Mapbox, { Camera, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain } from '@rnmapbox/maps';
+import Mapbox, { Camera, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
 import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
@@ -11,7 +11,8 @@ import { t } from '@/lib/i18n';
 import { recorder } from '@/lib/recorder';
 import * as Haptics from 'expo-haptics';
 import { nav } from '@/lib/nav';
-import { trailsFor } from '@/lib/trails';
+import { TRAIL_TILES, TRAIL_MIN_ZOOM, TRAIL_MAX_ZOOM, onOfflineChange } from '@/lib/trails';
+import { offlineTrails } from '@/lib/offline';
 import { settings } from '@/lib/settings';
 import { dist, listRides, type Ride } from '@/lib/rides';
 import { router } from 'expo-router';
@@ -32,8 +33,6 @@ const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
 
 type Pt = [number, number];
 type TrailInfo = { cls: string; legal: string; hw: string; name: string; surface: string; width: string | number; tracktype: string; smoothness: string };
-const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
-const TRAIL_ZOOM = 11.5;
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -51,22 +50,20 @@ export default function MapScreen() {
   const ns = useSyncExternalStore(nav.subscribe, nav.get);
   const navOn = !!ns.route;
   const [picker, setPicker] = useState<Ride[] | null>(null);
-  const [trails, setTrails] = useState<GeoJSON.FeatureCollection>(EMPTY);
-  const [trailState, setTrailState] = useState<'zoom' | 'loading' | 'ok' | 'none'>('zoom');
+  // Trails come as vector tiles from our own server (tiles.12apphub.com); downloaded areas are also kept on the phone.
+  const [trailState, setTrailState] = useState<'zoom' | 'ok'>('ok');
   const [info, setInfo] = useState<TrailInfo | null>(null);
-  const loadSeq = useRef(0);
+  const [offline, setOffline] = useState<GeoJSON.FeatureCollection | null>(null);
+  useEffect(() => {
+    const load = () => { offlineTrails().then(setOffline).catch(() => null); };
+    load();
+    return onOfflineChange(load);
+  }, []);
   const onIdle = (st: { properties: { bounds: { ne: number[]; sw: number[] }; zoom: number } }) => {
     settings.set({ lastView: { sw: st.properties.bounds.sw, ne: st.properties.bounds.ne, zoom: st.properties.zoom } });
-    if (st.properties.zoom < TRAIL_ZOOM) { setTrailState('zoom'); return; }
-    const seq = ++loadSeq.current;
-    setTrailState('loading');
-    const { ne, sw } = st.properties.bounds;
-    trailsFor([sw[0], sw[1]], [ne[0], ne[1]]).then((fc) => {
-      if (seq !== loadSeq.current) return;
-      setTrails(fc);
-      setTrailState(fc.features.length ? 'ok' : 'none');
-    });
+    setTrailState(st.properties.zoom < TRAIL_MIN_ZOOM ? 'zoom' : 'ok');
   };
+  const pickTrail = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) setInfo(f.properties as TrailInfo); };
   const track = rs.points.map((p) => [p[0], p[1]] as Pt);
   let metres = 0;
   for (let i = 1; i < rs.points.length; i++) metres += dist(rs.points[i - 1], rs.points[i]);
@@ -112,21 +109,37 @@ export default function MapScreen() {
           <RasterDemSource id="dem" url="mapbox://mapbox.mapbox-terrain-dem-v1" tileSize={514} maxZoomLevel={14}>
             <Terrain style={{ exaggeration: is3d ? 1.4 : 0 }} />
           </RasterDemSource>
-          <ShapeSource id="trails" shape={trails} hitbox={{ width: 24, height: 24 }}
-            onPress={(e) => { const f = e.features[0]; if (f?.properties) setInfo(f.properties as TrailInfo); }}>
-            <LineLayer id="tr-closed" filter={['==', ['get', 'cls'], 'closed'] as FilterExpression}
-              style={{ ...line, lineColor: C.red, lineOpacity: 0.85, lineDasharray: [1, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1, 16, 3.5] }} />
-            <LineLayer id="tr-all" filter={['==', ['get', 'cls'], 'all'] as FilterExpression}
-              style={{ ...line, lineColor: C.allMachines, lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1.5, 16, 6] }} />
-            <LineLayer id="tr-atv-yes" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
-              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: v.atv ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1.2, 16, 5] }} />
-            <LineLayer id="tr-atv-unknown" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
-              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1.2, 16, 5] }} />
-            <LineLayer id="tr-moto-yes" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
-              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1, 16, 4] }} />
-            <LineLayer id="tr-moto-unknown" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
-              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 11, 1, 16, 4] }} />
-          </ShapeSource>
+          <VectorSource id="trails" tileUrlTemplates={[TRAIL_TILES]} minZoomLevel={TRAIL_MIN_ZOOM} maxZoomLevel={TRAIL_MAX_ZOOM} hitbox={{ width: 24, height: 24 }}
+            onPress={pickTrail}>
+            <LineLayer sourceLayerID="trails" id="tr-closed" filter={['==', ['get', 'cls'], 'closed'] as FilterExpression}
+              style={{ ...line, lineColor: C.red, lineOpacity: 0.85, lineDasharray: [1, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 3.5] }} />
+            <LineLayer sourceLayerID="trails" id="tr-all" filter={['==', ['get', 'cls'], 'all'] as FilterExpression}
+              style={{ ...line, lineColor: C.allMachines, lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.5, 16, 6] }} />
+            <LineLayer sourceLayerID="trails" id="tr-atv-yes" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
+              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: v.atv ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.2, 16, 5] }} />
+            <LineLayer sourceLayerID="trails" id="tr-atv-unknown" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
+              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.2, 16, 5] }} />
+            <LineLayer sourceLayerID="trails" id="tr-moto-yes" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
+              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
+            <LineLayer sourceLayerID="trails" id="tr-moto-unknown" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
+              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
+          </VectorSource>
+          {offline?.features.length ? (
+            <ShapeSource id="trails-offline" shape={offline} hitbox={{ width: 24, height: 24 }} onPress={pickTrail}>
+            <LineLayer id="off-closed" filter={['==', ['get', 'cls'], 'closed'] as FilterExpression}
+              style={{ ...line, lineColor: C.red, lineOpacity: 0.85, lineDasharray: [1, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 3.5] }} />
+            <LineLayer id="off-all" filter={['==', ['get', 'cls'], 'all'] as FilterExpression}
+              style={{ ...line, lineColor: C.allMachines, lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.5, 16, 6] }} />
+            <LineLayer id="off-atv-yes" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
+              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: v.atv ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.2, 16, 5] }} />
+            <LineLayer id="off-atv-unknown" filter={['all', ['==', ['get', 'cls'], 'atv'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
+              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.2, 16, 5] }} />
+            <LineLayer id="off-moto-yes" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'yes']] as FilterExpression}
+              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
+            <LineLayer id="off-moto-unknown" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
+              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
+            </ShapeSource>
+          ) : null}
           {ns.line.length > 1 ? (
             <ShapeSource id="nav" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ns.line } }}>
               <LineLayer id="nav-casing" style={{ ...line, lineColor: '#000', lineOpacity: 0.55, lineWidth: 10 }} />
@@ -173,7 +186,7 @@ export default function MapScreen() {
         <Legend color={C.atvWidth} label={t('atvWidth')} on={v.atv} />
         <Legend color={C.allMachines} label={t('allMachines')} on />
         <Legend color={C.red} label={t('closedMotor')} on />
-        {trailState !== 'ok' ? <Glass style={s.leg}><Text style={s.legText}>{t(trailState === 'zoom' ? 'zoomIn' : trailState === 'loading' ? 'loadingTrails' : 'noTrails')}</Text></Glass> : null}
+        {trailState !== 'ok' ? <Glass style={s.leg}><Text style={s.legText}>{t('zoomIn')}</Text></Glass> : null}
       </View>
 
       {info ? (

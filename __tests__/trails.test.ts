@@ -1,6 +1,16 @@
 import { expect, jest, test } from '@jest/globals';
 
-import { classify, tilesFor, trailsFor } from '../src/lib/trails';
+const mockFiles = new Map<string, string>();
+jest.mock('expo-file-system', () => {
+  class File { uri: string; constructor(...p: any[]) { this.uri = p.map((x) => (typeof x === 'string' ? x : x.uri)).join('/'); }
+    get exists() { return mockFiles.has(this.uri); } get name() { return this.uri.split('/').pop(); }
+    write(s: string) { mockFiles.set(this.uri, s); } textSync() { return mockFiles.get(this.uri) ?? ''; } delete() { mockFiles.delete(this.uri); } }
+  class Directory { uri: string; constructor(...p: any[]) { this.uri = p.map((x) => (typeof x === 'string' ? x : x.uri)).join('/'); }
+    get exists() { return true; } create() {} list() { return [...mockFiles.keys()].filter((k) => k.startsWith(this.uri + '/')).map((k) => new File(k)); } }
+  return { File, Directory, Paths: { document: { uri: 'doc' }, cache: { uri: 'cache' } } };
+});
+
+import { classify, decodeTile, deleteAreaTrails, offlineTrails, saveAreaTrails, tilesFor } from '../src/lib/trails';
 
 test('classify trails by machine width and legality', () => {
   expect(classify({ highway: 'track', tracktype: 'grade1' })).toEqual({ cls: 'all', legal: 'yes' });
@@ -19,18 +29,28 @@ test('tiles cover the visible area', () => {
   expect(tilesFor([23.30, 42.60], [23.32, 42.62]).length).toBeGreaterThanOrEqual(1);
 });
 
-test('downloads trails once per area and falls back to another server', async () => {
-  const body = { elements: [
-    { type: 'way', id: 1, tags: { highway: 'track', tracktype: 'grade2' }, geometry: [{ lat: 42.6, lon: 23.3 }, { lat: 42.61, lon: 23.31 }] },
-    { type: 'way', id: 2, tags: { highway: 'footway' }, geometry: [{ lat: 42.6, lon: 23.3 }, { lat: 42.61, lon: 23.31 }] },
-  ] };
-  let calls = 0;
-  const fetcher = jest.fn(async () => { calls++; return calls === 1 ? ({ ok: false } as Response) : ({ ok: true, json: async () => body } as unknown as Response); });
-  const a = await trailsFor([23.301, 42.601], [23.302, 42.602], fetcher as unknown as typeof fetch);
-  expect(a.features).toHaveLength(1);
-  expect(a.features[0].properties?.cls).toBe('all');
-  await trailsFor([23.301, 42.601], [23.302, 42.602], fetcher as unknown as typeof fetch);
-  expect(calls).toBe(2); // second time served from cache
+// A real z13 tile from our tile server (two trails near Sofia: an ATV track and a moto path).
+const TILE = 'GqEBeAIKBnRyYWlscyiAIBoDY2xzGgVsZWdhbBoCaHcaB3N1cmZhY2UaCXRyYWNrdHlwZSIFCgNhdHYiBQoDeWVzIgYKBGRpcnQiBgoEbW90byIGCgRwYXRoIgcKBXRyYWNrIggKBmdyYWRlMxIZGAISBgADAQECBCINCdQbtg8SrQu1D3WfARIaGAISCgAAAQECBQMCBAYiCgmMDZojCsgO4xM=';
+const tileBuf = () => Uint8Array.from(atob(TILE), (c) => c.charCodeAt(0)).buffer;
+
+test('decodes our trail tiles into map lines with machine class', () => {
+  const f = decodeTile(tileBuf(), 4626, 3022);
+  expect(f).toHaveLength(2);
+  expect(f.map((x) => x.properties?.cls).sort()).toEqual(['atv', 'moto']);
+  const g = f[0].geometry as GeoJSON.LineString;
+  expect(Math.abs(g.coordinates[0][0] - 23.3)).toBeLessThan(0.02);
+  expect(Math.abs(g.coordinates[0][1] - 42.6)).toBeLessThan(0.02);
+});
+
+test('offline area: downloads trail tiles from our server, keeps them, deletes them', async () => {
+  const urls: string[] = [];
+  const fetcher = jest.fn(async (u: string) => { urls.push(u); return u.includes('/4626/3022.') ? ({ ok: true, status: 200, arrayBuffer: async () => tileBuf() } as unknown as Response) : ({ ok: true, status: 204 } as Response); });
+  const n = await saveAreaTrails('area-1', [23.29, 42.59], [23.32, 42.62], fetcher as unknown as typeof fetch);
+  expect(n).toBe(2);
+  expect(urls[0]).toMatch(/^https:\/\/tiles\.12apphub\.com\/trails\/13\/\d+\/\d+\.pbf$/);
+  expect((await offlineTrails()).features).toHaveLength(2);
+  deleteAreaTrails('area-1');
+  expect((await offlineTrails()).features).toHaveLength(0);
 });
 
 test('GPX import reads tracks with elevation and time', () => {

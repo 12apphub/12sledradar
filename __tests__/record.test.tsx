@@ -33,7 +33,9 @@ jest.mock('@rnmapbox/maps', () => {
   const C = ({ children }: any) => children ?? null;
   const MapView = (p: any) => { mockProps.map = p; return p.children; };
   const ShapeSource = (p: any) => { mockProps['src_' + p.id] = p; return p.children ?? null; };
-  return { __esModule: true, default: { setAccessToken: jest.fn() }, Camera: C, UserTrackingMode: { Follow: 'normal', FollowWithCourse: 'course' }, LineLayer: C, LocationPuck: C, MapView, RasterDemSource: C, ShapeSource, Terrain: C, VectorSource: C };
+  const VectorSource = (p: any) => { mockProps['src_' + p.id] = p; return p.children ?? null; };
+  const LineLayer = (p: any) => { mockProps['layer_' + p.id] = p; return null; };
+  return { __esModule: true, default: { setAccessToken: jest.fn() }, Camera: C, UserTrackingMode: { Follow: 'normal', FollowWithCourse: 'course' }, LineLayer, LocationPuck: C, MapView, RasterDemSource: C, ShapeSource, Terrain: C, VectorSource };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -84,18 +86,19 @@ test('Navigate: pick a saved route, see distance left, go off route, end', async
   expect(screen.getByText('Navigate')).toBeTruthy();
 });
 
-test('Trails: zoomed out asks to zoom in; zoomed in loads OSM trails onto the map', async () => {
-  globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ elements: [
-    { type: 'way', id: 7, tags: { highway: 'track', tracktype: 'grade4', surface: 'dirt' }, geometry: [{ lat: 42.6001, lon: 23.3001 }, { lat: 42.601, lon: 23.301 }] },
-  ] }) })) as unknown as typeof fetch;
+test('Trails: come from our own tile server, zoomed out asks to zoom in, tap shows the trail', async () => {
   await render(<MapScreen />);
-  await act(async () => { mockProps.map.onMapIdle({ properties: { bounds: { ne: [23.31, 42.61], sw: [23.29, 42.59] }, zoom: 9 } }); });
+  const src = mockProps.src_trails;
+  expect(src.tileUrlTemplates).toEqual(['https://tiles.12apphub.com/trails/{z}/{x}/{y}.pbf']);
+  expect(src.minZoomLevel).toBe(9);
+  expect(src.maxZoomLevel).toBe(14);
+  for (const id of ['tr-closed', 'tr-all', 'tr-atv-yes', 'tr-atv-unknown', 'tr-moto-yes', 'tr-moto-unknown']) expect(mockProps['layer_' + id].sourceLayerID).toBe('trails');
+  await act(async () => { mockProps.map.onMapIdle({ properties: { bounds: { ne: [23.9, 42.9], sw: [22.9, 42.1] }, zoom: 7 } }); });
   expect(screen.getByText('Zoom in to see trails')).toBeTruthy();
-  await act(async () => { mockProps.map.onMapIdle({ properties: { bounds: { ne: [23.305, 42.605], sw: [23.299, 42.599] }, zoom: 14 } }); });
-  expect(mockProps.src_trails.shape.features.length).toBeGreaterThan(0);
-  expect(mockProps.src_trails.shape.features[0].properties.cls).toBe('atv');
+  await act(async () => { mockProps.map.onMapIdle({ properties: { bounds: { ne: [23.305, 42.605], sw: [23.299, 42.599] }, zoom: 12 } }); });
+  expect(screen.queryByText('Zoom in to see trails')).toBeNull();
   // Tapping a trail shows what it is.
-  await act(async () => { mockProps.src_trails.onPress({ features: [mockProps.src_trails.shape.features[0]] }); });
+  await act(async () => { src.onPress({ features: [{ type: 'Feature', properties: { cls: 'atv', legal: 'yes', hw: 'track', surface: 'dirt' }, geometry: { type: 'LineString', coordinates: [] } }] }); });
   expect(screen.getByText('Track')).toBeTruthy();
   expect(screen.getByText(/Surface: dirt/)).toBeTruthy();
 });

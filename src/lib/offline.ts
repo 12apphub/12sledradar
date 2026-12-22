@@ -1,7 +1,9 @@
 // Offline maps: Mapbox map tiles for an area plus our OSM trails for the same area.
 import Mapbox from '@rnmapbox/maps';
 
-import { trailsFor } from '@/lib/trails';
+import { deleteAreaTrails, offlineTrails as loadOffline, saveAreaTrails } from '@/lib/trails';
+
+export const offlineTrails = loadOffline;
 
 export type Pack = { name: string; title: string; percentage: number; state: string; mb: number };
 
@@ -23,9 +25,9 @@ export async function downloadArea(sw: number[], ne: number[], styleURL: string,
     (_p, st) => onProgress(Math.round(st.percentage ?? 0)),
     () => onProgress(-1),
   );
-  // Trails for the same area (up to about 40 × 40 km) are saved too.
-  trailsFor([sw[0], sw[1]], [ne[0], ne[1]], fetch, 16).catch(() => null);
+  // Trails for the same area (up to about 100 × 100 km) are saved on the phone too.
+  await saveAreaTrails(name, [sw[0], sw[1]], [ne[0], ne[1]]).catch(() => 0);
   return name;
 }
 
-export const deletePack = (name: string) => Mapbox.offlineManager.deletePack(name);
+export const deletePack = async (name: string) => { deleteAreaTrails(name); await Mapbox.offlineManager.deletePack(name); };

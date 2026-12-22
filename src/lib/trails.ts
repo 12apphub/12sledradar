@@ -1,5 +1,7 @@
-// Off-road trails from OpenStreetMap (Overpass API), classified by which machine fits and whether motors are allowed.
+// Off-road trails from OpenStreetMap, classified by which machine fits and whether motors are allowed (same rules as tools/trails/classify.py).
 // © OpenStreetMap contributors, ODbL.
+import { VectorTile } from '@mapbox/vector-tile';
+import Protobuf from 'pbf';
 import { Directory, File, Paths } from 'expo-file-system';
 
 export type Cls = 'moto' | 'atv' | 'all' | 'closed';
@@ -54,63 +56,74 @@ export function toFeatures(elements: OsmWay[]): GeoJSON.Feature<GeoJSON.LineStri
   return out;
 }
 
-// Map is split into z12 tiles (about 10 km) so each area is downloaded once and cached.
-const Z = 12;
-export function tilesFor(sw: [number, number], ne: [number, number]): [number, number][] {
-  const n = 2 ** Z;
+// Our own trail map: OSM tracks and paths, built monthly and served as vector tiles from tiles.12apphub.com.
+export const TRAIL_TILES = 'https://tiles.12apphub.com/trails/{z}/{x}/{y}.pbf';
+export const TRAIL_MIN_ZOOM = 9;
+export const TRAIL_MAX_ZOOM = 14;
+
+// Offline areas are saved as z13 tiles (about 5 km each), decoded to GeoJSON on the phone.
+const Z = 13;
+export function tilesFor(sw: [number, number], ne: [number, number], z = Z): [number, number][] {
+  const n = 2 ** z;
   const tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
   const ty = (lat: number) => { const r = (lat * Math.PI) / 180; return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n); };
   const out: [number, number][] = [];
   for (let x = tx(sw[0]); x <= tx(ne[0]); x++) for (let y = ty(ne[1]); y <= ty(sw[1]); y++) out.push([x, y]);
   return out;
 }
-export function tileBBox([x, y]: [number, number]) {
-  const n = 2 ** Z;
-  const lon = (i: number) => (i / n) * 360 - 180;
-  const lat = (j: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * j) / n))) * 180) / Math.PI;
-  return { s: lat(y + 1), w: lon(x), n: lat(y), e: lon(x + 1) };
+
+export function decodeTile(buf: ArrayBuffer, x: number, y: number, z = Z): GeoJSON.Feature[] {
+  const layer = new VectorTile(new Protobuf(new Uint8Array(buf))).layers.trails;
+  const out: GeoJSON.Feature[] = [];
+  if (!layer) return out;
+  for (let i = 0; i < layer.length; i++) out.push(layer.feature(i).toGeoJSON(x, y, z) as GeoJSON.Feature);
+  return out;
 }
 
-const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const cache = new Map<string, GeoJSON.Feature<GeoJSON.LineString>[]>();
-const pending = new Map<string, Promise<void>>();
+const subs = new Set<() => void>();
+export const onOfflineChange = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+const changed = () => subs.forEach((f) => f());
 
-// Downloaded areas are also kept on the phone, so trails show without signal.
-const diskFile = (key: string) => {
-  const d = new Directory(Paths.document, 'trails');
+const offDir = () => {
+  const d = new Directory(Paths.document, 'trails-offline');
   if (!d.exists) d.create({ idempotent: true, intermediates: true });
-  return new File(d, key.replace('/', '_') + '.json');
+  return d;
 };
 
-async function loadTile(t: [number, number], fetcher: typeof fetch) {
-  const key = t.join('/');
-  if (cache.has(key)) return;
-  try { const f = diskFile(key); if (f.exists) { cache.set(key, JSON.parse(f.textSync())); return; } } catch { /* download */ }
-  const b = tileBBox(t);
-  const q = `[out:json][timeout:25];way["highway"~"^(track|path|bridleway|footway|cycleway)$"](${b.s},${b.w},${b.n},${b.e});out tags geom;`;
-  for (const url of ENDPOINTS) {
-    try {
-      const r = await fetcher(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-      if (!r.ok) continue;
-      const j = (await r.json()) as { elements: OsmWay[] };
-      // Footways/cycleways only matter when motors are explicitly allowed; drop the rest to keep the map light.
-      const feats = toFeatures(j.elements);
-      cache.set(key, feats);
-      try { diskFile(key).write(JSON.stringify(feats)); } catch { /* memory cache still works */ }
-      return;
-    } catch { /* try next server */ }
+// Downloads the trails of an area for use without signal. Returns how many trails were saved.
+export async function saveAreaTrails(name: string, sw: [number, number], ne: [number, number], fetcher: typeof fetch = fetch, max = 400) {
+  const tiles = tilesFor(sw, ne).slice(0, max);
+  const feats: GeoJSON.Feature[] = [];
+  for (let i = 0; i < tiles.length; i += 8) {
+    await Promise.all(tiles.slice(i, i + 8).map(async ([x, y]) => {
+      const url = TRAIL_TILES.replace('{z}', String(Z)).replace('{x}', String(x)).replace('{y}', String(y));
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetcher(url);
+          if (r.status === 204) return;
+          if (!r.ok) continue;
+          feats.push(...decodeTile(await r.arrayBuffer(), x, y));
+          return;
+        } catch { /* retry once */ }
+      }
+    }));
   }
+  new File(offDir(), name + '.json').write(JSON.stringify({ type: 'FeatureCollection', features: feats }));
+  changed();
+  return feats.length;
 }
 
-// Loads trails for the visible area (at most 6 tiles). Returns all cached features for those tiles.
-export async function trailsFor(sw: [number, number], ne: [number, number], fetcher: typeof fetch = fetch, max = 6) {
-  const tiles = tilesFor(sw, ne).slice(0, max);
-  await Promise.all(tiles.map((t) => {
-    const k = t.join('/');
-    if (!pending.has(k)) pending.set(k, loadTile(t, fetcher).finally(() => pending.delete(k)));
-    return pending.get(k);
-  }));
-  const feats: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-  for (const t of tiles) feats.push(...(cache.get(t.join('/')) ?? []));
-  return { type: 'FeatureCollection' as const, features: feats };
+export async function offlineTrails(): Promise<GeoJSON.FeatureCollection> {
+  const features: GeoJSON.Feature[] = [];
+  for (const f of offDir().list()) {
+    if (!(f instanceof File) || !f.name.endsWith('.json')) continue;
+    try { features.push(...(JSON.parse(f.textSync()) as GeoJSON.FeatureCollection).features); } catch { /* skip a broken file */ }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+export function deleteAreaTrails(name: string) {
+  const f = new File(offDir(), name + '.json');
+  if (f.exists) f.delete();
+  changed();
 }

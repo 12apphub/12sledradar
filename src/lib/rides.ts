@@ -73,3 +73,24 @@ export function gpxFile(r: Ride) {
   f.write(xml);
   return f.uri;
 }
+
+// Reads a GPX file (tracks, routes or waypoints) into a ride that can be viewed and navigated.
+export function parseGpx(xml: string, fallbackName: string, mode: Mode): Ride | null {
+  const pts: P[] = [];
+  const re = /<(trkpt|rtept)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/g;
+  let m: RegExpExecArray | null;
+  let t0 = Date.now();
+  while ((m = re.exec(xml))) {
+    const lat = parseFloat(/lat\s*=\s*["']([-\d.]+)/.exec(m[2])?.[1] ?? '');
+    const lon = parseFloat(/lon\s*=\s*["']([-\d.]+)/.exec(m[2])?.[1] ?? '');
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const body = m[4] ?? '';
+    const ele = parseFloat(/<ele>([^<]+)<\/ele>/.exec(body)?.[1] ?? '0') || 0;
+    const tm = Date.parse(/<time>([^<]+)<\/time>/.exec(body)?.[1] ?? '');
+    pts.push([lon, lat, ele, Number.isFinite(tm) ? tm : t0++, -1]);
+  }
+  if (pts.length < 2) return null;
+  const name = (/<name>(?:<!\[CDATA\[)?([^<\]]+)/.exec(xml)?.[1] ?? fallbackName).trim();
+  const start = pts[0][3];
+  return { id: 'gpx' + Date.now(), name, mode, start, points: pts, stats: stats(pts) };
+}

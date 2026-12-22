@@ -16,6 +16,15 @@ const en = {
   saved: 'Ride saved', openRide: 'Open in Routes', myRides: 'My rides', noRides: 'No rides yet. Press Record on the map and go ride.',
   distance: 'Distance', time: 'Time', moving: 'Moving', climb: 'Climb', maxSpeed: 'Max speed', avgSpeed: 'Avg speed',
   pickRoute: 'Choose a route to follow', end: 'End', left: 'left', offRoute: 'Off route', arrived: 'You have arrived', navThis: 'Navigate this route',
+  closedMotor: 'Closed to motors', zoomIn: 'Zoom in to see trails', loadingTrails: 'Loading trails…', noTrails: 'No mapped trails here', checkRules: 'check local rules', surface: 'Surface', width: 'Width',
+  hw_track: 'Track', hw_path: 'Path', hw_bridleway: 'Bridleway', hw_footway: 'Footway', hw_cycleway: 'Cycleway',
+  vGreat: 'Great day to ride', vOk: 'Good to ride', vMeh: 'Rideable, but tough', vNo: 'Better stay home', why: 'Why this score', next3: 'Next 3 days',
+  rMud: 'Mud from recent rain', rRainNow: 'Rain in the next hours', rStorm: 'Thunderstorms expected', rCold: 'Cold', rHot: 'Hot', rWind: 'Strong gusts', rSnow: 'Snow', rGood: 'Dry trails and calm weather',
+  wind: 'Wind', gusts: 'gusts', sunset: 'Sunset', noWeather: 'Could not load the weather. Check the internet.', retry: 'Tap to try again', weatherBy: 'Weather: Open-Meteo.com',
+  myStats: 'My riding', ridesWord: 'rides', garageEmpty: 'Add your bike, ATV or UTV. The active machine sets the map mode.', addMachine: 'Add a machine', machineType: 'What kind of machine?', machineName: 'Name (e.g. KTM 300 EXC)', active: 'Active', garageHint: 'Tap to make active, hold to delete.',
+  offlineHint: 'Saves the map and trails of the area you last looked at, for riding without signal.', downloadArea: 'Download the area on the map', downloading: 'Downloading', openMapFirst: 'Open the map and move to the area you want first.', dlFailed: 'Download failed. Try again with internet.', packHint: 'Hold an area to delete it.',
+  units: 'Units', auto: 'Auto',
+  gpxBad: 'This file has no track or route in it.',
   rename: 'Rename', del: 'Delete', share: 'Share GPX', close: 'Close', delAsk: 'Delete this ride? This cannot be undone.', cancel: 'Cancel', save: 'Save',
 };
 type Key = keyof typeof en;
@@ -35,6 +44,15 @@ const bg: Record<Key, string> = {
   saved: 'Записът е запазен', openRide: 'Отвори в Маршрути', myRides: 'Моите карания', noRides: 'Още нямаш записи. Натисни Запис на картата и карай.',
   distance: 'Разстояние', time: 'Време', moving: 'В движение', climb: 'Изкачване', maxSpeed: 'Макс. скорост', avgSpeed: 'Ср. скорост',
   pickRoute: 'Избери маршрут за следване', end: 'Край', left: 'остават', offRoute: 'Извън маршрута', arrived: 'Пристигна', navThis: 'Навигирай по този маршрут',
+  closedMotor: 'Забранено за моторни', zoomIn: 'Приближи, за да видиш пътеките', loadingTrails: 'Зареждам пътеките…', noTrails: 'Няма картирани пътеки тук', checkRules: 'провери местните правила', surface: 'Настилка', width: 'Ширина',
+  hw_track: 'Черен път', hw_path: 'Пътека', hw_bridleway: 'Конна пътека', hw_footway: 'Пешеходна пътека', hw_cycleway: 'Вело алея',
+  vGreat: 'Чудесен ден за каране', vOk: 'Добре за каране', vMeh: 'Може, но ще е трудно', vNo: 'По-добре си остани вкъщи', why: 'Защо тази оценка', next3: 'Следващите 3 дни',
+  rMud: 'Кал от скорошен дъжд', rRainNow: 'Дъжд в следващите часове', rStorm: 'Очакват се гръмотевични бури', rCold: 'Студено', rHot: 'Горещо', rWind: 'Силни пориви', rSnow: 'Сняг', rGood: 'Сухи пътеки и спокойно време',
+  wind: 'Вятър', gusts: 'пориви', sunset: 'Залез', noWeather: 'Не успях да заредя времето. Провери интернета.', retry: 'Натисни, за да опиташ пак', weatherBy: 'Време: Open-Meteo.com',
+  myStats: 'Моето каране', ridesWord: 'карания', garageEmpty: 'Добави мотора, ATV-то или UTV-то си. Активната машина задава режима на картата.', addMachine: 'Добави машина', machineType: 'Каква е машината?', machineName: 'Име (напр. KTM 300 EXC)', active: 'Активна', garageHint: 'Натисни, за да е активна. Задръж, за да я изтриеш.',
+  offlineHint: 'Запазва картата и пътеките на района, който си гледал последно, за каране без покритие.', downloadArea: 'Свали района от картата', downloading: 'Свалям', openMapFirst: 'Първо отвори картата и отиди до района, който искаш.', dlFailed: 'Свалянето не успя. Опитай пак с интернет.', packHint: 'Задръж район, за да го изтриеш.',
+  units: 'Мерни единици', auto: 'Авто',
+  gpxBad: 'Този файл няма трак или маршрут.',
   rename: 'Преименувай', del: 'Изтрий', share: 'Сподели GPX', close: 'Затвори', delAsk: 'Да изтрия ли този запис? Не може да се върне.', cancel: 'Отказ', save: 'Запази',
 };
 const lang = (Intl.DateTimeFormat().resolvedOptions().locale || 'en').slice(0, 2);

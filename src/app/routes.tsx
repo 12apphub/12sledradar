@@ -9,7 +9,10 @@ import { Button, Card, Screen } from '@/components/screen';
 import { fmtClimb, fmtDist, fmtSpeed, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { nav } from '@/lib/nav';
-import { deleteRide, gpxFile, listRides, renameRide, type Ride } from '@/lib/rides';
+import { File } from 'expo-file-system';
+
+import { deleteRide, gpxFile, listRides, parseGpx, renameRide, saveRide, type Ride } from '@/lib/rides';
+import { settings } from '@/lib/settings';
 import { C } from '@/lib/theme';
 
 export default function Routes() {
@@ -25,6 +28,19 @@ export default function Routes() {
 
   const reload = () => setRides(listRides());
 
+  const importGpx = async () => {
+    try {
+      const res = await File.pickFileAsync({ mimeTypes: ['application/gpx+xml', 'application/xml', 'text/xml', 'application/octet-stream', '*/*'] });
+      if (res.canceled || !res.result) return;
+      const f = Array.isArray(res.result) ? res.result[0] : res.result;
+      const ride = parseGpx(f.textSync(), f.name.replace(/\.gpx$/i, ''), settings.activeMachine()?.type ?? 'moto');
+      if (!ride) { Alert.alert(t('importGpx'), t('gpxBad')); return; }
+      saveRide(ride);
+      reload();
+      setOpen(ride);
+    } catch { Alert.alert(t('importGpx'), t('gpxBad')); }
+  };
+
   return (
     <Screen title={t('routes')}>
       <Text style={s.h2}>{t('myRides')}</Text>
@@ -38,8 +54,7 @@ export default function Routes() {
           <Text style={s.chev}>›</Text>
         </Pressable>
       ))}
-      <Card title={t('drawRoute')} />
-      <Card title={t('importGpx')} />
+      <Button label={t('importGpx')} kind="ghost" onPress={importGpx} />
       <RideView ride={open} onClose={() => { setOpen(null); reload(); }} onChanged={(r) => { setOpen(r); reload(); }} />
     </Screen>
   );

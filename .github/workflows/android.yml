@@ -145,7 +145,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          script: bash -c 'APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; bash ios-app/tools/fgs_video.sh video'
+          script: bash -c '(pip3 install -q --break-system-packages websocket-client || pip3 install -q websocket-client); APK=$(ls out/apk/debug/*.apk | head -1); adb install -r -g "$APK"; bash ios-app/tools/fgs_video.sh video'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

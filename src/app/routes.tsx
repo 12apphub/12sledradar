@@ -1,12 +1,123 @@
+import Mapbox, { Camera, LineLayer, MapView, ShapeSource } from '@rnmapbox/maps';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
+import { useCallback, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { Button, Card, Screen } from '@/components/screen';
+import { fmtClimb, fmtDist, fmtSpeed, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { deleteRide, gpxFile, listRides, renameRide, type Ride } from '@/lib/rides';
+import { C } from '@/lib/theme';
 
 export default function Routes() {
+  const [rides, setRides] = useState<Ride[]>([]);
+  const [open, setOpen] = useState<Ride | null>(null);
+  const params = useLocalSearchParams<{ open?: string }>();
+
+  useFocusEffect(useCallback(() => {
+    const list = listRides();
+    setRides(list);
+    if (params.open) setOpen(list.find((r) => r.id === params.open) ?? null);
+  }, [params.open]));
+
+  const reload = () => setRides(listRides());
+
   return (
     <Screen title={t('routes')}>
-      <Button label={t('drawRoute')} />
-      <Button label={t('importGpx')} kind="ghost" />
-      <Card title={t('routes')} />
+      <Text style={s.h2}>{t('myRides')}</Text>
+      {rides.length === 0 ? <Card title={t('myRides')} body={t('noRides')} /> : null}
+      {rides.map((r) => (
+        <Pressable key={r.id} onPress={() => setOpen(r)} style={s.row} accessibilityRole="button">
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={s.name} numberOfLines={1}>{r.name}</Text>
+            <Text style={s.dim}>{t(r.mode)} · {fmtDist(r.stats.metres)} · {fmtTime(r.stats.seconds)} · ↑ {fmtClimb(r.stats.climb)}</Text>
+          </View>
+          <Text style={s.chev}>›</Text>
+        </Pressable>
+      ))}
+      <Card title={t('drawRoute')} />
+      <Card title={t('importGpx')} />
+      <RideView ride={open} onClose={() => { setOpen(null); reload(); }} onChanged={(r) => { setOpen(r); reload(); }} />
     </Screen>
   );
 }
+
+function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: () => void; onChanged: (r: Ride | null) => void }) {
+  const insets = useSafeAreaInsets();
+  if (!ride) return null;
+  const coords = ride.points.map((p) => [p[0], p[1]]);
+  const lons = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
+  const ne: [number, number] = [Math.max(...lons), Math.max(...lats)];
+  const sw: [number, number] = [Math.min(...lons), Math.min(...lats)];
+  const st = ride.stats;
+
+  const rename = () => Alert.prompt(t('rename'), undefined, [
+    { text: t('cancel'), style: 'cancel' },
+    { text: t('save'), onPress: (v?: string) => { if (v) { renameRide(ride, v); onChanged({ ...ride, name: v.trim() || ride.name }); } } },
+  ], 'plain-text', ride.name);
+
+  const del = () => Alert.alert(t('del'), t('delAsk'), [
+    { text: t('cancel'), style: 'cancel' },
+    { text: t('del'), style: 'destructive', onPress: () => { deleteRide(ride.id); onClose(); } },
+  ]);
+
+  const share = async () => {
+    const uri = gpxFile(ride);
+    await Sharing.shareAsync(uri, { mimeType: 'application/gpx+xml', UTI: 'com.topografix.gpx', dialogTitle: ride.name });
+  };
+
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <View style={{ height: 340 }}>
+          <MapView style={StyleSheet.absoluteFill} styleURL={Mapbox.StyleURL.Outdoors} scaleBarEnabled={false}>
+            <Camera bounds={{ ne, sw, paddingTop: 40, paddingBottom: 40, paddingLeft: 40, paddingRight: 40 }} animationDuration={0} />
+            <ShapeSource id="ride" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }}>
+              <LineLayer id="ride-casing" style={{ lineColor: '#000', lineWidth: 8, lineOpacity: 0.5, lineCap: 'round', lineJoin: 'round' }} />
+              <LineLayer id="ride-line" style={{ lineColor: C.accent, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
+            </ShapeSource>
+          </MapView>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
+          <Text style={s.title}>{ride.name}</Text>
+          <Text style={s.dim}>{t(ride.mode)} · {new Date(ride.start).toLocaleString()}</Text>
+          <View style={s.grid}>
+            <Stat label={t('distance')} value={fmtDist(st.metres)} />
+            <Stat label={t('time')} value={fmtTime(st.seconds)} />
+            <Stat label={t('moving')} value={fmtTime(st.movingSeconds)} />
+            <Stat label={t('climb')} value={fmtClimb(st.climb)} />
+            <Stat label={t('maxSpeed')} value={fmtSpeed(st.maxSpeed)} />
+            <Stat label={t('avgSpeed')} value={fmtSpeed(st.avgSpeed)} />
+          </View>
+          <Button label={t('share')} onPress={share} />
+          <Button label={t('rename')} kind="ghost" onPress={rename} />
+          <Button label={t('del')} kind="danger" onPress={del} />
+          <Button label={t('close')} kind="ghost" onPress={onClose} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.stat}>
+      <Text style={s.statVal}>{value}</Text>
+      <Text style={s.dim}>{label}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  h2: { color: C.text, fontSize: 20, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel, borderRadius: 16, padding: 16, gap: 10 },
+  name: { color: C.text, fontSize: 17, fontWeight: '700' },
+  dim: { color: C.dim, fontSize: 14 },
+  chev: { color: C.dim, fontSize: 28 },
+  title: { color: C.text, fontSize: 24, fontWeight: '800' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  stat: { width: '31%', flexGrow: 1, backgroundColor: C.panel, borderRadius: 14, padding: 12, gap: 2 },
+  statVal: { color: C.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+});

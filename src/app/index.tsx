@@ -3,10 +3,14 @@ import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import React, { type ComponentProps, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { fmtDist, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { recorder } from '@/lib/recorder';
+import { dist } from '@/lib/rides';
+import { router } from 'expo-router';
 import { C, type Mode } from '@/lib/theme';
 
 const token: string = Constants.expoConfig?.extra?.mapboxToken ?? '';
@@ -30,44 +34,24 @@ const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
 
 type Pt = [number, number];
 
-const IMPERIAL = /-(US|LR|MM)\b/.test(Intl.NumberFormat().resolvedOptions().locale);
-
-// Length of the recorded track in metres (haversine).
-function trackMetres(tr: Pt[]) {
-  let m = 0;
-  for (let i = 1; i < tr.length; i++) {
-    const [lo1, la1] = tr[i - 1], [lo2, la2] = tr[i];
-    const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
-    const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2;
-    m += 12742000 * Math.asin(Math.sqrt(a));
-  }
-  return m;
-}
-
-function fmtDist(m: number) {
-  if (IMPERIAL) return `${(m / 1609.34).toFixed(m < 16093 ? 2 : 1)} mi`;
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
-}
-
-function fmtTime(sec: number) {
-  const h = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
-  const p = (n: number) => String(n).padStart(2, '0');
-  return h ? `${h}:${p(mm)}:${p(ss)}` : `${mm}:${p(ss)}`;
-}
-
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('moto');
   const [style, setStyle] = useState<keyof typeof STYLES>('terrain');
   const [is3d, set3d] = useState(false);
-  const [rec, setRec] = useState(false);
-  const [track, setTrack] = useState<Pt[]>([]);
-  const [started, setStarted] = useState(0);
-  const [now, setNow] = useState(0);
-  const watch = useRef<Location.LocationSubscription | null>(null);
+  const [, force] = useState(0);
+  const [now, setNow] = useState(Date.now());
   const cam = useRef<Camera>(null);
+  const rs = recorder.get();
+  const rec = rs.on;
+  const track = rs.points.map((p) => [p[0], p[1]] as Pt);
+  let metres = 0;
+  for (let i = 1; i < rs.points.length; i++) metres += dist(rs.points[i - 1], rs.points[i]);
 
-  useEffect(() => { Location.requestForegroundPermissionsAsync(); return () => watch.current?.remove(); }, []);
+  useEffect(() => {
+    Location.requestForegroundPermissionsAsync().then(() => recorder.resumeIfNeeded());
+    return recorder.subscribe(() => force((n) => n + 1));
+  }, []);
   useEffect(() => {
     if (!rec) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -75,14 +59,17 @@ export default function MapScreen() {
   }, [rec]);
 
   const toggleRec = async () => {
-    if (rec) { watch.current?.remove(); watch.current = null; setRec(false); return; }
-    const p = await Location.requestForegroundPermissionsAsync();
-    if (!p.granted) return;
-    setTrack([]);
-    setStarted(Date.now()); setNow(Date.now());
-    setRec(true);
-    watch.current = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 }, (l) =>
-      setTrack((tr) => [...tr, [l.coords.longitude, l.coords.latitude]]));
+    if (!rec) {
+      const ok = await recorder.start(mode);
+      if (!ok) Alert.alert(t('noGps'));
+      return;
+    }
+    const ride = await recorder.stop();
+    if (!ride) { Alert.alert(t('tooShort')); return; }
+    Alert.alert(t('saved'), `${fmtDist(ride.stats.metres)} · ${fmtTime(ride.stats.seconds)}`, [
+      { text: 'OK' },
+      { text: t('openRide'), onPress: () => router.push({ pathname: '/routes', params: { open: ride.id } }) },
+    ]);
   };
 
   // Native tab bar floats over the map: keep our buttons above it.
@@ -146,7 +133,7 @@ export default function MapScreen() {
             {rec ? (
               <View>
                 <Text style={s.bigText}>{t('stop')}</Text>
-                <Text style={s.subText}>{fmtDist(trackMetres(track))} · {fmtTime(Math.max(0, Math.round((now - started) / 1000)))}</Text>
+                <Text style={s.subText}>{fmtDist(metres)} · {fmtTime(Math.max(0, (now - rs.start) / 1000))}</Text>
               </View>
             ) : <Text style={s.bigText}>{t('record')}</Text>}
           </Glass>

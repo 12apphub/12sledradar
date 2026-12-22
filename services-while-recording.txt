@@ -1,0 +1,3 @@
+  * ServiceRecord{8c13a26 u0 com.apphub12.sledradar/org.chromium.content.app.SandboxedProcessService0:0}
+  * ServiceRecord{c1ebd5e u0 com.apphub12.sledradar/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+    isForeground=true foregroundId=28351 types=00000008 foregroundNoti=Notification(channel=com.equimaps.capacitor_background_geolocation shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)

@@ -32,7 +32,7 @@ const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
 };
 
 type Pt = [number, number];
-type TrailInfo = { cls: string; legal: string; hw?: string; name?: string; surface?: string; width?: string | number; tracktype?: string; smoothness?: string; src?: string; season?: string; forest?: string };
+type TrailInfo = { cls: string; legal: string; hw?: string; name?: string; surface?: string; width?: string | number; tracktype?: string; smoothness?: string; src?: string; season?: string; forest?: string; limit?: string };
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -123,7 +123,7 @@ export default function MapScreen() {
               style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
             <LineLayer sourceLayerID="trails" id="tr-moto-unknown" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
               style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
-            {/* Official routes (US Forest Service MVUM): legal by law, drawn on top with a light edge. */}
+            {/* Official routes (US Forest Service MVUM, BLM): legal by law, drawn on top with a light edge. */}
             <LineLayer sourceLayerID="official" id="of-edge"
               style={{ ...line, lineColor: '#ffffff', lineOpacity: 0.9, lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 3, 16, 9] }} />
             <LineLayer sourceLayerID="official" id="of-all" filter={['==', ['get', 'cls'], 'all'] as FilterExpression}
@@ -206,7 +206,7 @@ export default function MapScreen() {
               {info.cls === 'closed' ? t('closedMotor') : info.cls === 'all' ? t('allMachines') : info.cls === 'atv' ? t('atvWidth') : t('motoOnly')}
               {info.legal === 'unknown' ? ` · ${t('checkRules')}` : ''}
             </Text>
-            <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.season && `${t('openDates')}: ${info.season}`, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.src === 'blm' && t('officialBlm'), info.season === 'seasonal' ? t('seasonalLimits') : info.season && `${t('openDates')}: ${info.season}`, info.limit, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
           </Glass>
         </Pressable>
       ) : null}

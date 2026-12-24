@@ -51,8 +51,8 @@ jobs:
             aws s3 cp /tmp/index.json "s3://$R2_BUCKET/trails/geofabrik-index.json" --endpoint-url "$EP"
           fi
           if [ -n '${{ github.event.inputs.only }}' ]; then echo 'chunks=${{ github.event.inputs.only }}' >> "$GITHUB_OUTPUT"; exit 0; fi
-          # "usfs" = official US Forest Service MVUM routes (legal vehicle types and seasons).
-          echo "chunks=$(python3 regions.py /tmp/index.json chunks | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)+["usfs"]))')" >> "$GITHUB_OUTPUT"
+          # "usfs" = official US Forest Service MVUM routes, "blm" = Bureau of Land Management OHV routes.
+          echo "chunks=$(python3 regions.py /tmp/index.json chunks | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)+["usfs","blm"]))')" >> "$GITHUB_OUTPUT"
           python3 regions.py /tmp/index.json chunks
       - name: Clear old parts
         if: github.event.inputs.only == ''
@@ -84,8 +84,15 @@ jobs:
           done
           tippecanoe -q -o work/part.pmtiles -l official -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/official.geojsonl
           ls -lh work/official.geojsonl work/part.pmtiles
+      - name: Official routes (Bureau of Land Management)
+        if: matrix.chunk == 'blm'
+        run: |
+          mkdir -p work
+          python3 tools/trails/blm.py > work/official.geojsonl
+          tippecanoe -q -o work/part.pmtiles -l official -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/official.geojsonl
+          ls -lh work/official.geojsonl work/part.pmtiles
       - name: Extract trails
-        if: matrix.chunk != 'usfs'
+        if: matrix.chunk != 'usfs' && matrix.chunk != 'blm'
         run: |
           mkdir -p work && : > work/trails.geojsonl
           if [ "${{ matrix.chunk }}" = balkans ]; then
@@ -112,7 +119,7 @@ jobs:
           done < work/urls
           ls -lh work/trails.geojsonl; df -h / | tail -1
       - name: Build tiles
-        if: matrix.chunk != 'usfs'
+        if: matrix.chunk != 'usfs' && matrix.chunk != 'blm'
         run: |
           [ -s work/trails.geojsonl ] || { echo "::error::no country of this group could be downloaded"; exit 1; }
           tippecanoe -q -o work/part.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl

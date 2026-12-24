@@ -111,3 +111,10 @@ test('Official US Forest Service routes: own layers, tap shows legal season, no 
   expect(screen.getByText(/Official: US Forest Service · Open: 06\/01-10\/31 · Boise National Forest/)).toBeTruthy();
   expect(screen.queryByText(/undefined/)).toBeNull();
 });
+
+test('Official BLM routes: tap shows the agency, seasonal limits and the limitation', async () => {
+  await render(<MapScreen />);
+  await act(async () => { mockProps.src_trails.onPress({ features: [{ type: 'Feature', properties: { cls: 'atv', legal: 'yes', src: 'blm', season: 'seasonal', name: 'Swede Lake', limit: 'Vehicles 50 inches or less' }, geometry: { type: 'LineString', coordinates: [] } }] }); });
+  expect(screen.getByText('Swede Lake')).toBeTruthy();
+  expect(screen.getByText(/Official: Bureau of Land Management · Seasonal limits apply · Vehicles 50 inches or less/)).toBeTruthy();
+});

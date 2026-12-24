@@ -6,8 +6,10 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 import CoreLocation
+import ImageIO
+import UIKit
 
-struct Spot: Codable { let id: String; let en: String; let bg: String; let lat: Double; let lon: Double; let c: String; let r: String }
+struct Spot: Codable { let id: String; let en: String; let bg: String; let lat: Double; let lon: Double; let c: String; let r: String; var cam: String? = nil; var ckm: Int? = nil }
 
 enum Spots {
     static let all: [Spot] = {
@@ -501,7 +503,7 @@ struct SledWidget: Widget {
 
 @main
 struct SledWidgetBundle: WidgetBundle {
-    var body: some Widget { SledWidget() }
+    var body: some Widget { SledWidget(); SledCamWidget() }
 }
 
 // Shared between the app and the widget through the keychain (both list the same keychain group first).
@@ -521,5 +523,152 @@ enum Shared {
             var add = base; add[kSecValueData as String] = d; add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
             SecItemAdd(add as CFDictionary, nil)
         }
+    }
+}
+
+// ---- 📷 Camera widget: the latest picture from a live road camera near the spot, with the score on top ----
+// Pictures: Fintraffic / digitraffic.fi open road cameras (CC BY 4.0). Only spots with a camera can be picked.
+enum CW {
+    static let table: [String: [String]] = [
+        "en": ["Snow camera", "Live road camera", "km away", "No camera picture right now", "Long-press → Edit widget → choose a spot with a camera"],
+        "bg": ["Камера за сняг", "Пътна камера на живо", "км", "В момента няма снимка от камерата", "Задръж → Редактирай уиджета → избери място с камера"],
+        "de": ["Schneekamera", "Live-Straßenkamera", "km entfernt", "Gerade kein Kamerabild", "Lange drücken → Widget bearbeiten → Ort mit Kamera wählen"],
+        "fr": ["Caméra neige", "Caméra routière en direct", "km", "Pas d’image pour le moment", "Appui long → Modifier le widget → lieu avec caméra"],
+        "es": ["Cámara de nieve", "Cámara de carretera en directo", "km", "Ahora no hay imagen", "Mantén pulsado → Editar widget → lugar con cámara"],
+        "sv": ["Snökamera", "Vägkamera live", "km bort", "Ingen kamerabild just nu", "Håll in → Redigera widget → välj plats med kamera"],
+        "no": ["Snøkamera", "Veikamera live", "km unna", "Ingen kamerabilde akkurat nå", "Hold inne → Rediger widget → velg sted med kamera"],
+        "nb": ["Snøkamera", "Veikamera live", "km unna", "Ingen kamerabilde akkurat nå", "Hold inne → Rediger widget → velg sted med kamera"],
+        "fi": ["Lumikamera", "Kelikamera", "km päässä", "Kamerakuvaa ei juuri nyt ole", "Paina pitkään → Muokkaa → valitse paikka, jossa on kamera"],
+        "pl": ["Kamera śniegu", "Kamera drogowa na żywo", "km", "Brak obrazu z kamery", "Przytrzymaj → Edytuj widżet → miejsce z kamerą"],
+        "ro": ["Cameră zăpadă", "Cameră rutieră live", "km", "Acum nu există imagine", "Ține apăsat → Editează → loc cu cameră"],
+        "tr": ["Kar kamerası", "Canlı yol kamerası", "km uzakta", "Şu an kamera görüntüsü yok", "Basılı tut → Widget'ı düzenle → kameralı yer seç"],
+        "sr": ["Kamera za sneg", "Putna kamera uživo", "km", "Trenutno nema slike", "Zadrži → Izmeni vidžet → mesto sa kamerom"],
+        "ru": ["Снежная камера", "Дорожная камера онлайн", "км", "Сейчас нет кадра с камеры", "Удерживайте → Изменить виджет → место с камерой"],
+        "ja": ["雪カメラ", "道路ライブカメラ", "km先", "現在カメラ画像はありません", "長押し → ウィジェットを編集 → カメラのある場所を選択"],
+    ]
+    static func t(_ i: Int) -> String { let a = table[L.lang] ?? table["en"]!; return i < a.count ? a[i] : table["en"]![i] }
+    static var camSpots: [Spot] { Spots.all.filter { $0.cam != nil } }
+    // download and shrink the picture (widgets have little memory)
+    static func image(_ url: String) async -> (UIImage?, Date?) {
+        guard let u = URL(string: url) else { return (nil, nil) }
+        var rq = URLRequest(url: u); rq.cachePolicy = .reloadIgnoringLocalCacheData; rq.timeoutInterval = 15
+        guard let (d, resp) = try? await URLSession.shared.data(for: rq), let src = CGImageSourceCreateWithData(d as CFData, nil) else { return (nil, nil) }
+        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 900, kCGImageSourceCreateThumbnailWithTransform: true]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return (nil, nil) }
+        var when: Date? = nil
+        if let h = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Last-Modified") {
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"; when = f.date(from: h)
+        }
+        return (UIImage(cgImage: cg), when)
+    }
+}
+struct CamSpotEntity: AppEntity {
+    let id: String
+    let name: String
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Camera spot"
+    static var defaultQuery = CamSpotQuery()
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+    init(_ s: Spot) { id = s.id; name = Spots.name(s) }
+}
+struct CamSpotQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [CamSpotEntity] { CW.camSpots.filter { identifiers.contains($0.id) }.map(CamSpotEntity.init) }
+    func entities(matching string: String) async throws -> [CamSpotEntity] {
+        CW.camSpots.filter { Spots.name($0).localizedCaseInsensitiveContains(string) || $0.en.localizedCaseInsensitiveContains(string) }.map(CamSpotEntity.init)
+    }
+    func suggestedEntities() async throws -> [CamSpotEntity] { CW.camSpots.sorted { Spots.name($0) < Spots.name($1) }.map(CamSpotEntity.init) }
+}
+struct PickCamSpot: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Camera spot"
+    static var description = IntentDescription("Live camera picture and snow for a spot with a road camera.")
+    @Parameter(title: "Spot") var spot: CamSpotEntity?
+}
+struct CamEntry: TimelineEntry {
+    let date: Date
+    let spot: Spot?
+    let img: UIImage?
+    let shot: Date?
+    let snow: SnowEntry?
+}
+struct CamProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> CamEntry { CamEntry(date: .now, spot: CW.camSpots.first, img: nil, shot: nil, snow: nil) }
+    func spot(_ c: PickCamSpot) -> Spot? {
+        let cams = CW.camSpots
+        if let id = c.spot?.id, let s = cams.first(where: { $0.id == id }) { return s }
+        if let id = Shared.get()["spot"], let s = cams.first(where: { $0.id == id }) { return s }
+        let m = CLLocationManager()
+        if m.isAuthorizedForWidgetUpdates, let l = m.location {
+            return cams.min { a, b in l.distance(from: CLLocation(latitude: a.lat, longitude: a.lon)) < l.distance(from: CLLocation(latitude: b.lat, longitude: b.lon)) }
+        }
+        let rc = Locale.current.region?.identifier ?? ""
+        return cams.first { $0.c == rc } ?? cams.first
+    }
+    func load(_ c: PickCamSpot) async -> CamEntry {
+        guard let s = spot(c), let url = s.cam else { return CamEntry(date: .now, spot: nil, img: nil, shot: nil, snow: nil) }
+        async let pic = CW.image(url)
+        async let snow = Provider().load(s)
+        let (img, shot) = await pic
+        return CamEntry(date: .now, spot: s, img: img, shot: shot, snow: await snow)
+    }
+    func snapshot(for c: PickCamSpot, in context: Context) async -> CamEntry { await load(c) }
+    func timeline(for c: PickCamSpot, in context: Context) async -> Timeline<CamEntry> {
+        Timeline(entries: [await load(c)], policy: .after(Date().addingTimeInterval(30 * 60)))
+    }
+}
+struct CamView: View {
+    let e: CamEntry
+    init(e: CamEntry) { self.e = e; F.imperial = e.snow?.imp ?? false }
+    @Environment(\.widgetFamily) var family
+    var name: String { e.spot.map { Spots.short($0) } ?? "" }
+    var ago: String {
+        guard let d = e.shot else { return "" }
+        let f = RelativeDateTimeFormatter(); f.locale = L.locale; f.unitsStyle = .abbreviated
+        return f.localizedString(for: d, relativeTo: .now)
+    }
+    var body: some View {
+        if e.spot == nil {
+            VStack(alignment: .leading, spacing: 6) { Text("📷 12 SledRadar").font(.caption).bold(); Text(CW.t(4)).font(.caption).foregroundStyle(.secondary) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 6) {
+                    if let sc = e.snow?.score {
+                        Text(F.one(sc.v)).font(.system(size: family == .systemSmall ? 15 : 18, weight: .heavy)).foregroundStyle(F.fg(sc.v))
+                            .padding(.horizontal, 7).padding(.vertical, 3).background(RoundedRectangle(cornerRadius: 8).fill(F.color(sc.v)))
+                    }
+                    Spacer(minLength: 0)
+                    Text("📷 " + (ago.isEmpty ? CW.t(1) : ago)).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 6).padding(.vertical, 3).background(Capsule().fill(.black.opacity(0.45)))
+                }
+                Spacer(minLength: 0)
+                if e.img == nil { Text(CW.t(3)).font(.caption2).foregroundStyle(.white.opacity(0.85)) }
+                Text(name).font(.system(size: family == .systemSmall ? 14 : 17, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                if let sn = e.snow, sn.score != nil {
+                    Text("❄ \(F.len(sn.score?.depth)) · +\(F.len(sn.score?.fresh48)) · \(F.temp(sn.tempC))\(family == .systemSmall ? "" : " · 💨 " + F.speed(sn.gusts))")
+                        .font(.system(size: family == .systemSmall ? 11 : 13, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if family != .systemSmall {
+                    Text("\(CW.t(1)) · \(e.spot?.ckm ?? 0) \(CW.t(2)) · Fintraffic / digitraffic.fi").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+}
+struct SledCamWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "SledCamWidget", intent: PickCamSpot.self, provider: CamProvider()) { e in
+            CamView(e: e)
+                .widgetURL(URL(string: "sledradar://spot/\(e.spot?.id ?? "")"))
+                .containerBackground(for: .widget) {
+                    ZStack {
+                        LinearGradient(colors: [Color(red: 0.25, green: 0.4, blue: 0.55), Color(red: 0.1, green: 0.17, blue: 0.27)], startPoint: .top, endPoint: .bottom)
+                        if let i = e.img { Image(uiImage: i).resizable().scaledToFill() }
+                        LinearGradient(colors: [.black.opacity(0.35), .clear, .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                    }
+                }
+        }
+        .configurationDisplayName("12 SledRadar 📷")
+        .description("Live road-camera picture near your spot with the riding score and snow.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

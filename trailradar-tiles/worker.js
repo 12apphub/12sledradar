@@ -28,7 +28,7 @@ export async function handle(request, env, cache) {
     return Response.json({
       tilejson: '3.0.0', name: '12 TrailRadar trails', attribution: '© OpenStreetMap contributors',
       tiles: [`${url.origin}/trails/{z}/{x}/{y}.pbf`], minzoom: h.minZoom, maxzoom: h.maxZoom,
-      bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], vector_layers: [{ id: 'trails', fields: {} }],
+      bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat], vector_layers: [{ id: 'trails', fields: {} }, { id: 'official', fields: {} }],
     }, { headers: { ...CORS, 'Cache-Control': 'public, max-age=600' } });
   }
   const m = url.pathname.match(/^\/trails\/(\d+)\/(\d+)\/(\d+)\.pbf$/);

@@ -51,7 +51,8 @@ jobs:
             aws s3 cp /tmp/index.json "s3://$R2_BUCKET/trails/geofabrik-index.json" --endpoint-url "$EP"
           fi
           if [ -n '${{ github.event.inputs.only }}' ]; then echo 'chunks=${{ github.event.inputs.only }}' >> "$GITHUB_OUTPUT"; exit 0; fi
-          echo "chunks=$(python3 regions.py /tmp/index.json chunks)" >> "$GITHUB_OUTPUT"
+          # "usfs" = official US Forest Service MVUM routes (legal vehicle types and seasons).
+          echo "chunks=$(python3 regions.py /tmp/index.json chunks | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)+["usfs"]))')" >> "$GITHUB_OUTPUT"
           python3 regions.py /tmp/index.json chunks
       - name: Clear old parts
         if: github.event.inputs.only == ''
@@ -71,9 +72,20 @@ jobs:
       - name: Tools and disk space
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
-          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool tippecanoe
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool tippecanoe gdal-bin
           df -h / | tail -1
+      - name: Official routes (US Forest Service MVUM)
+        if: matrix.chunk == 'usfs'
+        run: |
+          mkdir -p work && : > work/official.geojsonl
+          for fc in Trans_MVUM_Trail Trans_MVUM_Road; do
+            curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -o work/$fc.gdb.zip "https://data.fs.usda.gov/geodata/edw/edw_resources/fc/$fc.gdb.zip"
+            ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 /vsistdout/ work/$fc.gdb.zip | python3 tools/trails/mvum.py >> work/official.geojsonl
+          done
+          tippecanoe -q -o work/part.pmtiles -l official -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/official.geojsonl
+          ls -lh work/official.geojsonl work/part.pmtiles
       - name: Extract trails
+        if: matrix.chunk != 'usfs'
         run: |
           mkdir -p work && : > work/trails.geojsonl
           if [ "${{ matrix.chunk }}" = balkans ]; then
@@ -100,6 +112,7 @@ jobs:
           done < work/urls
           ls -lh work/trails.geojsonl; df -h / | tail -1
       - name: Build tiles
+        if: matrix.chunk != 'usfs'
         run: |
           [ -s work/trails.geojsonl ] || { echo "::error::no country of this group could be downloaded"; exit 1; }
           tippecanoe -q -o work/part.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl

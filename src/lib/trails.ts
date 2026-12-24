@@ -73,10 +73,13 @@ export function tilesFor(sw: [number, number], ne: [number, number], z = Z): [nu
 }
 
 export function decodeTile(buf: ArrayBuffer, x: number, y: number, z = Z): GeoJSON.Feature[] {
-  const layer = new VectorTile(new Protobuf(new Uint8Array(buf))).layers.trails;
+  const tile = new VectorTile(new Protobuf(new Uint8Array(buf)));
   const out: GeoJSON.Feature[] = [];
-  if (!layer) return out;
-  for (let i = 0; i < layer.length; i++) out.push(layer.feature(i).toGeoJSON(x, y, z) as GeoJSON.Feature);
+  for (const name of ['trails', 'official']) {
+    const layer = tile.layers[name];
+    if (!layer) continue;
+    for (let i = 0; i < layer.length; i++) out.push(layer.feature(i).toGeoJSON(x, y, z) as GeoJSON.Feature);
+  }
   return out;
 }
 

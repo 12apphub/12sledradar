@@ -102,3 +102,12 @@ test('Trails: come from our own tile server, zoomed out asks to zoom in, tap sho
   expect(screen.getByText('Track')).toBeTruthy();
   expect(screen.getByText(/Surface: dirt/)).toBeTruthy();
 });
+
+test('Official US Forest Service routes: own layers, tap shows legal season, no empty width', async () => {
+  await render(<MapScreen />);
+  for (const id of ['of-edge', 'of-all', 'of-atv', 'of-moto']) expect(mockProps['layer_' + id].sourceLayerID).toBe('official');
+  await act(async () => { mockProps.src_trails.onPress({ features: [{ type: 'Feature', properties: { cls: 'atv', legal: 'yes', src: 'usfs', season: '06/01-10/31', name: 'GOLD RUN', forest: 'Boise National Forest' }, geometry: { type: 'LineString', coordinates: [] } }] }); });
+  expect(screen.getByText('GOLD RUN')).toBeTruthy();
+  expect(screen.getByText(/Official: US Forest Service · Open: 06\/01-10\/31 · Boise National Forest/)).toBeTruthy();
+  expect(screen.queryByText(/undefined/)).toBeNull();
+});

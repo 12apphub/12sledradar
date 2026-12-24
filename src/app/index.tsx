@@ -32,7 +32,7 @@ const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
 };
 
 type Pt = [number, number];
-type TrailInfo = { cls: string; legal: string; hw: string; name: string; surface: string; width: string | number; tracktype: string; smoothness: string };
+type TrailInfo = { cls: string; legal: string; hw?: string; name?: string; surface?: string; width?: string | number; tracktype?: string; smoothness?: string; src?: string; season?: string; forest?: string };
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -123,6 +123,15 @@ export default function MapScreen() {
               style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: v.moto ? [1, 0] : [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
             <LineLayer sourceLayerID="trails" id="tr-moto-unknown" filter={['all', ['==', ['get', 'cls'], 'moto'], ['==', ['get', 'legal'], 'unknown']] as FilterExpression}
               style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineDasharray: [2, 1.5], lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1, 16, 4] }} />
+            {/* Official routes (US Forest Service MVUM): legal by law, drawn on top with a light edge. */}
+            <LineLayer sourceLayerID="official" id="of-edge"
+              style={{ ...line, lineColor: '#ffffff', lineOpacity: 0.9, lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 3, 16, 9] }} />
+            <LineLayer sourceLayerID="official" id="of-all" filter={['==', ['get', 'cls'], 'all'] as FilterExpression}
+              style={{ ...line, lineColor: C.allMachines, lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.8, 16, 6] }} />
+            <LineLayer sourceLayerID="official" id="of-atv" filter={['==', ['get', 'cls'], 'atv'] as FilterExpression}
+              style={{ ...line, lineColor: C.atvWidth, lineOpacity: op(v.atv), lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.6, 16, 5] }} />
+            <LineLayer sourceLayerID="official" id="of-moto" filter={['==', ['get', 'cls'], 'moto'] as FilterExpression}
+              style={{ ...line, lineColor: C.motoOnly, lineOpacity: op(v.moto), lineWidth: ['interpolate', ['linear'], ['zoom'], 9, 1.4, 16, 4] }} />
           </VectorSource>
           {offline?.features.length ? (
             <ShapeSource id="trails-offline" shape={offline} hitbox={{ width: 24, height: 24 }} onPress={pickTrail}>
@@ -192,12 +201,12 @@ export default function MapScreen() {
       {info ? (
         <Pressable onPress={() => setInfo(null)} style={[s.toastWrap, { bottom: bottomGap + 70 }]} accessibilityRole="button">
           <Glass style={s.toast} tint="rgba(18,21,24,0.6)">
-            <Text style={s.bigText} numberOfLines={1}>{info.name || t(('hw_' + info.hw) as never) || info.hw}</Text>
+            <Text style={s.bigText} numberOfLines={1}>{info.name || (info.hw ? t(('hw_' + info.hw) as never) : '') || info.hw || t('officialRoute')}</Text>
             <Text style={[s.subText, { color: info.cls === 'closed' ? C.red : info.cls === 'all' ? C.allMachines : info.cls === 'atv' ? C.atvWidth : C.motoOnly }]}>
               {info.cls === 'closed' ? t('closedMotor') : info.cls === 'all' ? t('allMachines') : info.cls === 'atv' ? t('atvWidth') : t('motoOnly')}
               {info.legal === 'unknown' ? ` · ${t('checkRules')}` : ''}
             </Text>
-            <Text style={s.subText}>{[info.surface && `${t('surface')}: ${info.surface}`, info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.season && `${t('openDates')}: ${info.season}`, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
           </Glass>
         </Pressable>
       ) : null}

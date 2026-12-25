@@ -206,7 +206,7 @@ export default function MapScreen() {
               {info.cls === 'closed' ? t('closedMotor') : info.cls === 'all' ? t('allMachines') : info.cls === 'atv' ? t('atvWidth') : t('motoOnly')}
               {info.legal === 'unknown' ? ` · ${t('checkRules')}` : ''}
             </Text>
-            <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.src === 'blm' && t('officialBlm'), info.season === 'seasonal' ? t('seasonalLimits') : info.season && `${t('openDates')}: ${info.season}`, info.limit, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.src === 'blm' && t('officialBlm'), info.src === 'vic' && t('officialVic'), info.season === 'seasonal' ? t('seasonalLimits') : info.season && `${t('openDates')}: ${info.season}`, info.limit, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
           </Glass>
         </Pressable>
       ) : null}

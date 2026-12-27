@@ -2,11 +2,12 @@
 // The button state changes at once; GPS starts behind it. Two sources feed the same track:
 // a foreground watcher (instant points while the app is open) and a background task
 // (keeps recording with the screen locked). Duplicate points are dropped by timestamp.
+import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { File, Paths } from 'expo-file-system';
 
-import { type P, type Ride, saveRide, stats } from '@/lib/rides';
+import { dist, type P, type Ride, saveRide, stats } from '@/lib/rides';
 import type { Mode } from '@/lib/theme';
 
 const TASK = 'trailradar-record';
@@ -14,16 +15,29 @@ type State = { on: boolean; start: number; mode: Mode; points: P[] };
 let st: State = { on: false, start: 0, mode: 'moto', points: [] };
 const subs = new Set<() => void>();
 // Immutable snapshot for React (useSyncExternalStore): a new object after every change.
-let snap = { ...st, n: 0 };
-const notify = () => { snap = { ...st, n: st.points.length }; subs.forEach((f) => f()); };
+// metres = live distance, counted point by point (the screen must never re-add the whole track: on a
+// 4-hour ride that work grew with every point and iOS stopped the app in the background).
+let metres = 0;
+let snap = { ...st, n: 0, metres: 0 };
+let lastNotify = 0;
+let pending: ReturnType<typeof setTimeout> | null = null;
+const emit = () => { pending = null; lastNotify = Date.now(); snap = { ...st, n: st.points.length, metres }; subs.forEach((f) => f()); };
+// The screen is updated at most once a second, and not at all while the app is in the background.
+const notify = (now = false) => {
+  if (now) { if (pending) clearTimeout(pending); emit(); return; }
+  if (AppState.currentState === 'background' || pending) return;
+  const wait = 1000 - (Date.now() - lastNotify);
+  if (wait <= 0) emit(); else pending = setTimeout(emit, wait);
+};
+AppState.addEventListener('change', (s) => { if (s === 'active') notify(true); else persist(); });
 const cur = () => new File(Paths.document, 'recording.json');
 let watcher: Location.LocationSubscription | null = null;
-let sinceSave = 0;
+let lastSave = 0;
 let lastError = '';
 
 function persist() {
   try { cur().write(JSON.stringify(st)); } catch { /* ignore */ }
-  sinceSave = 0;
+  lastSave = Date.now();
 }
 
 function add(locs: Location.LocationObject[]) {
@@ -31,14 +45,23 @@ function add(locs: Location.LocationObject[]) {
   let added = false;
   for (const l of locs) {
     if (l.coords.accuracy != null && l.coords.accuracy > 65) continue; // drop very bad fixes
-    const p: P = [l.coords.longitude, l.coords.latitude, l.coords.altitude ?? 0, l.timestamp, l.coords.speed ?? -1];
+    // Altitude 0 = unusable (missing or vertical error over 25 m); speed -1 = unknown.
+    const va = l.coords.altitudeAccuracy;
+    const alt = l.coords.altitude != null && (va == null || (va > 0 && va <= 25)) ? l.coords.altitude : 0;
+    const p: P = [l.coords.longitude, l.coords.latitude, alt, l.timestamp, l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : -1];
     const last = st.points[st.points.length - 1];
     if (last && p[3] <= last[3]) continue;
+    if (last) {
+      const d = dist(last, p), dt = (p[3] - last[3]) / 1000;
+      if (p[4] >= 0 && p[4] < 0.5 && d < 20) continue; // standing still: GPS jitter
+      if (d / dt > 105) continue; // a jump to a wrong position
+      metres += d;
+    }
     st.points.push(p);
-    sinceSave++;
     added = true;
   }
-  if (sinceSave >= 20) persist();
+  // Saved to the phone every 30 seconds (and when the app goes to the background), so a crash loses little.
+  if (added && Date.now() - lastSave > 30000) persist();
   if (added) notify();
 }
 
@@ -50,12 +73,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 // Restore a recording that was running when the app was closed.
 try {
   const f = cur();
-  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) { st = s; snap = { ...st, n: st.points.length }; } }
+  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) { st = s; metres = stats(s.points).metres; snap = { ...st, n: st.points.length, metres }; } }
 } catch { /* ignore */ }
 
 const BG: Location.LocationTaskOptions = {
   accuracy: Location.Accuracy.BestForNavigation,
-  distanceInterval: 3,
+  distanceInterval: 5,
   activityType: Location.ActivityType.OtherNavigation,
   pausesUpdatesAutomatically: false,
   showsBackgroundLocationIndicator: true,
@@ -93,10 +116,11 @@ export const recorder = {
   // Turns recording on immediately; returns false only if location access is denied.
   start(mode: Mode) {
     st = { on: true, start: Date.now(), mode, points: [] };
+    metres = 0;
     persist();
-    notify();
+    notify(true);
     return startGps().then((ok) => {
-      if (!ok) { st = { on: false, start: 0, mode, points: [] }; try { cur().delete(); } catch { /* ignore */ } notify(); }
+      if (!ok) { st = { on: false, start: 0, mode, points: [] }; try { cur().delete(); } catch { /* ignore */ } notify(true); }
       return ok;
     });
   },
@@ -108,7 +132,8 @@ export const recorder = {
     const end = Date.now();
     const { points, start, mode } = st;
     st = { on: false, start: 0, mode, points: [] };
-    notify();
+    metres = 0;
+    notify(true);
     stopGps();
     try { const f = cur(); if (f.exists) f.delete(); } catch { /* ignore */ }
     const d = new Date(start);

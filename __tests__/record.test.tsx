@@ -55,6 +55,8 @@ test('Record starts at once, Stop stops at once and saves even a very short ride
   expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith('trailradar-record', expect.anything());
 
   await act(async () => { mockWatch?.(fix(23.3, 42.65, Date.now())); mockWatch?.(fix(23.301, 42.65, Date.now() + 5000)); });
+  // The screen refreshes at most once a second while recording.
+  await act(async () => { await new Promise((r) => setTimeout(r, 1100)); });
   expect(screen.getByText(/82 m|0.05 mi/)).toBeTruthy(); // ~82 m between the two fixes
 
   await fireEvent.press(screen.getByText('Stop'));

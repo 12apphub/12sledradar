@@ -14,7 +14,7 @@ import { nav } from '@/lib/nav';
 import { TRAIL_TILES, TRAIL_MIN_ZOOM, TRAIL_MAX_ZOOM, onOfflineChange } from '@/lib/trails';
 import { offlineTrails } from '@/lib/offline';
 import { settings } from '@/lib/settings';
-import { dist, listRides, type Ride } from '@/lib/rides';
+import { listRides, type Ride } from '@/lib/rides';
 import { router } from 'expo-router';
 import { C, type Mode } from '@/lib/theme';
 
@@ -64,9 +64,8 @@ export default function MapScreen() {
     setTrailState(st.properties.zoom < TRAIL_MIN_ZOOM ? 'zoom' : 'ok');
   };
   const pickTrail = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) setInfo(f.properties as TrailInfo); };
-  const track = rs.points.map((p) => [p[0], p[1]] as Pt);
-  let metres = 0;
-  for (let i = 1; i < rs.points.length; i++) metres += dist(rs.points[i - 1], rs.points[i]);
+  const track = React.useMemo(() => rs.points.map((p) => [p[0], p[1]] as Pt), [rs]);
+  const metres = rs.metres;
 
   useEffect(() => {
     Location.requestForegroundPermissionsAsync().then(() => recorder.resumeIfNeeded());

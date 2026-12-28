@@ -1,5 +1,6 @@
 import re, json, sys, time, os, math, subprocess, urllib.request, urllib.parse
 # 12 SledRadar: downloads OpenStreetMap ways (ODbL) around each spot into tracks/<id>.json
+# A push run fetches only spots without a file yet (--missing); the monthly run refreshes all.
 #  - forest tracks, paths and small roads within 6 km
 #  - snowmobile trails (snowmobile=designated/yes/permissive, piste:type=snowmobile) within 20 km
 # Format: {w:[[type t|p|u|s, [lat0,lon0,dlat,dlon,...] in 1e-5 deg, name?, tracktype?]]}

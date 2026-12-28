@@ -1,4 +1,4 @@
-import re, json, sys, time, os, math, urllib.request, urllib.parse
+import re, json, sys, time, os, math, subprocess, urllib.request, urllib.parse
 # 12 SledRadar: downloads OpenStreetMap ways (ODbL) around each spot into tracks/<id>.json
 #  - forest tracks, paths and small roads within 6 km
 #  - snowmobile trails (snowmobile=designated/yes/permissive, piste:type=snowmobile) within 20 km
@@ -17,6 +17,17 @@ args = sys.argv[1:]
 missing_only = '--missing' in args
 only = [a for a in args if not a.startswith('--')]
 failed = []
+done = 0
+
+def save_progress(msg):
+    """in CI: commit and push what is downloaded so far, so a timeout does not lose the work"""
+    if not os.environ.get('GITHUB_ACTIONS'): return
+    subprocess.run(['git', 'add', 'tracks', 'trails'])
+    if subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode:
+        subprocess.run(['git', 'commit', '-qm', msg])
+        for _ in range(3):
+            if subprocess.run(['git', 'pull', '-q', '--rebase']).returncode == 0 and subprocess.run(['git', 'push', '-q']).returncode == 0: break
+            time.sleep(5)
 
 def thin(g, m=12):
     """keep a point only when it is at least m metres from the last kept one (always keep the ends)"""
@@ -33,14 +44,14 @@ for sid, lat, lon in spots:
     if only and sid not in only: continue
     if missing_only and os.path.exists(out_dir + sid + '.json'): continue
     q = (f'[out:json][timeout:90];(way["highway"~"^(track|path|unclassified)$"](around:6000,{lat},{lon});'
-         f'way["snowmobile"~"^(designated|yes|permissive)$"](around:20000,{lat},{lon});'
-         f'way["piste:type"="snowmobile"](around:20000,{lat},{lon}););out geom;')
+         f'way["snowmobile"~"^(designated|yes|permissive)$"](around:15000,{lat},{lon});'
+         f'way["piste:type"="snowmobile"](around:15000,{lat},{lon}););out geom;')
     js = None
     for ep in EPS:
         try:
             req = urllib.request.Request(ep, data=urllib.parse.urlencode({'data': q}).encode(),
                                          headers={'User-Agent': '12SledRadar/1.0 (12apphub.com)'})
-            js = json.load(urllib.request.urlopen(req, timeout=200)); break
+            js = json.load(urllib.request.urlopen(req, timeout=100)); break
         except Exception as e: print(' ', sid, ep, 'fail', e)
     if js is None: print('FAILED', sid); failed.append(sid); continue
     ways = []
@@ -59,6 +70,9 @@ for sid, lat, lon in spots:
     json.dump({'v': 2, 'd': time.strftime('%Y-%m-%d'), 'w': ways}, open(out_dir + sid + '.json', 'w'),
               separators=(',', ':'), ensure_ascii=False)
     print(sid, len(ways), 'sled', sum(1 for w in ways if w[0] == 's'))
-    time.sleep(3)
+    done += 1
+    if done % 20 == 0: save_progress('Tracks + snowmobile trails from OpenStreetMap (%d spots)' % done)
+    time.sleep(2)
 
+save_progress('Tracks + snowmobile trails from OpenStreetMap')
 print('failed:', failed)

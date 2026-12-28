@@ -1,41 +1,64 @@
-import re, json, sys, time, urllib.request, urllib.parse
-html=open('index.html',encoding='utf-8').read()
-spots=re.findall(r"\{id:'([a-z0-9]+)',c:'[A-Z]+',n:'[^']*'.*?lat:([\d.]+),lon:([\d.]+)",html)
-print(len(spots),'spots')
-# 12 SledRadar: downloads forest tracks (OpenStreetMap, ODbL) around each spot into tracks/<id>.json
-# Format: {w:[[type t|p|u, [lat0,lon0,dlat,dlon,...] in 1e-5 deg, name?, tracktype?]]}
-EPS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']
-T={'track':'t','path':'p','unclassified':'u'}
-out_dir='tracks/'
-import os
-only=sys.argv[1:]
-os.makedirs(out_dir,exist_ok=True)
-failed=[]
-for sid,lat,lon in spots:
+import re, json, sys, time, os, math, urllib.request, urllib.parse
+# 12 SledRadar: downloads OpenStreetMap ways (ODbL) around each spot into tracks/<id>.json
+#  - forest tracks, paths and small roads within 6 km
+#  - snowmobile trails (snowmobile=designated/yes/permissive, piste:type=snowmobile) within 20 km
+# Format: {w:[[type t|p|u|s, [lat0,lon0,dlat,dlon,...] in 1e-5 deg, name?, tracktype?]]}
+html = open('index.html', encoding='utf-8').read()
+spots = [(m.group(1), m.group(2), m.group(3)) for m in
+         re.finditer(r"\{id:'([a-z0-9_]+)',[^{}]*?lat:(-?[\d.]+),lon:(-?[\d.]+)", html)]
+print(len(spots), 'spots')
+EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+       'https://overpass.private.coffee/api/interpreter']
+T = {'track': 't', 'path': 'p', 'unclassified': 'u'}
+SLED = re.compile(r'^(designated|yes|permissive)$')
+out_dir = 'tracks/'
+os.makedirs(out_dir, exist_ok=True)
+args = sys.argv[1:]
+missing_only = '--missing' in args
+only = [a for a in args if not a.startswith('--')]
+failed = []
+
+def thin(g, m=12):
+    """keep a point only when it is at least m metres from the last kept one (always keep the ends)"""
+    out = [g[0]]
+    for p in g[1:-1]:
+        a = out[-1]
+        dy = (p['lat'] - a['lat']) * 111320
+        dx = (p['lon'] - a['lon']) * 111320 * math.cos(math.radians(p['lat']))
+        if dx * dx + dy * dy >= m * m: out.append(p)
+    if len(g) > 1: out.append(g[-1])
+    return out
+
+for sid, lat, lon in spots:
     if only and sid not in only: continue
-    q=f'[out:json][timeout:60];(way["highway"~"track|path|unclassified"](around:6000,{lat},{lon}););out geom;'
-    js=None
+    if missing_only and os.path.exists(out_dir + sid + '.json'): continue
+    q = (f'[out:json][timeout:90];(way["highway"~"^(track|path|unclassified)$"](around:6000,{lat},{lon});'
+         f'way["snowmobile"~"^(designated|yes|permissive)$"](around:20000,{lat},{lon});'
+         f'way["piste:type"="snowmobile"](around:20000,{lat},{lon}););out geom;')
+    js = None
     for ep in EPS:
         try:
-            req=urllib.request.Request(ep,data=urllib.parse.urlencode({'data':q}).encode(),headers={'User-Agent':'12SledRadar/1.0 (12apphub.com)'})
-            js=json.load(urllib.request.urlopen(req,timeout=180)); break
-        except Exception as e: print(' ',sid,ep,'fail',e)
-    if js is None: print('FAILED',sid); failed.append(sid); continue
-    ways=[]
+            req = urllib.request.Request(ep, data=urllib.parse.urlencode({'data': q}).encode(),
+                                         headers={'User-Agent': '12SledRadar/1.0 (12apphub.com)'})
+            js = json.load(urllib.request.urlopen(req, timeout=200)); break
+        except Exception as e: print(' ', sid, ep, 'fail', e)
+    if js is None: print('FAILED', sid); failed.append(sid); continue
+    ways = []
     for w in js['elements']:
-        g=w.get('geometry'); tg=w.get('tags',{})
-        if not g: continue
-        h=T.get(tg.get('highway'));
+        g = w.get('geometry'); tg = w.get('tags', {})
+        if not g or len(g) < 2: continue
+        h = 's' if (SLED.match(tg.get('snowmobile', '')) or tg.get('piste:type') == 'snowmobile') else T.get(tg.get('highway'))
         if not h: continue
-        # integer microdegrees*1e5, delta encoded
-        pts=[(round(p['lat']*1e5),round(p['lon']*1e5)) for p in g]
-        flat=[pts[0][0],pts[0][1]]
-        for a,b in zip(pts,pts[1:]): flat+= [b[0]-a[0],b[1]-a[1]]
-        rec=[h,flat]
-        if tg.get('name') or tg.get('tracktype'): rec+= [tg.get('name',''),tg.get('tracktype','')]
+        g = thin(g)
+        pts = [(round(p['lat'] * 1e5), round(p['lon'] * 1e5)) for p in g]
+        flat = [pts[0][0], pts[0][1]]
+        for a, b in zip(pts, pts[1:]): flat += [b[0] - a[0], b[1] - a[1]]
+        rec = [h, flat]
+        if tg.get('name') or tg.get('tracktype'): rec += [tg.get('name', '')[:60], tg.get('tracktype', '')]
         ways.append(rec)
-    json.dump({'v':1,'d':time.strftime('%Y-%m-%d'),'w':ways},open(out_dir+sid+'.json','w'),separators=(',',':'),ensure_ascii=False)
-    print(sid,len(ways))
-    time.sleep(5)
+    json.dump({'v': 2, 'd': time.strftime('%Y-%m-%d'), 'w': ways}, open(out_dir + sid + '.json', 'w'),
+              separators=(',', ':'), ensure_ascii=False)
+    print(sid, len(ways), 'sled', sum(1 for w in ways if w[0] == 's'))
+    time.sleep(3)
 
-print('failed:',failed)
+print('failed:', failed)

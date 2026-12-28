@@ -1238,21 +1238,27 @@ function initMap(){
 let POI={},poiT=null,poiBusy=false,poiKey='';
 const POIQ={fuel:'nwr["amenity"="fuel"]',food:'nwr["amenity"~"^(restaurant|cafe|fast_food)$"]',park:'nwr["amenity"="parking"]',trail:'way["snowmobile"~"^(designated|yes)$"];way["piste:type"="snowmobile"]'};
 const POIC={fuel:'#ff6a13',food:'#7b3fd6',park:'#1b5fa8',trail:'#e0007a'};
-// Official Norwegian snowmobile trails (Miljødirektoratet, NLOD 2.0), shown with the trail overlay when the map is over Norway.
-let NOTR=null,noTrP=null;
-function inNO(){const b=map.getBounds();return !(b.getNorth()<57.8||b.getSouth()>71.4||b.getEast()<4.3||b.getWest()>31.3)}
-function noTrails(){if(!map||!POI.trail)return;const want=map.hasLayer(POI.trail)&&inNO();
-  if(!want){if(NOTR&&map.hasLayer(NOTR))map.removeLayer(NOTR);return}
-  if(NOTR){if(!map.hasLayer(NOTR))NOTR.addTo(map);return}
-  if(noTrP)return;
-  noTrP=fetch('trails/no.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const rd=L.canvas({padding:.3});NOTR=L.layerGroup();
-    d.l.forEach(([n,o,c,sp,id,f])=>{const ll=[];for(let i=0;i+1<f.length;i+=2)ll.push([f[i],f[i+1]]);
-      const sl=sp?(IMP()?Math.round(sp*0.621371)+' mph':sp+' km/h'):'';
-      const html=`<b>${esc(t('tro_h'))}</b>${n?'<br>'+esc(n):''}${o||c?`<br>${esc(t('tro_open'))}: ${esc(o||'?')} – ${esc(c||'?')}`:''}${sl?`<br>${esc(t('tro_spd'))}: ${sl}`:''}${id?`<br><a href="https://faktaark.naturbase.no/?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(t('tro_fact'))}</a>`:''}<br><span class="mut" style="font-size:11px">${esc(t('tro_src'))}</span>`;
-      L.polyline(ll,{renderer:rd,color:'#d0102c',weight:3.5,opacity:.9}).bindPopup(html).addTo(NOTR)});
-    if(map.hasLayer(POI.trail)&&inNO())NOTR.addTo(map)}).catch(()=>{noTrP=null})}
+// Official snowmobile trails, shown with the trail overlay when the map is over that area:
+// Norway (Miljødirektoratet, NLOD 2.0), Michigan DNR, Washington State Parks.
+const OFFTR={no:[4.3,57.8,31.3,71.4],mi:[-90.5,41.6,-82.1,48.4],wa:[-124.9,45.5,-116.9,49.1]};
+const OTL={},OTP={};
+function inBox(bb){const b=map.getBounds();return !(b.getNorth()<bb[1]||b.getSouth()>bb[3]||b.getEast()<bb[0]||b.getWest()>bb[2])}
+function inNO(){return inBox(OFFTR.no)}
+function inOff(){return Object.values(OFFTR).some(inBox)}
+function noTrails(){if(!map||!POI.trail)return;const on=map.hasLayer(POI.trail);
+  for(const k in OFFTR){const want=on&&inBox(OFFTR[k]),L0=OTL[k];
+    if(!want){if(L0&&map.hasLayer(L0))map.removeLayer(L0);continue}
+    if(L0){if(!map.hasLayer(L0))L0.addTo(map);continue}
+    if(OTP[k])continue;
+    OTP[k]=fetch('trails/'+k+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const rd=L.canvas({padding:.3}),G=L.layerGroup();
+      d.l.forEach(([n,o,c,sp,id,f])=>{const ll=[];for(let i=0;i+1<f.length;i+=2)ll.push([f[i],f[i+1]]);let html;
+        if(k==='no'){const sl=sp?(IMP()?Math.round(sp*0.621371)+' mph':sp+' km/h'):'';
+          html=`<b>${esc(t('tro_h'))}</b>${n?'<br>'+esc(n):''}${o||c?`<br>${esc(t('tro_open'))}: ${esc(o||'?')} – ${esc(c||'?')}`:''}${sl?`<br>${esc(t('tro_spd'))}: ${sl}`:''}${id?`<br><a href="https://faktaark.naturbase.no/?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(t('tro_fact'))}</a>`:''}<br><span class="mut" style="font-size:11px">${esc(t('tro_src'))}</span>`}
+        else html=`<b>${esc(t('tro_h'))}</b>${n?'<br>'+esc(n):''}${o?`<br>${/open/i.test(o)?'✅':'⛔'} ${esc(o)}`:''}${c?'<br>'+esc(c):''}<br><span class="mut" style="font-size:11px">${esc(d.src||'')}</span>`;
+        L.polyline(ll,{renderer:rd,color:/closed/i.test(o||'')?'#7a7a7a':'#d0102c',weight:3.5,opacity:.9}).bindPopup(html).addTo(G)});
+      OTL[k]=G;if(map.hasLayer(POI.trail)&&inBox(OFFTR[k]))G.addTo(map)}).catch(()=>{OTP[k]=null})}}
 async function loadPOI(){if(!map||poiBusy)return;noTrails();const on=Object.keys(POI).filter(k=>map.hasLayer(POI[k]));if(!on.length)return;
-  if(map.getZoom()<10){if(!(on.length===1&&on[0]==='trail'&&inNO()))alertMsg(t('poi_zoom'));return}
+  if(map.getZoom()<10){if(!(on.length===1&&on[0]==='trail'&&inOff()))alertMsg(t('poi_zoom'));return}
   const b=map.getBounds(),bb=[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(x=>x.toFixed(3)).join(','),key=on.join()+bb;if(key===poiKey)return;
   poiBusy=true;try{
     const parts=on.map(k=>POIQ[k].split(';').map(x=>x+'('+bb+');').join('')).join('');

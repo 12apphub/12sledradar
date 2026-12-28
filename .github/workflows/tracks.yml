@@ -17,15 +17,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - name: Official US snowmobile trails (Michigan DNR, Washington State Parks)
-        run: python tools/fetch_official_us.py || true
+        run: python -u tools/fetch_official_us.py || true
       - name: Download tracks and snowmobile trails from OpenStreetMap (Overpass)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # on push only spots without a file yet; the monthly run refreshes all
-          if [ "${{ github.event_name }}" = "push" ]; then python tools/fetch_tracks.py --missing; else python tools/fetch_tracks.py; fi
+          if [ "${{ github.event_name }}" = "push" ]; then python -u tools/fetch_tracks.py --missing; else python -u tools/fetch_tracks.py; fi
           # second pass for any spot that failed
-          python tools/fetch_tracks.py --missing
+          python -u tools/fetch_tracks.py --missing
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"

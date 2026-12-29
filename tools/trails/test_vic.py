@@ -26,6 +26,10 @@ class VicTest(unittest.TestCase):
         self.assertEqual(p['season'], '10/28-06/17')
         self.assertEqual(p['surface'], 'unsealed')
 
+    def test_seasonal_status_without_dates(self):
+        p = classify({'feature_type_code': 'road', 'class_code': 8, 'road_seal': '2', 'road_status': 'S'})
+        self.assertEqual(p['season'], 'seasonal')
+
     def test_walking_trail_skipped(self):
         self.assertIsNone(classify({'feature_type_code': 'trail', 'class_code': 9, 'road_seal': '2', 'vehicular_access': '4'}))
 

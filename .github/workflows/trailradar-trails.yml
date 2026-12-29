@@ -58,7 +58,8 @@ jobs:
           python3 regions.py /tmp/index.json chunks
       - name: Clear old parts
         if: github.event.inputs.only == ''
-        run: aws s3 rm "s3://$R2_BUCKET/trails/parts/" --recursive --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" || true
+        # Official-data parts stay: if their government server is down this month, last month's copy is used.
+        run: aws s3 rm "s3://$R2_BUCKET/trails/parts/" --recursive --exclude "usfs.pmtiles" --exclude "blm.pmtiles" --exclude "vic.pmtiles" --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" || true
 
   part:
     needs: plan
@@ -77,6 +78,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool tippecanoe gdal-bin
           df -h / | tail -1
       - name: Official routes (US Forest Service MVUM)
+        continue-on-error: true
         if: matrix.chunk == 'usfs'
         run: |
           mkdir -p work && : > work/official.geojsonl
@@ -87,6 +89,7 @@ jobs:
           tippecanoe -q -o work/part.pmtiles -l official -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/official.geojsonl
           ls -lh work/official.geojsonl work/part.pmtiles
       - name: Official routes (Bureau of Land Management)
+        continue-on-error: true
         if: matrix.chunk == 'blm'
         run: |
           mkdir -p work
@@ -94,6 +97,7 @@ jobs:
           tippecanoe -q -o work/part.pmtiles -l official -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/official.geojsonl
           ls -lh work/official.geojsonl work/part.pmtiles
       - name: Official roads and tracks (Victoria, Australia)
+        continue-on-error: true
         if: matrix.chunk == 'vic'
         run: |
           mkdir -p work
@@ -134,6 +138,7 @@ jobs:
           tippecanoe -q -o work/part.pmtiles -l trails -Z9 -z14 --drop-densest-as-needed --extend-zooms-if-still-dropping -P -f work/trails.geojsonl
           ls -lh work/part.pmtiles
       - name: Upload part
+        if: hashFiles('work/part.pmtiles') != ''
         run: |
           # R2 sometimes drops a multipart upload: try up to 3 times.
           for a in 1 2 3; do

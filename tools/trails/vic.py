@@ -85,7 +85,7 @@ def classify(props):
     if cls_code not in TRACK_CLASSES and not unsealed:
         return None
     p = {'cls': 'all', 'legal': 'yes', 'src': 'vic', 'limit': 'Road-registered vehicles only'}
-    s = season(t)
+    s = season(t) or ('seasonal' if str(t.get('road_status') or '').upper() == 'S' else None)
     if s:
         p['season'] = s
     name = t.get('ezi_road_name_label') or t.get('ezi_road_name')

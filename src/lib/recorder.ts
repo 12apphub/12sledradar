@@ -7,7 +7,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { File, Paths } from 'expo-file-system';
 
-import { dist, type P, type Ride, saveRide, stats } from '@/lib/rides';
+import { Meter, type P, type Ride, STATS_V, saveRide, stats } from '@/lib/rides';
 import type { Mode } from '@/lib/theme';
 
 const TASK = 'trailradar-record';
@@ -17,11 +17,11 @@ const subs = new Set<() => void>();
 // Immutable snapshot for React (useSyncExternalStore): a new object after every change.
 // metres = live distance, counted point by point (the screen must never re-add the whole track: on a
 // 4-hour ride that work grew with every point and iOS stopped the app in the background).
-let metres = 0;
+let meter = new Meter();
 let snap = { ...st, n: 0, metres: 0 };
 let lastNotify = 0;
 let pending: ReturnType<typeof setTimeout> | null = null;
-const emit = () => { pending = null; lastNotify = Date.now(); snap = { ...st, n: st.points.length, metres }; subs.forEach((f) => f()); };
+const emit = () => { pending = null; lastNotify = Date.now(); snap = { ...st, n: st.points.length, metres: meter.metres }; subs.forEach((f) => f()); };
 // The screen is updated at most once a second, and not at all while the app is in the background.
 const notify = (now = false) => {
   if (now) { if (pending) clearTimeout(pending); emit(); return; }
@@ -51,13 +51,8 @@ function add(locs: Location.LocationObject[]) {
     const p: P = [l.coords.longitude, l.coords.latitude, alt, l.timestamp, l.coords.speed != null && l.coords.speed >= 0 ? l.coords.speed : -1];
     const last = st.points[st.points.length - 1];
     if (last && p[3] <= last[3]) continue;
-    if (last) {
-      const d = dist(last, p), dt = (p[3] - last[3]) / 1000;
-      if (p[4] >= 0 && p[4] < 0.5 && d < 20) continue; // standing still: GPS jitter
-      if (d / dt > 105) continue; // a jump to a wrong position
-      metres += d;
-    }
-    st.points.push(p);
+    st.points.push(p); // every fix is kept; the meter decides what counts as distance
+    meter.add(p);
     added = true;
   }
   // Saved to the phone every 30 seconds (and when the app goes to the background), so a crash loses little.
@@ -73,7 +68,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 // Restore a recording that was running when the app was closed.
 try {
   const f = cur();
-  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) { st = s; metres = stats(s.points).metres; snap = { ...st, n: st.points.length, metres }; } }
+  if (f.exists) { const s = JSON.parse(f.textSync()) as State; if (s.on) { st = s; s.points.forEach((p) => meter.add(p)); snap = { ...st, n: st.points.length, metres: meter.metres }; } }
 } catch { /* ignore */ }
 
 const BG: Location.LocationTaskOptions = {
@@ -116,7 +111,7 @@ export const recorder = {
   // Turns recording on immediately; returns false only if location access is denied.
   start(mode: Mode) {
     st = { on: true, start: Date.now(), mode, points: [] };
-    metres = 0;
+    meter = new Meter();
     persist();
     notify(true);
     return startGps().then((ok) => {
@@ -132,13 +127,13 @@ export const recorder = {
     const end = Date.now();
     const { points, start, mode } = st;
     st = { on: false, start: 0, mode, points: [] };
-    metres = 0;
+    meter = new Meter();
     notify(true);
     stopGps();
     try { const f = cur(); if (f.exists) f.delete(); } catch { /* ignore */ }
     const d = new Date(start);
     const name = `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    const ride: Ride = { id: String(start), name, mode, start, points, stats: stats(points, end) };
+    const ride: Ride = { id: String(start), name, mode, start, points, stats: stats(points, end), statsV: STATS_V };
     if (!points.length) ride.stats.seconds = (end - start) / 1000;
     saveRide(ride);
     return ride;

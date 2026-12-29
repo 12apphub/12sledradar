@@ -8,7 +8,9 @@ export type P = [number, number, number, number, number];
 
 export type Stats = { metres: number; seconds: number; movingSeconds: number; climb: number; maxSpeed: number; avgSpeed: number };
 
-export type Ride = { id: string; name: string; mode: Mode; start: number; points: P[]; stats: Stats };
+// statsV: version of the stats rules the ride was counted with; older rides are counted again once and saved.
+export type Ride = { id: string; name: string; mode: Mode; start: number; points: P[]; stats: Stats; statsV?: number };
+export const STATS_V = 2;
 
 const dir = () => {
   const d = new Directory(Paths.document, 'rides');
@@ -27,11 +29,12 @@ const median = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return
 
 // Total climb from GPS altitude: unusable fixes are skipped, a running median removes spikes and a running
 // average removes the slow wander of GPS altitude; then only changes of 10 m or more count.
-export function climbOf(pts: P[]) {
+export function climbOf(pts: P[], sparse = false) {
   const alts = pts.map((p) => p[2]).filter((a) => Number.isFinite(a) && a !== 0);
   if (alts.length < 2) return 0;
   const win = (i: number, w: number) => [Math.max(0, i - (w >> 1)), Math.min(alts.length, i + (w >> 1) + 1)] as const;
-  const short = alts.length < 50; // e.g. a hand-drawn GPX route: too few points to smooth
+  // Few or far-apart points (e.g. a planned GPX route) are not smoothed: each point is a real place.
+  const short = sparse || alts.length < 50;
   const med = alts.map((_, i) => median(alts.slice(...win(i, short ? 1 : 9))));
   const sm = med.map((_, i) => { const [x, y] = win(i, short ? 1 : 15); let t = 0; for (let j = x; j < y; j++) t += med[j]; return t / (y - x); });
   let climb = 0, ref = sm[0];
@@ -54,27 +57,49 @@ export function maxSpeedOf(speeds: number[]) {
   return best;
 }
 
-export function stats(pts: P[], endTime = pts.length ? pts[pts.length - 1][3] : 0): Stats {
-  let metres = 0, moving = 0;
-  const speeds: number[] = [];
-  let a = pts[0];
-  for (let i = 1; i < pts.length; i++) {
-    const p = pts[i];
+// Adds up a track point by point. Shared by the live recording and the saved ride, so both show the same distance.
+// - Standing still adds no distance from GPS jitter.
+// - A fix far from the last good one (faster than a vehicle can go) is set aside; if the next fixes agree
+//   with it and not with the old point, the old point was the wrong one, and counting carries on from the new place.
+export class Meter {
+  metres = 0;
+  moving = 0;
+  speeds: number[] = [];
+  private a: P | null = null;
+  private off = 0;
+
+  add(p: P) {
+    const a = this.a;
+    if (!a) { this.a = p; return; }
     const d = dist(a, p);
     const dt = (p[3] - a[3]) / 1000;
-    if (dt <= 0) continue;
+    if (dt <= 0) return;
+    const rate = d / dt;
+    // Timestamps under a second apart are not real (planned routes): don't judge speed from them.
+    if (dt >= 1 && rate > MAX_SPEED * 1.5) {
+      if (++this.off >= 3) { this.a = p; this.off = 0; }
+      return;
+    }
+    this.off = 0;
     const doppler = p[4] >= 0 ? p[4] : -1;
-    // Standing still: GPS jitter must not add distance.
-    if (doppler >= 0 && doppler < 0.5 && d < 20) continue;
-    if (d / dt > MAX_SPEED * 1.5) continue; // a jump to a wrong position: skip the point
-    metres += d;
-    if (d / dt > 0.8 && dt < 900) moving += dt; // gaps up to 15 min while moving still count (screen locked)
-    if (doppler >= 0) speeds.push(doppler);
-    else if (dt >= 3) speeds.push(d / dt);
-    a = p;
+    // Under 20 m from the last counted point at walking-pace speed: wait. Jitter stays inside that circle;
+    // real slow riding leaves it and is then counted in full from the last point.
+    if (doppler >= 0 && doppler < 0.5 && d < 20) return;
+    this.metres += d;
+    if (dt >= 1 && rate > 0.8 && dt < 900) this.moving += dt; // gaps up to 15 min while moving still count (screen locked)
+    // Some phones report 0 when they have no speed: then the movement itself tells the speed.
+    if (doppler > 0) this.speeds.push(doppler);
+    else if (dt >= 3) this.speeds.push(rate);
+    this.a = p;
   }
+}
+
+export function stats(pts: P[], endTime = pts.length ? pts[pts.length - 1][3] : 0): Stats {
+  const m = new Meter();
+  for (const p of pts) m.add(p);
   const seconds = pts.length ? Math.max(0, (endTime - pts[0][3]) / 1000) : 0;
-  return { metres, seconds, movingSeconds: moving, climb: climbOf(pts), maxSpeed: maxSpeedOf(speeds), avgSpeed: moving > 0 ? metres / moving : 0 };
+  const sparse = pts.length > 1 && m.metres / (pts.length - 1) > 30;
+  return { metres: m.metres, seconds, movingSeconds: m.moving, climb: climbOf(pts, sparse), maxSpeed: maxSpeedOf(m.speeds), avgSpeed: m.moving > 0 ? m.metres / m.moving : 0 };
 }
 
 export function saveRide(r: Ride) {
@@ -86,7 +111,18 @@ export function listRides(): Ride[] {
   const out: Ride[] = [];
   for (const it of dir().list()) {
     if (!(it instanceof File) || !it.name.endsWith('.json')) continue;
-    try { const r = JSON.parse(it.textSync()) as Ride; if (r.points?.length > 1 && !r.id.startsWith('gpx')) r.stats = { ...stats(r.points), seconds: r.stats.seconds }; out.push(r); } catch { /* skip broken file */ }
+    try {
+      const r = JSON.parse(it.textSync()) as Ride;
+      if (!Array.isArray(r.points)) continue;
+      if (r.statsV !== STATS_V) {
+        const seconds = r.stats?.seconds;
+        r.stats = stats(r.points);
+        if (seconds != null && !r.id.startsWith('gpx')) r.stats.seconds = seconds;
+        r.statsV = STATS_V;
+        saveRide(r);
+      }
+      out.push(r);
+    } catch { /* skip broken file */ }
   }
   return out.sort((a, b) => b.start - a.start);
 }
@@ -130,5 +166,5 @@ export function parseGpx(xml: string, fallbackName: string, mode: Mode): Ride | 
   if (pts.length < 2) return null;
   const name = (/<name>(?:<!\[CDATA\[)?([^<\]]+)/.exec(xml)?.[1] ?? fallbackName).trim();
   const start = pts[0][3];
-  return { id: 'gpx' + Date.now(), name, mode, start, points: pts, stats: stats(pts) };
+  return { id: 'gpx' + Date.now(), name, mode, start, points: pts, stats: stats(pts), statsV: STATS_V };
 }

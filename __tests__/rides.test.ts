@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { climbOf, maxSpeedOf, stats, type P } from '@/lib/rides';
+import { climbOf, maxSpeedOf, parseGpx, stats, type P } from '@/lib/rides';
 
 jest.mock('expo-file-system', () => ({ Directory: jest.fn(), File: jest.fn(), Paths: { document: { uri: 'doc' }, cache: { uri: 'cache' } } }));
 
@@ -49,6 +49,28 @@ describe('ride stats', () => {
   it('long gaps while driving (screen locked) still count as moving', () => {
     const pts: P[] = [[23.3, 42.7, 600, 0, 25], [23.3, 42.7, 600, 1000, 25], [23.0 + 0.3 + 0.0306, 42.7, 600, 121000, 25]];
     expect(stats(pts).movingSeconds).toBeGreaterThanOrEqual(120);
+  });
+
+  it('a planned GPX route without times keeps its distance and climb', () => {
+    const pts = Array.from({ length: 60 }, (_, i) => `<rtept lat="42.7" lon="${(23.3 + i * 0.0122).toFixed(4)}"><ele>${i === 30 ? 1500 : 1200}</ele></rtept>`).join('');
+    const r = parseGpx(`<gpx>${pts}</gpx>`, 'plan', 'moto');
+    expect(r!.stats.metres / 1000).toBeGreaterThan(55);
+    expect(r!.stats.climb).toBeGreaterThan(290);
+  });
+
+  it('one wrong first fix far away does not lose the ride or add fake distance', () => {
+    const pts: P[] = [[23.7, 42.7, 600, 0, -1]]; // stale position ~33 km east
+    for (let i = 1; i <= 300; i++) pts.push([23.3 + i * 0.0003, 42.7, 600, i * 1000, 20]);
+    const st = stats(pts);
+    expect(st.metres / 1000).toBeGreaterThan(7);
+    expect(st.metres / 1000).toBeLessThan(8);
+  });
+
+  it('phones that report speed 0 without a real speed still count the movement', () => {
+    const pts: P[] = Array.from({ length: 200 }, (_, i) => [23.3 + i * 0.00006, 42.7, 600, i * 1000, 0]);
+    const st = stats(pts);
+    expect(st.metres).toBeGreaterThan(900);
+    expect(st.maxSpeed).toBeGreaterThan(4);
   });
 
   it('helpers', () => {

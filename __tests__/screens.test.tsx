@@ -56,3 +56,13 @@ test('Me: add a machine to the garage and it becomes active', async () => {
   expect(screen.getByText(/Can-Am Outlander/)).toBeTruthy();
   expect(screen.getByText('Download the area on the map')).toBeTruthy();
 });
+
+test('Me: the rider can switch sharing rides to the riding map on and off', async () => {
+  settings.set({ shareRides: null }, false);
+  await render(<Me />);
+  fireEvent.press(screen.getByText('Add my rides to the riding map'));
+  expect(settings.get().shareRides).toBe(true);
+  await waitFor(() => expect(screen.getByText('On')).toBeTruthy());
+  fireEvent.press(screen.getByText('Add my rides to the riding map'));
+  expect(settings.get().shareRides).toBe(false);
+});

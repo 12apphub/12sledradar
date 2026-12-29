@@ -25,6 +25,12 @@ const en = {
   offlineHint: 'Saves the map and trails of the area you last looked at, for riding without signal.', downloadArea: 'Download the area on the map', downloading: 'Downloading', openMapFirst: 'Open the map and move to the area you want first.', dlFailed: 'Download failed. Try again with internet.', packHint: 'Hold an area to delete it.',
   units: 'Units', auto: 'Auto',
   gpxBad: 'This file has no track or route in it.',
+  report: 'Report', reportTitle: 'How is the trail here?', reportHint: 'Pinned at your location. Riders nearby see it for 14 days. No name is shown.',
+  k_clear: 'Rode here today, all good', k_mud: 'Mud', k_tree: 'Fallen tree', k_water: 'Deep water / ford', k_closed: 'Closed / barrier', k_snow: 'Snow or ice', k_dust: 'Very dusty',
+  reportSent: 'Thanks! Riders nearby will see it.', reportQueued: 'Saved. It goes out when you have signal.', noFix: 'No GPS position yet. Wait a moment and try again.',
+  heat: 'Where riders go', heatHint: 'Brighter = more riders', agoMin: 'min ago', agoH: 'h ago', agoD: 'd ago',
+  shareAskTitle: 'Add your rides to the riding map?', shareAskText: 'Your ride adds anonymously to the map of where people really ride. Nothing within 500 m of where you start or stop (your home) and no car-speed parts are ever sent. You can change this in Me.',
+  shareYes: 'Yes, add them', shareNo: 'No thanks', shareRides: 'Add my rides to the riding map', shareRidesHint: 'Anonymous: no name, no phone id, and nothing within 500 m of where a ride starts or ends.', on: 'On', off: 'Off',
   rename: 'Rename', del: 'Delete', share: 'Share GPX', close: 'Close', delAsk: 'Delete this ride? This cannot be undone.', cancel: 'Cancel', save: 'Save',
 };
 type Key = keyof typeof en;
@@ -53,8 +59,21 @@ const bg: Record<Key, string> = {
   offlineHint: 'Запазва картата и пътеките на района, който си гледал последно, за каране без покритие.', downloadArea: 'Свали района от картата', downloading: 'Свалям', openMapFirst: 'Първо отвори картата и отиди до района, който искаш.', dlFailed: 'Свалянето не успя. Опитай пак с интернет.', packHint: 'Задръж район, за да го изтриеш.',
   units: 'Мерни единици', auto: 'Авто',
   gpxBad: 'Този файл няма трак или маршрут.',
+  report: 'Доклад', reportTitle: 'Как е пътеката тук?', reportHint: 'Отбелязва се там, където си. Карачите наоколо го виждат 14 дни. Име не се показва.',
+  k_clear: 'Карах тук днес, всичко е наред', k_mud: 'Кал', k_tree: 'Паднало дърво', k_water: 'Дълбока вода / брод', k_closed: 'Затворено / бариера', k_snow: 'Сняг или лед', k_dust: 'Много прах',
+  reportSent: 'Благодаря! Карачите наоколо ще го видят.', reportQueued: 'Запазено. Ще се изпрати, щом има покритие.', noFix: 'Още няма GPS позиция. Изчакай малко и опитай пак.',
+  heat: 'Къде се кара', heatHint: 'По-ярко = повече карачи', agoMin: 'мин', agoH: 'ч', agoD: 'дни',
+  shareAskTitle: 'Да добавям ли каранията ти към картата на карането?', shareAskText: 'Карането ти се добавя анонимно към картата къде реално се кара. Нищо в радиус 500 м от мястото, където тръгваш или спираш (домът ти), и нищо с скорост на кола не се изпраща. Можеш да го смениш от „Аз“.',
+  shareYes: 'Да, добавяй', shareNo: 'Не, благодаря', shareRides: 'Добавяй каранията ми към картата', shareRidesHint: 'Анонимно: без име, без номер на телефона и нищо в радиус 500 м от началото и края на карането.', on: 'Вкл.', off: 'Изкл.',
   rename: 'Преименувай', del: 'Изтрий', share: 'Сподели GPX', close: 'Затвори', delAsk: 'Да изтрия ли този запис? Не може да се върне.', cancel: 'Отказ', save: 'Запази',
 };
 const lang = (Intl.DateTimeFormat().resolvedOptions().locale || 'en').slice(0, 2);
 const dict: Record<Key, string> = lang === 'bg' ? bg : en;
 export const t = (k: Key) => dict[k];
+
+// "3 h ago" / "преди 3 ч"
+export function ago(ts: number, now = Date.now()) {
+  const m = Math.max(1, Math.round((now - ts) / 60000));
+  const [n, k] = m < 60 ? [m, 'agoMin'] as const : m < 48 * 60 ? [Math.round(m / 60), 'agoH'] as const : [Math.round(m / 1440), 'agoD'] as const;
+  return lang === 'bg' ? `преди ${n} ${t(k)}` : `${n} ${t(k)}`;
+}

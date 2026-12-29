@@ -67,9 +67,9 @@ export async function api(request, env, url, now = Date.now()) {
   if (request.method !== 'POST' || (p !== '/api/report' && p !== '/api/ride')) return J({ error: 'not found' }, 404);
   let body;
   try { body = await request.json(); } catch { return J({ error: 'json' }, 400); }
-  if (typeof body?.dev !== 'string' || body.dev.length < 16 || body.dev.length > 64) return J({ error: 'dev' }, 400);
-  const dev = await hash(body.dev);
   if (p === '/api/report') {
+    if (typeof body?.dev !== 'string' || body.dev.length < 16 || body.dev.length > 64) return J({ error: 'dev' }, 400);
+    const dev = await hash(body.dev);
     const lat = num(body.lat, -90, 90), lon = num(body.lon, -180, 180);
     if (lat == null || lon == null || !KINDS.includes(body.kind) || !MODES.includes(body.mode)) return J({ error: 'fields' }, 400);
     if ((await count(env, dev, 'report', now - DAY)) >= MAX_REPORTS_DAY) return J({ error: 'limit' }, 429);
@@ -81,9 +81,11 @@ export async function api(request, env, url, now = Date.now()) {
     ]);
     return J({ ok: true, id, ts: now });
   }
-  // /api/ride: one finished ride, counted once.
-  if (typeof body.id !== 'string' || body.id.length < 8 || body.id.length > 64 || !Array.isArray(body.pts) || body.pts.length < 2 || body.pts.length > MAX_PTS) return J({ error: 'fields' }, 400);
-  const rideKey = await hash(body.dev + ':' + body.id);
+  // /api/ride: one finished ride, counted once. It carries no device id: rides cannot be linked to each other.
+  // The daily limit uses a hash of the network address and the day, kept for 2 days only.
+  const dev = await hash('ip:' + (request.headers.get('CF-Connecting-IP') ?? '-') + ':' + Math.floor(now / DAY));
+  if (typeof body?.id !== 'string' || body.id.length < 8 || body.id.length > 64 || !Array.isArray(body.pts) || body.pts.length < 2 || body.pts.length > MAX_PTS) return J({ error: 'fields' }, 400);
+  const rideKey = await hash('ride:' + body.id);
   if (await env.DB.prepare('SELECT 1 AS x FROM rides WHERE k=?').bind(rideKey).first()) return J({ ok: true, dup: true });
   if ((await count(env, dev, 'ride', now - DAY)) >= MAX_RIDES_DAY) return J({ error: 'limit' }, 429);
   const cells = cellsOf(body.pts);

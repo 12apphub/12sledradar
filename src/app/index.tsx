@@ -1,4 +1,4 @@
-import Mapbox, { Camera, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
+import Mapbox, { Camera, CircleLayer, HeatmapLayer, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
 import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
@@ -7,7 +7,8 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fmtDist, fmtTime } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { ago, t } from '@/lib/i18n';
+import { type Bbox, KINDS, KIND_COLOR, KIND_ICON, type Kind, type Report, fetchHeat, fetchReports, flush, onReportsChange, sendReport, shareRide } from '@/lib/riders';
 import { recorder } from '@/lib/recorder';
 import * as Haptics from 'expo-haptics';
 import { nav } from '@/lib/nav';
@@ -23,6 +24,7 @@ if (token) Mapbox.setAccessToken(token);
 
 type FilterExpression = NonNullable<ComponentProps<typeof LineLayer>['filter']>;
 
+const REPORT_MIN_ZOOM = 9;
 const STYLES = { terrain: 'mapbox://styles/mapbox/outdoors-v12', satellite: 'mapbox://styles/mapbox/satellite-streets-v12' };
 
 const visible: Record<Mode, { moto: boolean; atv: boolean }> = {
@@ -61,9 +63,56 @@ export default function MapScreen() {
   }, []);
   const onIdle = (st: { properties: { bounds: { ne: number[]; sw: number[] }; zoom: number } }) => {
     settings.set({ lastView: { sw: st.properties.bounds.sw, ne: st.properties.bounds.ne, zoom: st.properties.zoom } });
+    const { sw, ne } = st.properties.bounds;
+    setView({ b: [sw[0], sw[1], ne[0], ne[1]], zoom: st.properties.zoom });
     setTrailState(st.properties.zoom < TRAIL_MIN_ZOOM ? 'zoom' : 'ok');
   };
-  const pickTrail = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) setInfo(f.properties as TrailInfo); };
+  const pickTrail = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) { setRepInfo(null); setInfo(f.properties as TrailInfo); } };
+
+  // Rider reports and the "where riders go" heatmap for the area on screen.
+  const [view, setView] = useState<{ b: Bbox; zoom: number } | null>(null);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [repInfo, setRepInfo] = useState<Report | null>(null);
+  const [heatOn, setHeatOn] = useState(false);
+  const [heat, setHeat] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [thanks, setThanks] = useState<string | null>(null);
+  useEffect(() => { if (!thanks) return; const id = setTimeout(() => setThanks(null), 4000); return () => clearTimeout(id); }, [thanks]);
+  const [repTick, setRepTick] = useState(0);
+  useEffect(() => onReportsChange(() => setRepTick((x) => x + 1)), []);
+  useEffect(() => { flush().catch(() => null); }, []);
+  const near = view && view.zoom >= REPORT_MIN_ZOOM && view.b[2] - view.b[0] <= 3 && view.b[3] - view.b[1] <= 3;
+  useEffect(() => {
+    if (!near || !view) { setReports([]); return; }
+    let live = true;
+    fetchReports(view.b).then((r) => { if (live) setReports(r); }).catch(() => null);
+    return () => { live = false; };
+  }, [view, near, repTick]);
+  useEffect(() => {
+    if (!heatOn || !near || !view) { setHeat(null); return; }
+    let live = true;
+    fetchHeat(view.b).then((h) => { if (live) setHeat(h); }).catch(() => null);
+    return () => { live = false; };
+  }, [view, near, heatOn]);
+  const reportShape = React.useMemo<GeoJSON.FeatureCollection>(() => ({ type: 'FeatureCollection', features: reports.map((r) => ({
+    type: 'Feature', id: r.id, properties: { ...r, color: KIND_COLOR[r.kind] }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } })) }), [reports]);
+  const pickReport = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) { setInfo(null); setRepInfo(f.properties as Report); } };
+
+  const report = async (kind: Kind) => {
+    setReportOpen(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+    const last = recorder.get().points.at(-1);
+    let pos: [number, number] | null = last && Date.now() - last[3] < 60000 ? [last[1], last[0]] : null;
+    if (!pos) {
+      try {
+        const p = (await Location.getLastKnownPositionAsync({ maxAge: 120000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        if (p) pos = [p.coords.latitude, p.coords.longitude];
+      } catch { /* no position */ }
+    }
+    if (!pos) { Alert.alert(t('report'), t('noFix')); return; }
+    setThanks(t('reportSent'));
+    await sendReport(pos[0], pos[1], kind, mode);
+  };
   const track = React.useMemo(() => rs.points.map((p) => [p[0], p[1]] as Pt), [rs]);
   const metres = rs.metres;
 
@@ -89,6 +138,13 @@ export default function MapScreen() {
     }
     const ride = recorder.stop();
     setSavedMsg({ id: ride.id, text: `${t('saved')} · ${fmtDist(ride.stats.metres)} · ${fmtTime(ride.stats.seconds)}` });
+    if (ride.stats.metres < 1000) return;
+    if (settings.get().shareRides === null) {
+      Alert.alert(t('shareAskTitle'), t('shareAskText'), [
+        { text: t('shareNo'), style: 'cancel', onPress: () => settings.set({ shareRides: false }) },
+        { text: t('shareYes'), onPress: () => { settings.set({ shareRides: true }); shareRide(ride).catch(() => null); } },
+      ]);
+    } else shareRide(ride).catch(() => null);
   };
 
   // Native tab bar floats over the map: keep our buttons above it.
@@ -101,13 +157,24 @@ export default function MapScreen() {
     <View style={s.root}>
       {token ? (
         <MapView style={StyleSheet.absoluteFill} styleURL={STYLES[style]} scaleBarEnabled={false} compassEnabled compassPosition={{ top: insets.top + 120, right: 16 }}
-          onMapIdle={onIdle} onPress={() => setInfo(null)}>
+          onMapIdle={onIdle} onPress={() => { setInfo(null); setRepInfo(null); }}>
           <Camera ref={cam} followUserLocation followUserMode={navOn ? UserTrackingMode.FollowWithCourse : UserTrackingMode.Follow}
             followZoomLevel={navOn ? 16 : 13} followPitch={navOn ? 45 : is3d ? 60 : 0} pitch={is3d ? 60 : 0} animationDuration={600} />
           <LocationPuck puckBearingEnabled pulsing={{ isEnabled: true, color: C.accent }} />
           <RasterDemSource id="dem" url="mapbox://mapbox.mapbox-terrain-dem-v1" tileSize={514} maxZoomLevel={14}>
             <Terrain style={{ exaggeration: is3d ? 1.4 : 0 }} />
           </RasterDemSource>
+          {heatOn && heat?.features.length ? (
+            <ShapeSource id="heat" shape={heat}>
+              <HeatmapLayer id="heat-layer" style={{
+                heatmapWeight: ['interpolate', ['linear'], ['get', 'n'], 1, 0.35, 10, 1],
+                heatmapIntensity: ['interpolate', ['linear'], ['zoom'], 9, 0.8, 15, 2],
+                heatmapRadius: ['interpolate', ['linear'], ['zoom'], 9, 3, 13, 10, 16, 26],
+                heatmapOpacity: 0.85,
+                heatmapColor: ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 0.2, 'rgba(255,122,26,0.35)', 0.5, '#FF7A1A', 0.8, '#FFC83D', 1, '#FFFFFF'],
+              }} />
+            </ShapeSource>
+          ) : null}
           <VectorSource id="trails" tileUrlTemplates={[TRAIL_TILES]} minZoomLevel={TRAIL_MIN_ZOOM} maxZoomLevel={TRAIL_MAX_ZOOM} hitbox={{ width: 24, height: 24 }}
             onPress={pickTrail}>
             <LineLayer sourceLayerID="trails" id="tr-closed" filter={['==', ['get', 'cls'], 'closed'] as FilterExpression}
@@ -159,6 +226,11 @@ export default function MapScreen() {
               <LineLayer id="rec-line" style={{ ...line, lineColor: '#ffffff', lineWidth: 5 }} />
             </ShapeSource>
           ) : null}
+          {reports.length ? (
+            <ShapeSource id="reports" shape={reportShape} hitbox={{ width: 30, height: 30 }} onPress={pickReport}>
+              <CircleLayer id="rep-dot" style={{ circleRadius: ['interpolate', ['linear'], ['zoom'], 9, 5, 15, 10], circleColor: ['get', 'color'], circleStrokeColor: '#ffffff', circleStrokeWidth: 2.5 }} />
+            </ShapeSource>
+          ) : null}
         </MapView>
       ) : (
         <View style={s.noMap}><Text style={s.noMapText}>{t('noToken')}</Text></View>
@@ -172,11 +244,14 @@ export default function MapScreen() {
             </Pressable>
           ))}
         </Glass>
-        <View style={s.row}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} style={{ marginHorizontal: -16 }}>
+          <View style={{ width: 8 }} />
           <Chip label={t('terrain')} on={style === 'terrain'} onPress={() => setStyle('terrain')} />
           <Chip label={t('satellite')} on={style === 'satellite'} onPress={() => setStyle('satellite')} />
           <Chip label={t('view3d')} on={is3d} onPress={() => set3d(!is3d)} />
-        </View>
+          <Chip label={t('heat')} on={heatOn} onPress={() => setHeatOn(!heatOn)} />
+          <View style={{ width: 8 }} />
+        </ScrollView>
         {navOn ? (
           <Glass style={[s.navBox, ns.off && { borderColor: C.red }, ns.arrived && { borderColor: '#4CD964' }]}
             tint={ns.off ? 'rgba(229,50,45,0.55)' : ns.arrived ? 'rgba(40,160,70,0.55)' : 'rgba(18,21,24,0.45)'}>
@@ -194,6 +269,7 @@ export default function MapScreen() {
         <Legend color={C.atvWidth} label={t('atvWidth')} on={v.atv} />
         <Legend color={C.allMachines} label={t('allMachines')} on />
         <Legend color={C.red} label={t('closedMotor')} on />
+        {heatOn ? <Glass style={s.leg}><View style={{ width: 14, height: 4, borderRadius: 2, backgroundColor: '#FFC83D' }} /><Text style={s.legText}>{t('heatHint')}</Text></Glass> : null}
         {trailState !== 'ok' ? <Glass style={s.leg}><Text style={s.legText}>{t('zoomIn')}</Text></Glass> : null}
       </View>
 
@@ -206,6 +282,27 @@ export default function MapScreen() {
               {info.legal === 'unknown' ? ` · ${t('checkRules')}` : ''}
             </Text>
             <Text style={s.subText}>{[info.src === 'usfs' && t('officialUsfs'), info.src === 'blm' && t('officialBlm'), info.src === 'vic' && t('officialVic'), info.src === 'nz' && t('officialNz'), info.src === 'on' && t('officialOn'), info.season === 'seasonal' ? t('seasonalLimits') : info.season && `${t('openDates')}: ${info.season}`, info.limit, info.forest, info.surface && `${t('surface')}: ${info.surface}`, info.width != null && info.width !== '' && `${t('width')}: ${info.width} m`, info.tracktype].filter(Boolean).join(' · ')}</Text>
+          </Glass>
+        </Pressable>
+      ) : null}
+      {repInfo ? (
+        <Pressable onPress={() => setRepInfo(null)} style={[s.toastWrap, { bottom: bottomGap + 70 }]} accessibilityRole="button">
+          <Glass style={s.toast} tint="rgba(18,21,24,0.6)">
+            <Text style={s.bigText} numberOfLines={1}>{KIND_ICON[repInfo.kind]} {t(`k_${repInfo.kind}`)}</Text>
+            <Text style={s.subText}>{ago(repInfo.ts)} · {t(repInfo.mode)}</Text>
+          </Glass>
+        </Pressable>
+      ) : null}
+      {thanks ? (
+        <View style={[s.toastWrap, { bottom: bottomGap + 70 }]} pointerEvents="none">
+          <Glass style={s.toast} tint="rgba(40,160,70,0.55)"><Text style={s.bigText}>✓ {thanks}</Text></Glass>
+        </View>
+      ) : null}
+      {!savedMsg && !info && !repInfo && !thanks ? (
+        <Pressable onPress={() => setReportOpen(true)} style={[s.repBtnWrap, { bottom: bottomGap + 76 }]} accessibilityRole="button" accessibilityLabel={t('report')}>
+          <Glass style={s.repBtn} tint="rgba(18,21,24,0.45)">
+            <Text style={{ fontSize: 22 }}>⚠️</Text>
+            <Text style={s.repText}>{t('report')}</Text>
           </Glass>
         </Pressable>
       ) : null}
@@ -248,6 +345,21 @@ export default function MapScreen() {
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" style={[s.pickRow, { alignItems: 'center' }]} onPress={() => setPicker(null)}>
+            <Text style={s.pickName}>{t('cancel')}</Text>
+          </Pressable>
+        </ScrollView>
+      </Modal>
+      <Modal visible={reportOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setReportOpen(false)}>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 10 }}>
+          <Text style={s.pickTitle}>{t('reportTitle')}</Text>
+          <Text style={s.pickDim}>{t('reportHint')}</Text>
+          {KINDS.map((k) => (
+            <Pressable key={k} accessibilityRole="button" style={[s.pickRow, { flexDirection: 'row', alignItems: 'center', gap: 12 }]} onPress={() => { report(k).catch(() => null); }}>
+              <Text style={{ fontSize: 26 }}>{KIND_ICON[k]}</Text>
+              <Text style={s.pickName}>{t(`k_${k}`)}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" style={[s.pickRow, { alignItems: 'center' }]} onPress={() => setReportOpen(false)}>
             <Text style={s.pickName}>{t('cancel')}</Text>
           </Pressable>
         </ScrollView>
@@ -315,4 +427,7 @@ const s = StyleSheet.create({
   toast: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   subText: { color: '#fff', fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   dot: { width: 16, height: 16, backgroundColor: '#fff' },
+  repBtnWrap: { position: 'absolute', right: 16 },
+  repBtn: { width: 64, height: 64, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  repText: { color: '#fff', fontSize: 11, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
 });

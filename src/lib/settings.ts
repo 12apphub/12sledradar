@@ -4,12 +4,17 @@ import { File, Paths } from 'expo-file-system';
 import type { Mode } from '@/lib/theme';
 
 export type Machine = { id: string; name: string; type: Mode };
-export type Settings = { units: 'auto' | 'km' | 'mi'; garage: Machine[]; active: string | null; lastView: { sw: number[]; ne: number[]; zoom: number } | null };
+// dev: random id of this phone, only for anti-spam limits on our server (no name, no account).
+// shareRides: null = not asked yet; true/false = the rider's answer to "add my rides to the riding map".
+export type Settings = { units: 'auto' | 'km' | 'mi'; garage: Machine[]; active: string | null; lastView: { sw: number[]; ne: number[]; zoom: number } | null;
+  dev: string; shareRides: boolean | null };
 
-const DEF: Settings = { units: 'auto', garage: [], active: null, lastView: null };
+const newId = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+const DEF: Settings = { units: 'auto', garage: [], active: null, lastView: null, dev: '', shareRides: null };
 const file = () => new File(Paths.document, 'settings.json');
 let st: Settings = DEF;
 try { const f = file(); if (f.exists) st = { ...DEF, ...JSON.parse(f.textSync()) }; } catch { /* defaults */ }
+if (!st.dev) { st = { ...st, dev: newId() }; try { file().write(JSON.stringify(st)); } catch { /* ignore */ } }
 const subs = new Set<() => void>();
 
 export const settings = {

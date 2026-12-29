@@ -43,13 +43,16 @@ assert.equal((await call('POST', '/api/report', { dev, lat: 42.6, lon: 23.3, kin
 const pts = Array.from({ length: 11 }, (_, i) => [23.3, 42.6 + i * 0.0018]);
 assert.ok(cellsOf(pts).length >= 18 && cellsOf(pts).length <= 22, 'cells along 2 km: ' + cellsOf(pts).length);
 assert.equal(cellsOf([[23.3, 42.6], [24.3, 42.6]]).length, 2, 'a 80 km jump is not drawn');
-r = await call('POST', '/api/ride', { dev, id: 'ride-0001', pts }, now);
+r = await call('POST', '/api/ride', { id: 'ride-0001', pts }, now);
 assert.equal(r.status, 200);
-assert.equal((await call('POST', '/api/ride', { dev, id: 'ride-0001', pts }, now)).json.dup, true);
-await call('POST', '/api/ride', { dev: dev + 'x', id: 'ride-0001', pts }, now);
+assert.equal((await call('POST', '/api/ride', { id: 'ride-0001', pts }, now)).json.dup, true);
+await call('POST', '/api/ride', { id: 'ride-0002', pts }, now);
 r = await call('GET', '/api/heat?bbox=23.2,42.5,23.4,42.7', null, now);
 assert.equal(r.json.cell, CELL);
 assert.ok(r.json.cells.length >= 18);
 assert.ok(r.json.cells.every((c) => c[2] === 2), 'two riders on every cell');
-assert.equal((await call('POST', '/api/ride', { dev, id: 'ride-0002', pts: [[23.3, 42.6]] }, now)).status, 400);
+assert.equal((await call('POST', '/api/ride', { id: 'ride-0003', pts: [[23.3, 42.6]] }, now)).status, 400);
+for (let i = 0; i < 18; i++) { const x = await call('POST', '/api/ride', { id: 'ride-extra-' + i, pts }, now); if (x.status !== 200) console.log(i, x.status, x.json); }
+assert.equal((await call('POST', '/api/ride', { id: 'ride-over', pts }, now)).status, 429, 'daily ride limit');
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM rides').get().n, 20);
 console.log('api ok');

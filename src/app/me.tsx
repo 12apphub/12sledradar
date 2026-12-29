@@ -97,6 +97,15 @@ export default function Me() {
       </View>
 
       <View style={s.card}>
+        <Text style={s.h2}>{t('heat')}</Text>
+        <Pressable onPress={() => settings.set({ shareRides: st.shareRides !== true })} accessibilityRole="switch" accessibilityState={{ checked: st.shareRides === true }} style={s.row}>
+          <Text style={[s.text, { flex: 1 }]}>{t('shareRides')}</Text>
+          <Text style={[s.text, { fontWeight: '700', color: st.shareRides ? C.accent : C.dim }]}>{st.shareRides ? t('on') : t('off')}</Text>
+        </Pressable>
+        <Text style={[s.dim, { fontSize: 12 }]}>{t('shareRidesHint')}</Text>
+      </View>
+
+      <View style={s.card}>
         <Text style={s.h2}>{t('units')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {(['auto', 'km', 'mi'] as const).map((u) => (

@@ -106,7 +106,7 @@ export default function Me() {
           ))}
         </View>
       </View>
-      <Text style={[s.dim, { fontSize: 12 }]}>Map © Mapbox · Trails © OpenStreetMap contributors · Official routes: US Forest Service, Bureau of Land Management, Vicmap © State of Victoria (CC BY 4.0), Herenga ā Nuku Outdoor Access Commission (CC BY 4.0) · Weather Open-Meteo.com</Text>
+      <Text style={[s.dim, { fontSize: 12 }]}>Map © Mapbox · Trails © OpenStreetMap contributors · Official routes: US Forest Service, Bureau of Land Management, Vicmap © State of Victoria (CC BY 4.0), Herenga ā Nuku Outdoor Access Commission (CC BY 4.0), Ontario Trail Network (Open Government Licence – Ontario) · Weather Open-Meteo.com</Text>
     </ScrollView>
   );
 }

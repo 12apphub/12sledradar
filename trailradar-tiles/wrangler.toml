@@ -7,3 +7,8 @@ routes = [{ pattern = "tiles.12apphub.com", custom_domain = true }]
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "__R2_BUCKET__"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trailradar"
+database_id = "__D1_ID__"

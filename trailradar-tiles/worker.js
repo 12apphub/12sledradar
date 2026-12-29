@@ -1,6 +1,7 @@
 // 12 TrailRadar trail tiles. Serves vector tiles (z/x/y.pbf) and TileJSON from one PMTiles file in R2
 // (read straight from the bucket binding with range reads). Cached at the Cloudflare edge.
 import { PMTiles } from 'pmtiles';
+import { api } from './api.js';
 
 const KEY = 'trails/trails.pmtiles';
 
@@ -23,6 +24,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*' };
 export async function handle(request, env, cache) {
   const url = new URL(request.url);
   if (url.pathname === '/') return new Response('12 TrailRadar tiles', { headers: CORS });
+  if (url.pathname.startsWith('/api/')) return env.DB ? api(request, env, url) : Response.json({ error: 'no db' }, { status: 503, headers: CORS });
   if (url.pathname === '/trails.json') {
     const h = await get(env).getHeader();
     return Response.json({

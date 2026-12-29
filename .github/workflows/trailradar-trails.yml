@@ -194,12 +194,20 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node test.mjs ../tools/trails/sample.pmtiles
+          node api.test.mjs
           sed -i "s/__R2_BUCKET__/$R2_BUCKET/" wrangler.toml
+          # Rider reports + heatmap database (D1 "trailradar"): create once, schema is idempotent.
+          ID=$(npx wrangler@4 d1 list --json | jq -r '.[]|select(.name=="trailradar")|.uuid')
+          if [ -z "$ID" ]; then npx wrangler@4 d1 create trailradar; ID=$(npx wrangler@4 d1 list --json | jq -r '.[]|select(.name=="trailradar")|.uuid'); fi
+          test -n "$ID"; sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          npx wrangler@4 d1 execute trailradar --remote --file=schema.sql
           npx wrangler@4 deploy
       - name: Smoke test
         run: |
           sleep 20
           curl -fsS https://tiles.12apphub.com/trails.json && echo
+          curl -fsS "https://tiles.12apphub.com/api/reports?bbox=23,42,24,43" && echo
+          curl -fsS "https://tiles.12apphub.com/api/heat?bbox=23,42,24,43" | head -c 300 && echo
           # Tiles on Vitosha near Sofia must hold trails (a 204 means an empty tile).
           ok=0
           for t in 12/2312/1511 13/4625/3023 14/9251/6046; do

@@ -37,6 +37,7 @@ const en = {
   gErrNogroup: 'No group with this code. Check the letters, or the group has ended.', gErrFull: 'This group is full (30 riders).', gErrNet: 'No internet. Try again when you have signal.', gEnded: 'The group has ended.', gOffline: 'No signal: positions update when you are back online.',
   sosHold: 'Hold for SOS', sosHint: 'Hold the button 2 seconds. Everyone in your group gets an alarm with your position.', sosOn: 'SOS sent to your group', sosCancel: 'I am OK, cancel SOS', sosNeeds: 'needs help', sosCall: 'Call emergency', shareLoc: 'Send my location',
   sosAlone: 'You are not in a group. Call emergency or send your location to someone.', sosAlertTitle: 'SOS from your group', away: 'away',
+  drawHint: 'Tap the map to add points. Points snap to trails and follow them.', undo: 'Undo', clearAll: 'Clear', planned: 'Planned route', planName: 'Name the route', planSaved: 'Route saved. Open it in Routes or press Navigate on the map.', planFew: 'Add at least two points.', followTrails: 'Follow trails',
   rename: 'Rename', del: 'Delete', share: 'Share GPX', close: 'Close', delAsk: 'Delete this ride? This cannot be undone.', cancel: 'Cancel', save: 'Save',
 };
 type Key = keyof typeof en;
@@ -77,6 +78,7 @@ const bg: Record<Key, string> = {
   gErrNogroup: 'Няма група с този код. Провери буквите или групата е приключила.', gErrFull: 'Групата е пълна (30 карачи).', gErrNet: 'Няма интернет. Опитай пак, когато има покритие.', gEnded: 'Групата приключи.', gOffline: 'Няма покритие: позициите ще се обновят, щом се появи.',
   sosHold: 'Задръж за SOS', sosHint: 'Задръж бутона 2 секунди. Всички в групата получават тревога с твоето място.', sosOn: 'SOS е изпратен на групата', sosCancel: 'Добре съм, спри SOS', sosNeeds: 'има нужда от помощ', sosCall: 'Обади се на спешния номер', shareLoc: 'Изпрати мястото си',
   sosAlone: 'Не си в група. Обади се на спешния номер или изпрати мястото си на някого.', sosAlertTitle: 'SOS от групата', away: 'от теб',
+  drawHint: 'Докосвай картата, за да добавяш точки. Точките се залепват за пътеките и вървят по тях.', undo: 'Назад', clearAll: 'Изчисти', planned: 'Планиран маршрут', planName: 'Име на маршрута', planSaved: 'Маршрутът е запазен. Отвори го от „Маршрути“ или натисни „Навигирай“ на картата.', planFew: 'Добави поне две точки.', followTrails: 'По пътеките',
   rename: 'Преименувай', del: 'Изтрий', share: 'Сподели GPX', close: 'Затвори', delAsk: 'Да изтрия ли този запис? Не може да се върне.', cancel: 'Отказ', save: 'Запази',
 };
 const lang = (Intl.DateTimeFormat().resolvedOptions().locale || 'en').slice(0, 2);

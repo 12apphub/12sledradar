@@ -9,7 +9,7 @@ export type P = [number, number, number, number, number];
 export type Stats = { metres: number; seconds: number; movingSeconds: number; climb: number; maxSpeed: number; avgSpeed: number };
 
 // statsV: version of the stats rules the ride was counted with; older rides are counted again once and saved.
-export type Ride = { id: string; name: string; mode: Mode; start: number; points: P[]; stats: Stats; statsV?: number };
+export type Ride = { id: string; name: string; mode: Mode; start: number; points: P[]; stats: Stats; statsV?: number; planned?: boolean };
 export const STATS_V = 2;
 
 const dir = () => {
@@ -116,6 +116,7 @@ export function listRides(): Ride[] {
       if (!Array.isArray(r.points)) continue;
       if (r.statsV !== STATS_V) {
         const seconds = r.stats?.seconds;
+        if (r.planned) { r.statsV = STATS_V; saveRide(r); out.push(r); continue; } // drawn routes keep their own numbers
         r.stats = stats(r.points);
         if (seconds != null && !r.id.startsWith('gpx')) r.stats.seconds = seconds;
         r.statsV = STATS_V;

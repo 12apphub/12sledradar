@@ -6,6 +6,7 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Screen } from '@/components/screen';
+import { DrawRoute } from '@/components/draw-route';
 import { fmtClimb, fmtDist, fmtSpeed, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { nav } from '@/lib/nav';
@@ -18,6 +19,7 @@ import { C } from '@/lib/theme';
 export default function Routes() {
   const [rides, setRides] = useState<Ride[]>([]);
   const [open, setOpen] = useState<Ride | null>(null);
+  const [drawing, setDrawing] = useState(false);
   const params = useLocalSearchParams<{ open?: string }>();
 
   useFocusEffect(useCallback(() => {
@@ -49,12 +51,14 @@ export default function Routes() {
         <Pressable key={r.id} onPress={() => setOpen(r)} style={s.row} accessibilityRole="button">
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.name} numberOfLines={1}>{r.name}</Text>
-            <Text style={s.dim}>{t(r.mode)} · {fmtDist(r.stats.metres)} · {fmtTime(r.stats.seconds)} · ↑ {fmtClimb(r.stats.climb)}</Text>
+            <Text style={s.dim}>{r.planned ? `🧭 ${t('planned')}` : t(r.mode)} · {fmtDist(r.stats.metres)}{r.planned ? '' : ` · ${fmtTime(r.stats.seconds)}`} · ↑ {fmtClimb(r.stats.climb)}</Text>
           </View>
           <Text style={s.chev}>›</Text>
         </Pressable>
       ))}
+      <Button label={`✏️ ${t('drawRoute')}`} onPress={() => setDrawing(true)} />
       <Button label={t('importGpx')} kind="ghost" onPress={importGpx} />
+      <DrawRoute visible={drawing} onClose={() => setDrawing(false)} onSaved={(r) => { setDrawing(false); reload(); setOpen(r); }} />
       <RideView ride={open} onClose={() => { setOpen(null); reload(); }} onChanged={(r) => { setOpen(r); reload(); }} />
     </Screen>
   );
@@ -102,14 +106,16 @@ function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: ()
         </View> : <View style={{ height: 60 }} />}
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <Text style={s.title}>{ride.name}</Text>
-          <Text style={s.dim}>{t(ride.mode)} · {new Date(ride.start).toLocaleString()}</Text>
+          <Text style={s.dim}>{ride.planned ? `🧭 ${t('planned')}` : t(ride.mode)} · {new Date(ride.start).toLocaleString()}</Text>
           <View style={s.grid}>
             <Stat label={t('distance')} value={fmtDist(st.metres)} />
-            <Stat label={t('time')} value={fmtTime(st.seconds)} />
-            <Stat label={t('moving')} value={fmtTime(st.movingSeconds)} />
-            <Stat label={t('climb')} value={fmtClimb(st.climb)} />
-            <Stat label={t('maxSpeed')} value={fmtSpeed(st.maxSpeed)} />
-            <Stat label={t('avgSpeed')} value={fmtSpeed(st.avgSpeed)} />
+            {ride.planned ? <Stat label={t('climb')} value={fmtClimb(st.climb)} /> : <>
+              <Stat label={t('time')} value={fmtTime(st.seconds)} />
+              <Stat label={t('moving')} value={fmtTime(st.movingSeconds)} />
+              <Stat label={t('climb')} value={fmtClimb(st.climb)} />
+              <Stat label={t('maxSpeed')} value={fmtSpeed(st.maxSpeed)} />
+              <Stat label={t('avgSpeed')} value={fmtSpeed(st.avgSpeed)} />
+            </>}
           </View>
           {ride.points.length > 1 ? <Button label={t('navThis')} onPress={() => { nav.start(ride); onClose(); router.navigate('/'); }} /> : null}
           <Button label={t('share')} kind="ghost" onPress={share} />

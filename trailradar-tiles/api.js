@@ -47,8 +47,11 @@ async function count(env, dev, kind, since) {
   return r?.n ?? 0;
 }
 
+import { group } from './group.js';
+
 export async function api(request, env, url, now = Date.now()) {
   const p = url.pathname;
+  if (p.startsWith('/api/group/')) return group(request, env, url, now);
   if (request.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
   if (p === '/api/reports' && request.method === 'GET') {
     const b = parseBbox(url.searchParams.get('bbox'));

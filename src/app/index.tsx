@@ -1,4 +1,4 @@
-import Mapbox, { Camera, CircleLayer, HeatmapLayer, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
+import Mapbox, { Camera, CircleLayer, HeatmapLayer, SymbolLayer, UserTrackingMode, LineLayer, LocationPuck, MapView, RasterDemSource, ShapeSource, Terrain, VectorSource } from '@rnmapbox/maps';
 import { BlurView } from 'expo-blur';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fmtDist, fmtTime } from '@/lib/format';
 import { ago, t } from '@/lib/i18n';
+import { group, metresBetween } from '@/lib/group';
 import { type Bbox, KINDS, KIND_COLOR, KIND_ICON, type Kind, type Report, fetchHeat, fetchReports, flush, onReportsChange, sendReport, shareRide } from '@/lib/riders';
 import { recorder } from '@/lib/recorder';
 import * as Haptics from 'expo-haptics';
@@ -97,6 +98,18 @@ export default function MapScreen() {
   const reportShape = React.useMemo<GeoJSON.FeatureCollection>(() => ({ type: 'FeatureCollection', features: reports.map((r) => ({
     type: 'Feature', id: r.id, properties: { ...r, color: KIND_COLOR[r.kind] }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } })) }), [reports]);
   const pickReport = (e: { features: GeoJSON.Feature[] }) => { const f = e.features[0]; if (f?.properties) { setInfo(null); setRepInfo(f.properties as Report); } };
+
+  // Group ride: friends on the map; an SOS from any of them raises an alarm here.
+  const gs = useSyncExternalStore(group.subscribe, group.get);
+  useEffect(() => {
+    group.onSos((m) => Alert.alert(`🆘 ${t('sosAlertTitle')}`, `${m.name} ${t('sosNeeds')}`), t('sosNeeds'));
+    group.start();
+  }, []);
+  const friends = React.useMemo<GeoJSON.FeatureCollection>(() => ({ type: 'FeatureCollection', features: (gs.session ? gs.members : [])
+    .filter((m) => !m.me && m.lat != null && m.lon != null)
+    .map((m) => ({ type: 'Feature', id: m.mid, properties: { name: m.name, sos: m.sos ? 1 : 0 }, geometry: { type: 'Point', coordinates: [m.lon!, m.lat!] } })) }), [gs.members]);
+  const sosFriend = gs.session ? gs.members.find((m) => m.sos && !m.me) : undefined;
+  const meNow = rs.points.at(-1);
 
   const report = async (kind: Kind) => {
     setReportOpen(false);
@@ -226,6 +239,14 @@ export default function MapScreen() {
               <LineLayer id="rec-line" style={{ ...line, lineColor: '#ffffff', lineWidth: 5 }} />
             </ShapeSource>
           ) : null}
+          {friends.features.length ? (
+            <ShapeSource id="friends" shape={friends}>
+              <CircleLayer id="fr-dot" style={{ circleRadius: ['case', ['==', ['get', 'sos'], 1], 12, 8], circleColor: ['case', ['==', ['get', 'sos'], 1], C.red, '#ffffff'],
+                circleStrokeColor: ['case', ['==', ['get', 'sos'], 1], '#ffffff', C.accent], circleStrokeWidth: 4 }} />
+              <SymbolLayer id="fr-name" style={{ textField: ['get', 'name'], textSize: 13, textOffset: [0, 1.6], textAnchor: 'top', textColor: '#ffffff',
+                textHaloColor: '#000000', textHaloWidth: 1.5, textAllowOverlap: true, textIgnorePlacement: true }} />
+            </ShapeSource>
+          ) : null}
           {reports.length ? (
             <ShapeSource id="reports" shape={reportShape} hitbox={{ width: 30, height: 30 }} onPress={pickReport}>
               <CircleLayer id="rep-dot" style={{ circleRadius: ['interpolate', ['linear'], ['zoom'], 9, 5, 15, 10], circleColor: ['get', 'color'], circleStrokeColor: '#ffffff', circleStrokeWidth: 2.5 }} />
@@ -252,6 +273,16 @@ export default function MapScreen() {
           <Chip label={t('heat')} on={heatOn} onPress={() => setHeatOn(!heatOn)} />
           <View style={{ width: 8 }} />
         </ScrollView>
+        {sosFriend ? (
+          <Pressable onPress={() => router.push('/group')} accessibilityRole="button">
+            <Glass style={[s.navBox, { borderColor: C.red }]} tint="rgba(229,50,45,0.75)">
+              <Text style={s.navBig} numberOfLines={1}>🆘 {sosFriend.name} {t('sosNeeds')}</Text>
+              {meNow && sosFriend.lat != null && sosFriend.lon != null ? (
+                <Text style={s.subText}>{fmtDist(metresBetween([meNow[1], meNow[0]], [sosFriend.lat, sosFriend.lon]))} {t('away')}</Text>
+              ) : null}
+            </Glass>
+          </Pressable>
+        ) : null}
         {navOn ? (
           <Glass style={[s.navBox, ns.off && { borderColor: C.red }, ns.arrived && { borderColor: '#4CD964' }]}
             tint={ns.off ? 'rgba(229,50,45,0.55)' : ns.arrived ? 'rgba(40,160,70,0.55)' : 'rgba(18,21,24,0.45)'}>

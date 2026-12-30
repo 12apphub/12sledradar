@@ -57,8 +57,10 @@ function add(locs: Location.LocationObject[]) {
   }
   // Saved to the phone every 30 seconds (and when the app goes to the background), so a crash loses little.
   if (added && Date.now() - lastSave > 30000) persist();
-  if (added) notify();
+  if (added) { notify(); const p = st.points[st.points.length - 1]; fixSubs.forEach((f) => f(p)); }
 }
+// Others (group rides) get every new position, also while the screen is off.
+const fixSubs = new Set<(p: P) => void>();
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
   if (error || !data) return;
@@ -107,6 +109,7 @@ export const recorder = {
   get: () => snap,
   lastError: () => lastError,
   subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
+  onFix(f: (p: P) => void) { fixSubs.add(f); return () => { fixSubs.delete(f); }; },
 
   // Turns recording on immediately; returns false only if location access is denied.
   start(mode: Mode) {

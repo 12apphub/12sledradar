@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { t } from '@/lib/i18n';
 import { C } from '@/lib/theme';
 
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
@@ -19,7 +18,7 @@ export function Card({ title, body }: { title: string; body?: string }) {
   return (
     <View style={u.card}>
       <Text style={u.cardTitle}>{title}</Text>
-      <Text style={u.dim}>{body ?? t('soon')}</Text>
+      {body ? <Text style={u.dim}>{body}</Text> : null}
     </View>
   );
 }

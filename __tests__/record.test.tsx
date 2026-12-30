@@ -25,6 +25,7 @@ jest.mock('expo-location', () => ({
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: jest.fn(async () => undefined), deactivateKeepAwake: jest.fn() }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), notificationAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Medium: 'm' }, NotificationFeedbackType: { Warning: 'w', Success: 's' } }));
+jest.mock('expo-notifications', () => ({ scheduleNotificationAsync: jest.fn(), requestPermissionsAsync: jest.fn(), setNotificationHandler: jest.fn() }));
 jest.mock('expo-blur', () => ({ BlurView: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-constants', () => ({ expoConfig: { extra: { mapboxToken: 'pk.test' } } }));
@@ -35,7 +36,7 @@ jest.mock('@rnmapbox/maps', () => {
   const ShapeSource = (p: any) => { mockProps['src_' + p.id] = p; return p.children ?? null; };
   const VectorSource = (p: any) => { mockProps['src_' + p.id] = p; return p.children ?? null; };
   const LineLayer = (p: any) => { mockProps['layer_' + p.id] = p; return null; };
-  return { __esModule: true, default: { setAccessToken: jest.fn() }, Camera: C, UserTrackingMode: { Follow: 'normal', FollowWithCourse: 'course' }, LineLayer, LocationPuck: C, MapView, RasterDemSource: C, ShapeSource, Terrain: C, VectorSource };
+  return { __esModule: true, default: { setAccessToken: jest.fn() }, CircleLayer: LineLayer, HeatmapLayer: LineLayer, SymbolLayer: LineLayer, Camera: C, UserTrackingMode: { Follow: 'normal', FollowWithCourse: 'course' }, LineLayer, LocationPuck: C, MapView, RasterDemSource: C, ShapeSource, Terrain: C, VectorSource };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 

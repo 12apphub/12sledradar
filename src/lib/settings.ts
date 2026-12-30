@@ -7,10 +7,10 @@ export type Machine = { id: string; name: string; type: Mode };
 // dev: random id of this phone, only for anti-spam limits on our server (no name, no account).
 // shareRides: null = not asked yet; true/false = the rider's answer to "add my rides to the riding map".
 export type Settings = { units: 'auto' | 'km' | 'mi'; garage: Machine[]; active: string | null; lastView: { sw: number[]; ne: number[]; zoom: number } | null;
-  dev: string; shareRides: boolean | null };
+  dev: string; shareRides: boolean | null; name: string };
 
 const newId = () => Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
-const DEF: Settings = { units: 'auto', garage: [], active: null, lastView: null, dev: '', shareRides: null };
+const DEF: Settings = { units: 'auto', garage: [], active: null, lastView: null, dev: '', shareRides: null, name: '' };
 const file = () => new File(Paths.document, 'settings.json');
 let st: Settings = DEF;
 try { const f = file(); if (f.exists) st = { ...DEF, ...JSON.parse(f.textSync()) }; } catch { /* defaults */ }

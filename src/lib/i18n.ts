@@ -31,6 +31,12 @@ const en = {
   heat: 'Where riders go', heatHint: 'Brighter = more riders', agoMin: 'min ago', agoH: 'h ago', agoD: 'd ago',
   shareAskTitle: 'Add your rides to the riding map?', shareAskText: 'Your ride adds anonymously to the map of where people really ride. Nothing within 500 m of where you start or stop (your home) and no car-speed parts are ever sent. You can change this in Me.',
   shareYes: 'Yes, add them', shareNo: 'No thanks', shareRides: 'Add my rides to the riding map', shareRidesHint: 'Anonymous: no name, no phone id, and nothing within 500 m of where a ride starts or ends.', on: 'On', off: 'Off',
+  gTitle: 'Ride together', gIntro: 'Start a group ride and send the code to your friends. You see each other live on the map, and SOS alerts everyone at once. The group ends by itself 24 h after it was last used.',
+  gName: 'Your name in the group', gNamePh: 'e.g. Kaloyan', gNeedName: 'Write your name first, so friends know who you are.', gStart: 'Start a group ride', gJoin: 'Join', gCodePh: 'Code from a friend',
+  gCode: 'Group code', gInvite: 'Invite friends', gInviteMsg: 'Ride with me in 12 TrailRadar. Open Group and enter the code:', gRiders: 'Riders', gYou: 'you', gNoPos: 'no position yet', gLeave: 'Leave the group',
+  gErrNogroup: 'No group with this code. Check the letters, or the group has ended.', gErrFull: 'This group is full (30 riders).', gErrNet: 'No internet. Try again when you have signal.', gEnded: 'The group has ended.', gOffline: 'No signal: positions update when you are back online.',
+  sosHold: 'Hold for SOS', sosHint: 'Hold the button 2 seconds. Everyone in your group gets an alarm with your position.', sosOn: 'SOS sent to your group', sosCancel: 'I am OK, cancel SOS', sosNeeds: 'needs help', sosCall: 'Call emergency', shareLoc: 'Send my location',
+  sosAlone: 'You are not in a group. Call emergency or send your location to someone.', sosAlertTitle: 'SOS from your group', away: 'away',
   rename: 'Rename', del: 'Delete', share: 'Share GPX', close: 'Close', delAsk: 'Delete this ride? This cannot be undone.', cancel: 'Cancel', save: 'Save',
 };
 type Key = keyof typeof en;
@@ -65,6 +71,12 @@ const bg: Record<Key, string> = {
   heat: 'Къде се кара', heatHint: 'По-ярко = повече карачи', agoMin: 'мин', agoH: 'ч', agoD: 'дни',
   shareAskTitle: 'Да добавям ли каранията ти към картата на карането?', shareAskText: 'Карането ти се добавя анонимно към картата къде реално се кара. Нищо в радиус 500 м от мястото, където тръгваш или спираш (домът ти), и нищо с скорост на кола не се изпраща. Можеш да го смениш от „Аз“.',
   shareYes: 'Да, добавяй', shareNo: 'Не, благодаря', shareRides: 'Добавяй каранията ми към картата', shareRidesHint: 'Анонимно: без име, без номер на телефона и нищо в радиус 500 м от началото и края на карането.', on: 'Вкл.', off: 'Изкл.',
+  gTitle: 'Карайте заедно', gIntro: 'Започни групово каране и изпрати кода на приятелите си. Виждате се на живо на картата, а SOS вдига тревога при всички наведнъж. Групата изчезва сама 24 ч след последното ползване.',
+  gName: 'Името ти в групата', gNamePh: 'напр. Калоян', gNeedName: 'Първо напиши името си, за да знаят приятелите кой си.', gStart: 'Започни групово каране', gJoin: 'Влез', gCodePh: 'Код от приятел',
+  gCode: 'Код на групата', gInvite: 'Покани приятели', gInviteMsg: 'Карай с мен в 12 TrailRadar. Отвори „Група“ и въведи кода:', gRiders: 'Карачи', gYou: 'ти', gNoPos: 'още няма позиция', gLeave: 'Излез от групата',
+  gErrNogroup: 'Няма група с този код. Провери буквите или групата е приключила.', gErrFull: 'Групата е пълна (30 карачи).', gErrNet: 'Няма интернет. Опитай пак, когато има покритие.', gEnded: 'Групата приключи.', gOffline: 'Няма покритие: позициите ще се обновят, щом се появи.',
+  sosHold: 'Задръж за SOS', sosHint: 'Задръж бутона 2 секунди. Всички в групата получават тревога с твоето място.', sosOn: 'SOS е изпратен на групата', sosCancel: 'Добре съм, спри SOS', sosNeeds: 'има нужда от помощ', sosCall: 'Обади се на спешния номер', shareLoc: 'Изпрати мястото си',
+  sosAlone: 'Не си в група. Обади се на спешния номер или изпрати мястото си на някого.', sosAlertTitle: 'SOS от групата', away: 'от теб',
   rename: 'Преименувай', del: 'Изтрий', share: 'Сподели GPX', close: 'Затвори', delAsk: 'Да изтрия ли този запис? Не може да се върне.', cancel: 'Отказ', save: 'Запази',
 };
 const lang = (Intl.DateTimeFormat().resolvedOptions().locale || 'en').slice(0, 2);
@@ -76,4 +88,10 @@ export function ago(ts: number, now = Date.now()) {
   const m = Math.max(1, Math.round((now - ts) / 60000));
   const [n, k] = m < 60 ? [m, 'agoMin'] as const : m < 48 * 60 ? [Math.round(m / 60), 'agoH'] as const : [Math.round(m / 1440), 'agoD'] as const;
   return lang === 'bg' ? `преди ${n} ${t(k)}` : `${n} ${t(k)}`;
+}
+
+// Emergency number for the phone's region (112 works on most mobile networks too).
+export function emergencyNumber() {
+  const region = (Intl.DateTimeFormat().resolvedOptions().locale.split('-')[1] ?? '').toUpperCase();
+  return ['US', 'CA', 'MX', 'PR'].includes(region) ? '911' : region === 'AU' ? '000' : region === 'NZ' ? '111' : '112';
 }

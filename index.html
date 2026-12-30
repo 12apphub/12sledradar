@@ -2,7 +2,7 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#8ccdf5">
 <title>12 SledRadar</title>
 <meta name="description" content="Сняг, вятър, оценка за каране, камери и карта за местата за моторни шейни в България и на Балканите.">
@@ -24,7 +24,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0c141b);--card:light-dark(#fff,#142029);--ink:light-dark(#0f1c26,#e6eef4);--mut:light-dark(#5a6b78,#8fa3b1);--line:light-dark(#dbe3ea,#22323e);--ice:light-dark(#1b5fa8,#6fb2ff);--acc:#ff6a13;--good:light-dark(#1a8a4a,#4fd28a);--mid:light-dark(#b07800,#ffc53d);--bad:light-dark(#c62828,#ff6b6b);--hl:light-dark(#eaf2fb,#1a2b38)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{height:100%}body{margin:0;min-height:100%}
+html{height:100%;-webkit-text-size-adjust:100%}input,textarea,select{font-size:max(16px,1em)!important}body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 a{color:var(--ice)}
@@ -105,7 +105,7 @@ header #langbtn,header #regbtn{min-width:48px;font-weight:700;letter-spacing:.03
 .rrag{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:12px;opacity:1}.rrag span{opacity:.65}.rrl .rrag button{opacity:1;border:1px solid #cfe0ef;border-radius:12px;padding:4px 10px;font-size:12px;font-weight:700;background:#f4f9fe}.rrl .rrag button.on{background:#1a8a4a;border-color:#1a8a4a;color:#fff}.rrl .rrag button.on.no{background:#c62828;border-color:#c62828}
 .rrsum{font-weight:700;margin:0 0 6px}.rrsent{background:#e3f6e8;color:#1a6b38;border-radius:12px;padding:8px 12px;font-weight:700;margin:0 0 10px}#rrbox{transition:box-shadow .4s}#rrbox.rrflash{box-shadow:0 0 0 4px #2fbf6b}.rrl{list-style:none;margin:0 0 10px;padding:0}.rrl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px}.rrl li span{flex:1}.rrl button{border:0;background:none;color:inherit;opacity:.6;font:inherit;font-size:12px;cursor:pointer;padding:6px}
 #fbbox h3{margin:0 0 6px}#fbbox p{margin:0 0 10px;font-size:14px}.fbtops{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.fbtops button{border:0;border-radius:16px;padding:7px 11px;background:#e9f3fc;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}.fbtops button.on{background:var(--ink);color:#fff}
-#fbbox textarea,#fbbox input{width:100%;box-sizing:border-box;border:1px solid #cfe0ef;border-radius:12px;padding:10px;font:inherit;font-size:15px;margin:0 0 8px;background:#fff;color:var(--ink)}#fbbox textarea{min-height:110px;resize:vertical}.fbrow{display:flex;gap:8px;justify-content:flex-end}.fbpriv{font-size:12px!important;opacity:.7}.fbmine{margin-top:14px;border-top:1px solid #e6eff7;padding-top:10px}.fbm{font-size:13px;margin:0 0 10px}.fbm q{display:block;quotes:none;opacity:.8;white-space:pre-wrap}.fbm .fbr{background:#eaf7ee;border-radius:10px;padding:8px;margin-top:4px;white-space:pre-wrap}.fbm .fbw{opacity:.6;font-size:12px}
+#fbbox textarea,#fbbox input{width:100%;box-sizing:border-box;border:1px solid #cfe0ef;border-radius:12px;padding:10px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:var(--ink)}#fbbox textarea{min-height:110px;resize:vertical}.fbrow{display:flex;gap:8px;justify-content:flex-end}.fbpriv{font-size:12px!important;opacity:.7}.fbmine{margin-top:14px;border-top:1px solid #e6eff7;padding-top:10px}.fbm{font-size:13px;margin:0 0 10px}.fbm q{display:block;quotes:none;opacity:.8;white-space:pre-wrap}.fbm .fbr{background:#eaf7ee;border-radius:10px;padding:8px;margin-top:4px;white-space:pre-wrap}.fbm .fbw{opacity:.6;font-size:12px}
 #v3dbox{position:fixed;inset:0;z-index:3000;background:#cfe6f7}#v3dmap{position:absolute;inset:0}#v3dbox .v3dx{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.25)}#v3dbox .v3dh{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));z-index:2;background:rgba(11,27,43,.75);color:#fff;border-radius:20px;padding:6px 14px;font-size:13px;pointer-events:none}
 .v3dpin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4);cursor:pointer}
 #rec-ind{position:absolute;left:10px;top:10px;z-index:500;display:none}
@@ -250,7 +250,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">77</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">78</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div><p class="mut" data-i18n="nr_note" style="margin:8px 0 0;font-size:12px"></p></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>

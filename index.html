@@ -229,11 +229,11 @@ th{font-size:12px;color:var(--mut);font-weight:600}
 <section class="view" id="v-more"><div class="wrap">
   <h2 class="bigh" data-i18n="more_h"></h2>
   <div class="tiles">
-    <a class="tile" href="#routes"><b data-i18n="t_routes"></b><span data-i18n="t_routes_d"></span></a>
-    <a class="tile" href="#alerts"><b data-i18n="t_alerts"></b><span data-i18n="t_alerts_d"></span></a>
-    <a class="tile" href="#list"><b data-i18n="t_list"></b><span data-i18n="t_list_d"></span></a>
-    <a class="tile" href="#cams"><b data-i18n="t_cams"></b><span data-i18n="t_cams_d"></span></a>
-    <button class="tile tilew" id="prepbtn"><b>✅ <span data-i18n="pr_t" style="font-size:inherit;color:inherit;font-weight:inherit"></span></b><span data-i18n="pr_d"></span></button>
+    <a class="tile" href="#routes"><i class="tic" aria-hidden="true">🛷</i><b data-i18n="t_routes"></b><span data-i18n="t_routes_d"></span></a>
+    <a class="tile" href="#alerts"><i class="tic" aria-hidden="true">🔔</i><b data-i18n="t_alerts"></b><span data-i18n="t_alerts_d"></span></a>
+    <a class="tile" href="#list"><i class="tic" aria-hidden="true">🏆</i><b data-i18n="t_list"></b><span data-i18n="t_list_d"></span></a>
+    <a class="tile" href="#cams"><i class="tic" aria-hidden="true">📷</i><b data-i18n="t_cams"></b><span data-i18n="t_cams_d"></span></a>
+    <button class="tile tilew tilerow" id="prepbtn"><i class="tic" aria-hidden="true">✅</i><span class="tilet"><b data-i18n="pr_t"></b><span data-i18n="pr_d"></span></span></button>
   </div>
   <button class="fbcard" id="fbbtn"><b data-i18n="fb_btn"></b><span data-i18n="fb_sub"></span><i class="fbdot" id="fbdot" hidden></i></button>
   <div class="safety"><h3 data-i18n="t_safety"></h3><p data-i18n="t_safety_p"></p>
@@ -250,7 +250,7 @@ th{font-size:12px;color:var(--mut);font-weight:600}
     <button class="setrow" id="bigbtn"><span data-i18n="set_big"></span><b id="bigv"></b></button>
     <button class="setrow" id="langbtn2"><span data-i18n="set_lang"></span><b data-i18n="lang_name"></b></button>
     <button class="setrow" id="refresh"><span data-i18n="refresh"></span><b>↻</b></button>
-    <div class="setrow"><span data-i18n="version"></span><b id="appver">78</b></div>
+    <div class="setrow"><span data-i18n="version"></span><b id="appver">79</b></div>
   </div>
   <div class="box" id="nr-box"><h3 data-i18n="nr_h"></h3><p class="mut" data-i18n="nr_i" style="margin:0 0 8px"></p><div id="nrlist"></div><p class="mut" data-i18n="nr_note" style="margin:8px 0 0;font-size:12px"></p></div>
   <div class="box" id="cams-box"><h3 id="cams" data-i18n="cams_all_h"></h3><div id="allcams" class="allcams"></div></div>
@@ -377,7 +377,7 @@ header .ttl{width:100%;justify-content:space-between}
 /* още */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{min-height:104px;border-radius:24px;background:#fff;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none;color:var(--ink)}
-.tile b{font-size:17px;font-weight:800}.camimg{display:block;margin:0 0 10px;text-decoration:none}.camimg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:#dde8f0}.camimg span{display:block;font-size:12px;margin-top:4px}button.tile{border:0;text-align:left;font:inherit;cursor:pointer}.tilew{grid-column:1/-1;min-height:72px}.prg{margin:8px 0 2px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.pki{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;margin:4px 0;border:0;border-radius:14px;background:#e8f4fd;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}.pki i{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--ink);display:grid;place-items:center;font-style:normal;font-size:14px}.pki.on,.lgbox .pki.on{background:#dff5e3;color:var(--ink)}.pki.on i{background:var(--ink);color:#fff}.pki.on span{text-decoration:line-through;opacity:.6}.prbar{height:8px;border-radius:4px;background:#e8f4fd;overflow:hidden;margin:6px 0}.prbar b{display:block;height:100%;background:#2e9e5b;transition:width .2s}.tile span{font-size:12px;color:var(--mut);font-weight:600}
+.tile b{font-size:17px;font-weight:800}.camimg{display:block;margin:0 0 10px;text-decoration:none}.camimg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:#dde8f0}.camimg span{display:block;font-size:12px;margin-top:4px}button.tile{border:0;text-align:left;font:inherit;cursor:pointer}.tilew{grid-column:1/-1;min-height:72px}.tic{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e8f4fd;font-size:23px;font-style:normal;line-height:1;margin-bottom:4px}.tile.tilerow{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:12px!important}.tilerow .tic{margin:0;flex:none}.tilet{display:flex;flex-direction:column;gap:2px}.tilet b{font-size:17px;color:var(--ink)}.prg{margin:8px 0 2px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.pki{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;margin:4px 0;border:0;border-radius:14px;background:#e8f4fd;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}.pki i{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--ink);display:grid;place-items:center;font-style:normal;font-size:14px}.pki.on,.lgbox .pki.on{background:#dff5e3;color:var(--ink)}.pki.on i{background:var(--ink);color:#fff}.pki.on span{text-decoration:line-through;opacity:.6}.prbar{height:8px;border-radius:4px;background:#e8f4fd;overflow:hidden;margin:6px 0}.prbar b{display:block;height:100%;background:#2e9e5b;transition:width .2s}.tile span{font-size:12px;color:var(--mut);font-weight:600}
 .safety{margin-top:12px;border-radius:24px;background:var(--ink);color:#fff;padding:16px}
 .safety h3{font-size:17px;color:#fff}.safety p{font-size:13px;color:#cfe4f5;margin:8px 0 0;line-height:1.45}
 .sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}

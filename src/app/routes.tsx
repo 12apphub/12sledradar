@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Card, Screen } from '@/components/screen';
 import { DrawRoute } from '@/components/draw-route';
+import { RideCard } from '@/components/ride-card';
 import { fmtClimb, fmtDist, fmtSpeed, fmtTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { nav } from '@/lib/nav';
@@ -66,6 +67,7 @@ export default function Routes() {
 
 function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: () => void; onChanged: (r: Ride | null) => void }) {
   const insets = useSafeAreaInsets();
+  const [pic, setPic] = useState(false);
   if (!ride) return null;
   const coords = ride.points.map((p) => [p[0], p[1]]);
   const lons = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
@@ -118,11 +120,13 @@ function RideView({ ride, onClose, onChanged }: { ride: Ride | null; onClose: ()
             </>}
           </View>
           {ride.points.length > 1 ? <Button label={t('navThis')} onPress={() => { nav.start(ride); onClose(); router.navigate('/'); }} /> : null}
+          {ride.points.length > 1 ? <Button label={`📸 ${t('sharePic')}`} onPress={() => setPic(true)} /> : null}
           <Button label={t('share')} kind="ghost" onPress={share} />
           <Button label={t('rename')} kind="ghost" onPress={rename} />
           <Button label={t('del')} kind="danger" onPress={del} />
           <Button label={t('close')} kind="ghost" onPress={onClose} />
         </ScrollView>
+        {pic ? <RideCard ride={ride} onClose={() => setPic(false)} /> : null}
       </View>
     </Modal>
   );

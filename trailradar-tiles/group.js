@@ -9,9 +9,10 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) : '');
 
 // Anti-abuse: per network address per day (hashed, kept 2 days), like rides in api.js.
-const LIMITS = { gcreate: 20, gjoin: 60 };
-async function overLimit(env, request, kind, now) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('trailradar:ip:' + (request.headers.get('CF-Connecting-IP') ?? '-') + ':' + Math.floor(now / 86400000)));
+// Counted per phone (its random id) and, much looser, per network address (many phones can share one).
+const LIMITS = { gcreate: 20, gjoin: 60, ipgcreate: 300, ipgjoin: 600 };
+async function overLimit(env, who, kind, now) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('trailradar:' + who + ':' + Math.floor(now / 86400000)));
   const dev = [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
   const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM usage WHERE dev=? AND kind=? AND ts>?').bind(dev, kind, now - 86400000).first();
   if ((r?.n ?? 0) >= LIMITS[kind]) return true;
@@ -40,12 +41,15 @@ export async function group(request, env, url, now = Date.now()) {
   let body;
   try { body = await request.json(); } catch { return J({ error: 'json' }, 400); }
   const p = url.pathname;
+  // Ended groups and every position in them are deleted on any group request.
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM members WHERE code IN (SELECT code FROM groups WHERE expires<?)').bind(now),
+    env.DB.prepare('DELETE FROM groups WHERE expires<?').bind(now),
+  ]);
+  const ip = 'ip:' + (request.headers.get('CF-Connecting-IP') ?? '-');
+  const dev = typeof body.dev === 'string' && body.dev.length >= 16 && body.dev.length <= 64 ? 'dev:' + body.dev : ip;
   if (p === '/api/group/create') {
-    if (await overLimit(env, request, 'gcreate', now)) return J({ error: 'limit' }, 429);
-    await env.DB.batch([
-      env.DB.prepare('DELETE FROM members WHERE code IN (SELECT code FROM groups WHERE expires<?)').bind(now),
-      env.DB.prepare('DELETE FROM groups WHERE expires<?').bind(now),
-    ]);
+    if ((await overLimit(env, dev, 'gcreate', now)) || (await overLimit(env, ip, 'ipgcreate', now))) return J({ error: 'limit' }, 429);
     let code = '';
     for (let i = 0; i < 5 && !code; i++) {
       const c = rand(6);
@@ -56,7 +60,7 @@ export async function group(request, env, url, now = Date.now()) {
     return join(env, code, body, now);
   }
   if (p === '/api/group/join') {
-    if (await overLimit(env, request, 'gjoin', now)) return J({ error: 'limit' }, 429); // also stops guessing codes
+    if ((await overLimit(env, dev, 'gjoin', now)) || (await overLimit(env, ip, 'ipgjoin', now))) return J({ error: 'limit' }, 429); // also stops guessing codes
     const code = typeof body.code === 'string' ? body.code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
     const g = await env.DB.prepare('SELECT code FROM groups WHERE code=? AND expires>?').bind(code, now).first();
     if (!g) return J({ error: 'nogroup' }, 404);

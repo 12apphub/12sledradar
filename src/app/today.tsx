@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RulesCard } from '@/components/rules-card';
 import { fmtRain, fmtTemp, fmtWind } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { C } from '@/lib/theme';
@@ -89,6 +90,7 @@ export default function Today() {
           <Text style={[s.dim, { fontSize: 12 }]}>{t('weatherBy')}</Text>
         </>
       ) : null}
+      <RulesCard />
     </ScrollView>
   );
 }

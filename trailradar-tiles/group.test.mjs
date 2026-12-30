@@ -39,8 +39,12 @@ assert.equal(r.json.members.find((m) => m.mid === a.mid).sos, true);
 
 // Guessing codes is limited
 let last;
-for (let i = 0; i < 70; i++) last = await call('join', { code: 'AAAAA' + (i % 10), name: 'x', mode: 'moto' }, t0);
+for (let i = 0; i < 70; i++) last = await call('join', { dev: 'guesser-0123456789', code: 'AAAAA' + (i % 10), name: 'x', mode: 'moto' }, t0);
 assert.equal(last.status, 429);
+// another phone on the same network can still join
+const mia = (await call('join', { dev: 'friend-0123456789ab', code: a.code, name: 'Mia', mode: 'moto' }, t0)).json;
+assert.ok(mia.mid);
+await call('leave', { code: a.code, mid: mia.mid, key: mia.key }, t0);
 
 // Leaving removes the position
 await call('leave', { code: a.code, mid: b.mid, key: b.key }, t0 + 4000);
@@ -50,6 +54,6 @@ assert.equal(r.json.members.length, 1);
 // Used groups stay alive; 24 h after the last use the group and positions are gone
 assert.equal((await call('members', { code: a.code, mid: a.mid, key: a.key }, t0 + 23 * 3600e3)).status, 200);
 assert.equal((await call('members', { code: a.code, mid: a.mid, key: a.key }, t0 + 26 * 3600e3)).status, 403);
-await call('create', { name: 'Other', mode: 'utv' }, t0 + 26 * 3600e3);
+await call('members', { code: 'NONE', mid: 'x', key: 'y' }, t0 + 26 * 3600e3); // any request cleans up
 assert.equal(db.prepare('SELECT COUNT(*) n FROM members WHERE code=?').get(a.code).n, 0, 'old positions deleted');
 console.log('group ok');

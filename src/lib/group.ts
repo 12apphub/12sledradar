@@ -53,6 +53,9 @@ function got(members: Member[]) {
 }
 
 let lastPos: [number, number] | null = null;
+let lastPosAt = 0;
+// The last group position, only while it is less than a minute old (never send an old place as "now").
+const recentPos = () => (lastPos && Date.now() - lastPosAt < 60000 ? lastPos : null);
 let lastSent = 0;
 export async function position(): Promise<[number, number] | null> {
   const p = recorder.get().points.at(-1);
@@ -61,15 +64,21 @@ export async function position(): Promise<[number, number] | null> {
     const l = (await Location.getLastKnownPositionAsync({ maxAge: 30000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
     if (l) return [l.coords.latitude, l.coords.longitude];
   } catch { /* none */ }
-  return lastPos;
+  return recentPos();
 }
 
 // One round: send my position (if known) and get everyone's.
-export async function tick(pos?: [number, number] | null) {
+// Rounds run one after another, so an older update can never overwrite a newer SOS on or off.
+let queue: Promise<void> = Promise.resolve();
+export function tick(pos?: [number, number] | null): Promise<void> {
+  queue = queue.then(() => round(pos), () => round(pos));
+  return queue;
+}
+async function round(pos?: [number, number] | null) {
   const ss = s.session;
   if (!ss) return;
   const at = pos === undefined ? await position() : pos;
-  if (at) lastPos = at;
+  if (at && at !== lastPos) { lastPos = at; lastPosAt = Date.now(); }
   try {
     const mode = settings.activeMachine()?.type ?? recorder.get().mode;
     const r = at ? await call('pos', { ...ss, lat: +at[0].toFixed(5), lon: +at[1].toFixed(5), mode, sos: s.sos }) : await call('members', { ...ss, sos: s.sos });
@@ -110,7 +119,7 @@ export const group = {
   tick: () => tick(),
   async create(mode: Mode) {
     try {
-      const r = await call('create', { name: settings.get().name, mode });
+      const r = await call('create', { name: settings.get().name, mode, dev: settings.get().dev });
       if (!r.j.code || !r.j.mid || !r.j.key) { set({ error: errText(r.status, r.j.error) }); return false; }
       set({ session: { code: r.j.code, mid: r.j.mid, key: r.j.key }, members: [], sos: false, error: '' });
       askNotify();
@@ -121,7 +130,7 @@ export const group = {
   },
   async join(code: string, mode: Mode) {
     try {
-      const r = await call('join', { code: code.trim().toUpperCase(), name: settings.get().name, mode });
+      const r = await call('join', { code: code.trim().toUpperCase(), name: settings.get().name, mode, dev: settings.get().dev });
       if (!r.j.code || !r.j.mid || !r.j.key) { set({ error: errText(r.status, r.j.error) }); return false; }
       set({ session: { code: r.j.code, mid: r.j.mid, key: r.j.key }, members: [], sos: false, error: '' });
       askNotify();
@@ -154,6 +163,6 @@ export async function freshPosition(): Promise<[number, number] | null> {
     const l = (await Location.getLastKnownPositionAsync({ maxAge: 60000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
     if (l) return [l.coords.latitude, l.coords.longitude];
   } catch { /* none */ }
-  return lastPos;
+  return recentPos();
 }
-export const myLastPos = () => lastPos;
+export const myLastPos = () => recentPos();
